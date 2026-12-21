@@ -6,7 +6,7 @@
 - Tasks come from `docs/BUILD_PLAN.md`. Do **only** the step you're asked for. Don't start the next step.
 
 ## Code rules
-- One public class per file, file name = class name, `namespace PulseRonin.<Folder>`.
+- One public class per file, file name = class name, `namespace PulseRonin.<Folder>`, but a namespace must never share a name with a type in this project or in Godot (Input, Node, Time, OS, ...). Use the plural form: Combos, Inputs.
 - Godot node classes are `public partial class X : Node3D` (partial is required).
 - Pure game logic (combo, generator, score) must **not** reference Godot types, so the xUnit tests can run without the engine.
 - Use C# events or Godot `[Signal]` delegates. Don't poll other nodes every frame.

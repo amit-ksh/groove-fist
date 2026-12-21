@@ -2,6 +2,8 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PulseRonin", "PulseRonin.csproj", "{E2649655-A28E-4F4D-8630-45790850EF81}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PulseRonin.Tests", "tests\PulseRonin.Tests\PulseRonin.Tests.csproj", "{2E8E9812-4214-4C77-9450-A390C3233A52}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 	Debug|Any CPU = Debug|Any CPU
@@ -15,5 +17,11 @@ Global
 		{E2649655-A28E-4F4D-8630-45790850EF81}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
 		{E2649655-A28E-4F4D-8630-45790850EF81}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
 		{E2649655-A28E-4F4D-8630-45790850EF81}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{2E8E9812-4214-4C77-9450-A390C3233A52}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
