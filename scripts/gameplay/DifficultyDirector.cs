@@ -1,6 +1,7 @@
 using System;
 using PulseRonin.Combos;
 using PulseRonin.Gameplay.Core;
+using PulseRonin.Ui;
 using Godot;
 
 namespace PulseRonin.Gameplay;
@@ -9,8 +10,7 @@ public partial class DifficultyDirector : Node
 {
     private TierClock _clock = null!;
     private TierTable _tierTable = null!;
-    private Label _tierLabel = null!;
-    private Label _tierBanner = null!;
+    private HudController _hud = null!;
     private double _bannerSecondsRemaining;
     private int _lastProgressPercent = -1;
 
@@ -20,6 +20,7 @@ public partial class DifficultyDirector : Node
 
     public TierSettings CurrentSettings { get; private set; }
     public int CurrentTier => _clock.CurrentTier;
+    public double TierProgress => _clock.Progress;
 
     public override void _Ready()
     {
@@ -48,23 +49,22 @@ public partial class DifficultyDirector : Node
         _tierTable = new TierTable(tiers);
         _clock = new TierClock();
         _clock.TierChanged += OnTierChanged;
-        _tierLabel = GetNode<Label>("%TierLabel");
-        _tierBanner = GetNode<Label>("%TierBanner");
+        _hud = GetNode<HudController>("%Hud");
         CurrentSettings = _tierTable.Get(1);
-        UpdateTierLabel();
+        UpdateTierHud();
     }
 
     public override void _Process(double delta)
     {
         _clock.Advance(delta);
-        UpdateTierLabel();
+        UpdateTierHud();
 
         if (_bannerSecondsRemaining > 0d)
         {
             _bannerSecondsRemaining -= delta;
             if (_bannerSecondsRemaining <= 0d)
             {
-                _tierBanner.Hide();
+                _hud.HideTierBanner();
             }
         }
     }
@@ -86,15 +86,14 @@ public partial class DifficultyDirector : Node
         CurrentSettings = _tierTable.Get(tier);
         var newlyUnlocked = CurrentSettings.Unlocks & ~previousUnlocks;
         var bannerText = GetUnlockBanner(newlyUnlocked);
-        _tierBanner.Text = bannerText.Length == 0 ? $"TIER {tier}" : $"TIER {tier} - {bannerText}";
-        _tierBanner.Show();
+        _hud.ShowTierBanner(bannerText.Length == 0 ? $"TIER {tier}" : $"TIER {tier} - {bannerText}");
         _bannerSecondsRemaining = 2.5d;
         _lastProgressPercent = -1;
-        UpdateTierLabel();
+        UpdateTierHud();
         TierChanged?.Invoke(CurrentSettings);
     }
 
-    private void UpdateTierLabel()
+    private void UpdateTierHud()
     {
         var progressPercent = (int)Math.Floor(_clock.Progress * 100d);
         if (_lastProgressPercent == progressPercent)
@@ -103,7 +102,7 @@ public partial class DifficultyDirector : Node
         }
 
         _lastProgressPercent = progressPercent;
-        _tierLabel.Text = $"TIER {CurrentTier}  {progressPercent}%";
+        _hud.SetTier(CurrentTier, progressPercent);
     }
 
     private static string GetUnlockBanner(ComboUnlocks unlocks)

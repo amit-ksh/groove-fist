@@ -112,6 +112,14 @@ public partial class EnemySpawner : Node
 
     public void SetSpawningEnabled(bool enabled) => _spawningEnabled = enabled;
 
+    public void KnockBackActiveEnemies(float distanceFraction)
+    {
+        for (var index = 0; index < _active.Count; index++)
+        {
+            _active[index].ApplyKnockback(distanceFraction);
+        }
+    }
+
     private void SpawnEnemy(TierSettings settings)
     {
         var activeFirstKeys = GetActiveFirstKeys(settings.Tier);

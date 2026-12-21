@@ -15,3 +15,5 @@
 - **Rule:** Use one seeded random stream for every random choice that affects a run, including budgets and spawn directions. **Why:** Separate randomness breaks replayable runs even when combo elements are deterministic. **Found:** Step 5.
 - **Rule:** When avoiding a previous compound input, exclude every key in that input rather than only its last key. **Why:** Chord members are all part of the preceding action and must not be accidentally repeated by Hold or Mash generation. **Found:** Step 5.
 - **Rule:** Keep temporary tier banners outside the hero's central combat area. **Why:** Centered text obscures the ring and incoming enemies during the most important feedback moment. **Found:** Step 5.
+- **Rule:** Insert eligible tied scores before existing entries at a capped leaderboard cutoff. **Why:** Trimming the tail can discard a new score that was accepted as qualifying if equal scores are placed after the older entry. **Found:** Step 6.
+- **Rule:** Validate deserialized leaderboard entries before reading their fields. **Why:** Syntactically valid but incomplete save data can otherwise crash startup. **Found:** Step 6.

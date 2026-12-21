@@ -1,41 +1,62 @@
-using System;
 using System.Collections.Generic;
 using Godot;
 using PulseRonin.Combos;
+using PulseRonin.Core;
 using PulseRonin.Gameplay.Core;
 using PulseRonin.Inputs;
+using PulseRonin.Ui;
 
 namespace PulseRonin.Gameplay;
 
 public partial class GameController : Node
 {
-    private const int StartingLives = 3;
-
     private readonly List<TargetSelector.Candidate> _candidates = new();
     private InputBuffer _inputBuffer = null!;
     private EnemySpawner _enemySpawner = null!;
+    private DifficultyDirector _difficultyDirector = null!;
+    private ScoreManager _scoreManager = null!;
+    private LivesManager _livesManager = null!;
+    private HudController _hud = null!;
+    private GameOverController _gameOver = null!;
+    private Events _events = null!;
+    private GameState _gameState = null!;
+    private RunState _runState = null!;
     private Node3D _player = null!;
-    private Label _livesLabel = null!;
     private Tween? _dashTween;
     private Vector3 _playerHomePosition;
     private EnemyController? _target;
-    private int _lives = StartingLives;
+    private double _elapsedRunSeconds;
+    private bool _gameOverShown;
 
-    public int LivesRemaining => _lives;
+    public int LivesRemaining => _runState.Lives;
     public int ActiveEnemyCount => _enemySpawner.ActiveEnemies.Count;
 
     public override void _Ready()
     {
         _inputBuffer = GetNode<InputBuffer>("%InputBuffer");
         _enemySpawner = GetNode<EnemySpawner>("%EnemySpawner");
+        _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
+        _scoreManager = GetNode<ScoreManager>("%ScoreManager");
+        _livesManager = GetNode<LivesManager>("%LivesManager");
+        _hud = GetNode<HudController>("%Hud");
+        _gameOver = GetNode<GameOverController>("%GameOver");
         _player = GetNode<Node3D>("%Player");
-        _livesLabel = GetNode<Label>("%LivesLabel");
+        _events = GetNode<Events>("/root/Events");
+        _gameState = GetNode<GameState>("/root/GameState");
+        _runState = _gameState.BeginRun(_enemySpawner.Seed);
+        _scoreManager.Initialize(_runState);
+        _livesManager.Initialize(_runState);
         _playerHomePosition = _player.GlobalPosition;
         _inputBuffer.FrameEmitted += OnInputFrameEmitted;
         _enemySpawner.EnemyRemoved += OnEnemyRemoved;
         _enemySpawner.EnemyDefeated += OnEnemyDefeated;
-        _enemySpawner.EnemyContacted += OnEnemyContacted;
-        UpdateLivesLabel();
+        _runState.Changed += PublishRunStateChanged;
+        _runState.MilestoneReached += _events.PublishStreakMilestone;
+        _events.RunStateChanged += OnRunStateChanged;
+        _events.StreakMilestoneReached += OnStreakMilestoneReached;
+        _events.GameOver += OnGameOver;
+        _hud.UpdateRunState(_runState);
+        _hud.SetTier(_difficultyDirector.CurrentTier, (int)(_difficultyDirector.TierProgress * 100d));
     }
 
     public override void _ExitTree()
@@ -49,17 +70,30 @@ public partial class GameController : Node
         {
             _enemySpawner.EnemyRemoved -= OnEnemyRemoved;
             _enemySpawner.EnemyDefeated -= OnEnemyDefeated;
-            _enemySpawner.EnemyContacted -= OnEnemyContacted;
+        }
+
+        if (_runState is not null)
+        {
+            _runState.Changed -= PublishRunStateChanged;
+            _runState.MilestoneReached -= _events.PublishStreakMilestone;
+        }
+
+        if (_events is not null)
+        {
+            _events.RunStateChanged -= OnRunStateChanged;
+            _events.StreakMilestoneReached -= OnStreakMilestoneReached;
+            _events.GameOver -= OnGameOver;
         }
     }
 
     public override void _Process(double delta)
     {
-        if (_lives <= 0)
+        if (_runState.IsGameOver)
         {
             return;
         }
 
+        _elapsedRunSeconds += delta;
         if (_target?.HasStartedCombo != true)
         {
             SelectTarget(null);
@@ -76,9 +110,18 @@ public partial class GameController : Node
 
     private void ProcessInputFrame(InputFrame frame)
     {
+        if (_runState.IsGameOver)
+        {
+            return;
+        }
+
         GameKey? firstPressedKey = frame.Pressed.Count == 0 ? null : frame.Pressed[0];
         SelectTarget(firstPressedKey);
-        _target?.Feed(frame);
+        var result = _target?.Feed(frame) ?? MatchResult.Failed;
+        if (frame.Pressed.Count > 0)
+        {
+            _runState.RecordInput(result != MatchResult.Failed);
+        }
     }
 
     private void SelectTarget(GameKey? firstPressedKey)
@@ -109,11 +152,31 @@ public partial class GameController : Node
         StartPlayerDash(enemy.GlobalPosition);
     }
 
-    private void OnEnemyContacted(EnemyController enemy)
+    private void OnRunStateChanged(RunState runState)
     {
-        _lives = Math.Max(0, _lives - 1);
-        UpdateLivesLabel();
-        _enemySpawner.SetSpawningEnabled(_lives > 0);
+        _hud.UpdateRunState(runState);
+        if (runState.IsGameOver)
+        {
+            _enemySpawner.SetSpawningEnabled(false);
+        }
+    }
+
+    private void PublishRunStateChanged() => _events.PublishRunStateChanged(_runState);
+
+    private void OnStreakMilestoneReached(int streak) => GD.Print($"Streak milestone: {streak}");
+
+    private void OnGameOver(RunState runState)
+    {
+        if (_gameOverShown)
+        {
+            return;
+        }
+
+        _gameOverShown = true;
+        _enemySpawner.SetSpawningEnabled(false);
+        _gameOver.Present(runState, _gameState.Seed, _elapsedRunSeconds);
+        _gameState.IsPaused = true;
+        GetTree().Paused = true;
     }
 
     private void OnEnemyRemoved(EnemyController enemy)
@@ -161,6 +224,4 @@ public partial class GameController : Node
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.In);
     }
-
-    private void UpdateLivesLabel() => _livesLabel.Text = $"Lives: {_lives}";
 }

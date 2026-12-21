@@ -20,6 +20,7 @@ public partial class EnemyController : CharacterBody3D
     private ComboMatcher? _matcher;
     private IReadOnlyList<ComboPhase> _expectedPhases = Array.Empty<ComboPhase>();
     private float _approachSpeed;
+    private double _elapsedApproachSeconds;
     private bool _isActive;
 
     public event Action<EnemyController>? Defeated;
@@ -29,6 +30,8 @@ public partial class EnemyController : CharacterBody3D
     public EnemyDefinition Definition { get; private set; } = null!;
     public Combo Combo { get; private set; } = null!;
     public GameKey FirstKey { get; private set; }
+    public double ElapsedApproachSeconds => _elapsedApproachSeconds;
+    public float EffectiveApproachTimeSeconds { get; private set; }
     public bool IsActive => _isActive;
     public bool HasStartedCombo { get; private set; }
 
@@ -73,6 +76,7 @@ public partial class EnemyController : CharacterBody3D
             return;
         }
 
+        _elapsedApproachSeconds += delta;
         var toTarget = _target.GlobalPosition - GlobalPosition;
         toTarget.Y = 0f;
         var distance = toTarget.Length();
@@ -116,6 +120,8 @@ public partial class EnemyController : CharacterBody3D
         _target = target;
         Position = spawnPosition;
         _matcher = new ComboMatcher(combo);
+        _elapsedApproachSeconds = 0d;
+        EffectiveApproachTimeSeconds = approachTimeSeconds / definition.SpeedMultiplier;
         HasStartedCombo = false;
         _isActive = true;
         Velocity = Vector3.Zero;
@@ -144,6 +150,23 @@ public partial class EnemyController : CharacterBody3D
     }
 
     public void SetTargeted(bool isTargeted) => _tag.SetTargeted(isTargeted);
+
+    public void ApplyKnockback(float distanceFraction)
+    {
+        if (!_isActive || _target is null || !float.IsFinite(distanceFraction) || distanceFraction <= 0f)
+        {
+            return;
+        }
+
+        var awayFromTarget = GlobalPosition - _target.GlobalPosition;
+        awayFromTarget.Y = 0f;
+        if (awayFromTarget.LengthSquared() <= 0f)
+        {
+            return;
+        }
+
+        GlobalPosition += awayFromTarget.Normalized() * awayFromTarget.Length() * distanceFraction;
+    }
 
     private void HandleResult(MatchResult result)
     {
