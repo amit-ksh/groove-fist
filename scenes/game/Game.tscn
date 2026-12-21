@@ -1,0 +1,72 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/input/InputBuffer.cs" id="3_input_buffer"]
+[ext_resource type="Script" path="res://scripts/ui/InputDebugLabel.cs" id="4_input_debug_label"]
+[ext_resource type="Script" path="res://scripts/gameplay/GameController.cs" id="5_game_controller"]
+[ext_resource type="PackedScene" path="res://scenes/actors/Enemy.tscn" id="6_enemy"]
+[ext_resource type="Resource" path="res://data/enemies/gremlin.tres" id="7_gremlin"]
+[ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
+
+[node name="Game" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1_arena")]
+unique_name_in_owner = true
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+unique_name_in_owner = true
+
+[node name="Enemies" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="InputBuffer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_input_buffer")
+
+[node name="GameController" type="Node" parent="."]
+script = ExtResource("5_game_controller")
+EnemyScene = ExtResource("6_enemy")
+GremlinDefinition = ExtResource("7_gremlin")
+
+[node name="DebugOverlay" type="CanvasLayer" parent="."]
+
+[node name="InputDebugLabel" type="Label" parent="DebugOverlay"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 600.0
+offset_bottom = 240.0
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "held: none"
+script = ExtResource("4_input_debug_label")
+
+[node name="LivesLabel" type="Label" parent="DebugOverlay"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -180.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 52.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Lives: 3"
+
+[node name="KeyLegend" type="RichTextLabel" parent="DebugOverlay"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -54.0
+offset_right = 940.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_colors/default_color = Color(0.97, 0.94, 0.97, 1)
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = false
+scroll_active = false
+fit_content = true
+script = ExtResource("8_key_legend")

@@ -2,7 +2,7 @@
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
-background_color = Color(0.078431375, 0.0627451, 0.16470589, 1)
+background_color = Color(0.09, 0.043, 0.09, 1)
 tonemap_mode = 3
 glow_enabled = true
 glow_intensity = 0.8
@@ -12,17 +12,17 @@ glow_bloom = 0.1
 size = Vector2(30, 30)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.078431375, 0.0627451, 0.16470589, 1)
+albedo_color = Color(0.13, 0.105, 0.14, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_wall"]
 size = Vector3(30.5, 0.6, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_color = Color(0.23137255, 0.16470589, 0.47843137, 1)
+albedo_color = Color(0.72, 0.19, 0.43, 1)
 emission_enabled = true
-emission = Color(0.015, 0.16, 0.13, 1)
-emission_energy_multiplier = 0.25
+emission = Color(0.52, 0.08, 0.27, 1)
+emission_energy_multiplier = 0.42
 roughness = 0.8
 
 [node name="Arena" type="Node3D"]
@@ -66,8 +66,8 @@ far = 200.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_color = Color(0.78, 0.84, 1, 1)
-light_energy = 1.2
+light_color = Color(1, 0.76, 0.86, 1)
+light_energy = 1.1
 shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]

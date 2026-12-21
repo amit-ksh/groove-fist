@@ -37,15 +37,15 @@ Every 45 s → Wave Tier +1 → longer/new combo types, faster enemies, more at 
 | Retry (Game Over screen only) | R | A (Cross) | Button 1 |
 
 - **The hero never walks.** The hero stands in the centre of the arena. Directions are combo inputs only (Direction tap, sequences), not movement. On a kill, the hero dashes to the enemy, slashes, and snaps back to the centre within 0.25 s.
-- **Keyboard bindings use physical key positions** (`physical_keycode` in Godot), not printed characters. The four action keys are always the four keys right of the home row (US `J K L ;`), whatever the layout: on AZERTY that is `J K L M`, and on German QWERTZ it is `J K L Ö`. Tags show the key's real label for the user's layout via `DisplayServer.KeyboardGetLabelFromPhysical()`.
+- **Keyboard bindings use physical key positions** (`physical_keycode` in Godot), not printed characters. The four action keys are always the four keys right of the home row (US `J K L ;`), whatever the layout: on AZERTY that is `J K L M`, and on German QWERTZ it is `J K L Ö`. The HUD legend maps each symbol and colour to the real key label for the user's layout via `DisplayServer.KeyboardGetLabelFromPhysical()`.
 - All bindings are remappable in Settings (Godot InputMap, saved to `user://settings.json`).
-- Combo tags show **glyphs for the active device** (keyboard letters or gamepad icons), and switch automatically when the last input device changes.
+- Enemy tags use stable symbols, not keyboard letters. The HUD legend shows keyboard labels or the active device's button labels.
 
 ### 4.2 Input rules
 - **Chord window:** keys pressed within **60 ms** of each other count as one chord.
 - **Sequence:** keys must come in order. Between keys there is no time limit, but the enemy keeps walking.
-- **Hold:** a ring fills on the key glyph. Release early and it fails (counts as a wrong key).
-- **Mash:** N presses of the same key. The counter on the tag ticks down.
+- **Hold:** the key's pip stretches to indicate a hold. Release early and it fails (counts as a wrong key).
+- **Mash:** N presses of the same key. The `×N` badge ticks down with each press.
 - **Input buffer:** inputs are stored for 100 ms so a fast key press during a slash animation isn't lost.
 - **Keyboard ghosting:** keyboard chords use at most **2 keys** (cheap keyboards drop 3+ keys). Gamepad and stick may use 3.
 
@@ -60,20 +60,22 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 
 | Type | Example tag | How to clear | Cost | Unlocks at tier |
 |---|---|---|---|---|
-| Tap | `J` | press J | 1 | 1 |
+| Tap | `○` | press the mapped key | 1 | 1 |
 | Direction tap | `←` | press Left | 1 | 1 |
-| Sequence | `← J K` | press in order | 1 per key | 1 (2 keys), grows |
-| Chord | `[J+K]` | press together (≤60 ms) | 2 | 2 |
-| Hold | `L ▮▮▮` | hold L ~0.6 s | 2 | 3 |
-| Mash | `K ×5` | tap K five times | 2 | 4 |
-| Reverse | red tag `J K L` | type it backwards: L K J | +2 | 5 |
-| Mirror | tag with ⇄ icon | left↔right, J↔; and K↔L swapped | +3 | 6 |
-| Decoy | grey enemy, `✕` tag | do NOT attack. It walks through you harmlessly after 4 s | 2 | 6 |
-| Mixed | `← [J+K] L▮▮` | combination of the above | sum | 7+ |
+| Sequence | `← ○ △` | press in order | 1 per key | 1 (2 keys), grows |
+| Chord | `[○+△]` | press together (≤60 ms) | 2 | 2 |
+| Hold | `□ ━` | hold the mapped key ~0.6 s | 2 | 3 |
+| Mash | `◇ ×5` | press the mapped key five times | 2 | 4 |
+| Reverse | reversed pip row + red border | enter the displayed marks in order | +2 | 5 |
+| Mirror | pip row with ⇄ marker | left↔right, A↔D and B↔C swapped | +3 | 6 |
+| Decoy | grey enemy, `✕` mark | do NOT attack. It walks through you harmlessly after 4 s | 2 | 6 |
+| Mixed | `← ○ △` | combination of the above | sum | 7+ |
 
 **Readability rules for tags**
-- At most 6 glyphs per tag on screen. Longer combos split across two "phases": the enemy shows phase 2 after phase 1 is cleared.
-- Typed glyphs turn **green** and shrink, the next glyph pulses, a wrong key flashes the tag **red** and shakes it.
+- Directions use `↑ ↓ ← →`; actions A/B/C/D use `○ △ □ ◇`. The HUD legend maps every mark and colour to the current input labels.
+- Show a row of marks for every phase, with no more than 6 key pips in any one phase. Separate phases with a larger gap.
+- A chord shows both coloured pips joined by `+`; Hold stretches its pip, and Mash adds a `×N` count badge.
+- Completed pips dim and shrink, the current pip brightens, and a wrong key flashes the row red and shakes it. Shape and colour both identify a key.
 - Reverse tags have a red border and a ↺ icon, and mirror tags have a purple border and a ⇄ icon. Never rely on colour alone (colour-blind safety).
 
 **Tag layout with many enemies (up to 8 on screen)**
@@ -85,9 +87,9 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 ## 7. Enemies
 | Enemy | Look | Speed | Behaviour | Tiers |
 |---|---|---|---|---|
-| **Gremlin** | small, round, lime | 1.0× | walks straight in | 1+ |
-| **Dasher** | thin, orange, long legs | 1.6× | pauses at 60% distance, then dashes | 2+ |
-| **Brute** | big, purple armour | 0.6× | two-phase combo (armour, then body) | 3+ |
+| **Gremlin** | small, round, dark body with key-coloured attire | 1.0× | walks straight in | 1+ |
+| **Dasher** | thin, long-legged silhouette with key-coloured attire | 1.6× | pauses at 60% distance, then dashes | 2+ |
+| **Brute** | large silhouette with heavy dark armour and key-coloured plates | 0.6× | two-phase combo (armour, then body) | 3+ |
 | **Splitter** | twin-headed blob | 0.9× | on death splits into 2 Gremlins with 1-key tags | 4+ |
 | **Decoy Ghost** | grey, translucent | 0.8× | must be ignored | 6+ |
 | **Warden** (mini-boss) | large hooded figure | 0.4× | appears every 5th tier, 3–4 phase combo, summons Gremlins | 5, 10, 15… |
@@ -178,8 +180,9 @@ Pause (Esc) → Resume / Restart / Settings / Quit to menu
 - **Top-right:** score (large), streak multiplier and kill count under it.
 - **Top-centre:** tier number with a thin progress bar to the next tier.
 - **Bottom-centre:** Overdrive bar (glows and pulses when full, with a "SPACE" glyph).
-- **Over enemies:** combo tags (world-space, billboarded, always on top, minimum 28 px tall glyphs).
+- **Over enemies:** coloured symbol-pip rows (world-space, billboarded, always on top, minimum 28 px tall marks).
 - **Under the hero:** a target ring that points toward the current target.
+- **Bottom edge:** a compact legend maps the eight coloured symbols to the current keyboard or gamepad labels.
 
 ### 12.2 Game Over screen
 Shows final score (counts up), best streak, tier reached, accuracy %, combos cleared by type, time survived, and "NEW HIGH SCORE!" if it applies. Name entry is 3–10 characters. Retry is instant with **R / A button** (under 1 s back into the game).

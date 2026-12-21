@@ -1,28 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
-[ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
-[ext_resource type="Script" path="res://scripts/input/InputBuffer.cs" id="3_input_buffer"]
-[ext_resource type="Script" path="res://scripts/ui/InputDebugLabel.cs" id="4_input_debug_label"]
+[ext_resource type="PackedScene" path="res://scenes/game/Game.tscn" id="1_game"]
 
 [node name="Main" type="Node3D"]
 
-[node name="Arena" parent="." instance=ExtResource("1_arena")]
-
-[node name="Player" parent="." instance=ExtResource("2_player")]
-
-[node name="InputBuffer" type="Node" parent="."]
-unique_name_in_owner = true
-script = ExtResource("3_input_buffer")
-
-[node name="DebugOverlay" type="CanvasLayer" parent="."]
-
-[node name="InputDebugLabel" type="Label" parent="DebugOverlay"]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 600.0
-offset_bottom = 240.0
-theme_override_colors/font_color = Color(0.9, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "held: none"
-script = ExtResource("4_input_debug_label")
+[node name="Game" parent="." instance=ExtResource("1_game")]

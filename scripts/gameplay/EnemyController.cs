@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using PulseRonin.Combos;
+using PulseRonin.Gameplay.Core;
+using PulseRonin.Inputs;
+
+namespace PulseRonin.Gameplay;
+
+public partial class EnemyController : CharacterBody3D
+{
+    private const float ContactDistance = 0.95f;
+
+    private ComboTagView _tag = null!;
+    private MeshInstance3D _attireLeft = null!;
+    private MeshInstance3D _attireRight = null!;
+    private StandardMaterial3D _attireLeftMaterial = null!;
+    private StandardMaterial3D _attireRightMaterial = null!;
+    private Node3D? _target;
+    private ComboMatcher? _matcher;
+    private IReadOnlyList<ComboPhase> _expectedPhases = Array.Empty<ComboPhase>();
+    private float _approachSpeed;
+    private bool _isActive;
+
+    public event Action<EnemyController>? Defeated;
+    public event Action<EnemyController>? Contacted;
+
+    public int Id { get; private set; }
+    public EnemyDefinition Definition { get; private set; } = null!;
+    public Combo Combo { get; private set; } = null!;
+    public GameKey FirstKey { get; private set; }
+    public bool IsActive => _isActive;
+    public bool HasStartedCombo { get; private set; }
+
+    public override void _Ready()
+    {
+        _tag = GetNode<ComboTagView>("ComboTagView");
+        _attireLeft = GetNode<MeshInstance3D>("AttireLeft");
+        _attireRight = GetNode<MeshInstance3D>("AttireRight");
+        _attireLeftMaterial = CreateAttireMaterial();
+        _attireRightMaterial = CreateAttireMaterial();
+        _attireLeft.MaterialOverride = _attireLeftMaterial;
+        _attireRight.MaterialOverride = _attireRightMaterial;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_isActive || _matcher is null)
+        {
+            return;
+        }
+
+        HandleResult(_matcher.Tick(Time.GetTicksUsec() / 1_000_000.0));
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!_isActive || _target is null)
+        {
+            return;
+        }
+
+        var toTarget = _target.GlobalPosition - GlobalPosition;
+        toTarget.Y = 0f;
+        var distance = toTarget.Length();
+        if (distance <= ContactDistance)
+        {
+            _isActive = false;
+            Contacted?.Invoke(this);
+            return;
+        }
+
+        Velocity = toTarget / distance * _approachSpeed;
+        MoveAndSlide();
+    }
+
+    public void Activate(
+        int id,
+        EnemyDefinition definition,
+        Combo combo,
+        Vector3 spawnPosition,
+        Node3D target,
+        float approachTimeSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(combo);
+        ArgumentNullException.ThrowIfNull(target);
+        if (!float.IsFinite(approachTimeSeconds) || approachTimeSeconds <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(approachTimeSeconds));
+        }
+
+        if (!float.IsFinite(definition.SpeedMultiplier) || definition.SpeedMultiplier <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(definition), "Speed multiplier must be positive and finite.");
+        }
+
+        Id = id;
+        Definition = definition;
+        Combo = combo;
+        _expectedPhases = combo.ExpectedInputs();
+        FirstKey = GetFirstKey(_expectedPhases);
+        _target = target;
+        Position = spawnPosition;
+        _matcher = new ComboMatcher(combo);
+        HasStartedCombo = false;
+        _isActive = true;
+
+        var displacement = target.GlobalPosition - GlobalPosition;
+        displacement.Y = 0f;
+        var approachDistance = MathF.Max(displacement.Length() - ContactDistance, 0f);
+        _approachSpeed = approachDistance / approachTimeSeconds * definition.SpeedMultiplier;
+        _tag.Bind(combo);
+        UpdateAttire();
+    }
+
+    public MatchResult Feed(InputFrame frame)
+    {
+        if (!_isActive || _matcher is null)
+        {
+            return MatchResult.None;
+        }
+
+        var result = _matcher.Feed(frame);
+        HandleResult(result);
+        return result;
+    }
+
+    public void SetTargeted(bool isTargeted) => _tag.SetTargeted(isTargeted);
+
+    private void HandleResult(MatchResult result)
+    {
+        switch (result)
+        {
+            case MatchResult.Progress:
+            case MatchResult.PhaseCompleted:
+                HasStartedCombo = true;
+                _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
+                UpdateAttire();
+                break;
+            case MatchResult.Failed:
+                HasStartedCombo = false;
+                _tag.ShowWrong(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex);
+                UpdateAttire();
+                break;
+            case MatchResult.Completed:
+                HasStartedCombo = false;
+                _isActive = false;
+                _tag.SetTargeted(false);
+                Defeated?.Invoke(this);
+                break;
+        }
+    }
+
+    private void UpdateAttire()
+    {
+        if (_matcher is null ||
+            _matcher.CurrentPhaseIndex >= _expectedPhases.Count ||
+            _matcher.ElementIndex >= _expectedPhases[_matcher.CurrentPhaseIndex].Elements.Count)
+        {
+            return;
+        }
+
+        var element = _expectedPhases[_matcher.CurrentPhaseIndex].Elements[_matcher.ElementIndex];
+        var keys = GetElementKeys(element);
+        SetAttireColor(_attireLeftMaterial, keys[0]);
+        SetAttireColor(_attireRightMaterial, keys.Length > 1 ? keys[1] : keys[0]);
+    }
+
+    private static StandardMaterial3D CreateAttireMaterial() => new()
+    {
+        Roughness = 0.42f,
+        EmissionEnabled = true,
+        EmissionEnergyMultiplier = 0.18f
+    };
+
+    private static void SetAttireColor(StandardMaterial3D material, GameKey key)
+    {
+        var appearance = KeyPalette.Get(key);
+        var color = new Color(appearance.Red, appearance.Green, appearance.Blue);
+        material.AlbedoColor = color;
+        material.Emission = color;
+    }
+
+    private static GameKey GetFirstKey(IReadOnlyList<ComboPhase> phases)
+    {
+        if (phases.Count == 0 || phases[0].Elements.Count == 0)
+        {
+            throw new ArgumentException("An enemy combo must contain at least one input.", nameof(phases));
+        }
+
+        return GetElementKeys(phases[0].Elements[0])[0];
+    }
+
+    private static GameKey[] GetElementKeys(ComboElement element) => element switch
+    {
+        Tap tap => new[] { tap.Key },
+        Chord chord => new[] { chord.Keys[0], chord.Keys[1] },
+        Hold hold => new[] { hold.Key },
+        Mash mash => new[] { mash.Key },
+        _ => throw new NotSupportedException("Unsupported combo element type.")
+    };
+}

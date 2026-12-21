@@ -1,30 +1,30 @@
 # Art Style & Look-and-Feel — Pulse Ronin
 
 ## 1. Visual target in one sentence
-**Stylized low-poly 3D characters with toon shading and bold outlines, fighting on a dark night-time grid arena, lit by neon city colours, with big glowing slash arcs and punchy hit effects. Shown from a high 3/4 top-down camera.**
+**Stylized low-poly 3D characters fight across a charcoal tiled plaza framed by magenta city edges, with a bright ring under the hero and broad pink-white slash arcs, viewed from a high 3/4 top-down camera.**
 
 ## 2. Reference images
-Frames from the inspiration video (`inspirtaions-references/game-inspritaion.mp4`). **Use them for mood, camera, scale and feel only. Don't copy characters, UI or branding.** Ignore the caption text burned into the frames.
+The user-provided Syncblade prototype gameplay video is the primary target for palette, camera, scale and combat feel. The still images below are supporting references only. **Don't copy characters, UI or branding.** Ignore any caption text burned into the frames.
 
 ### 2.1 City arena: overall mood and environment
 ![City arena](references/01_city_arena.jpg)
 - **Take from it:** a night city backdrop around a plaza, bright saturated buildings (purple/magenta) with trees as edge dressing, dark tiled floor, a white circle under the hero, and many small enemies around them.
-- **Our version:** the "Neon Dojo Plaza": indigo/teal buildings with lit windows, cyan grid lines, paper lanterns as accents.
+- **Our version:** a charcoal tiled plaza with heavy dark grout, a raised magenta edge, and pink-lit city shapes. Use the supplied video as the palette target, not the indigo/cyan colours in this earlier draft.
 
 ### 2.2 Top-down ring: camera and hero readability
 ![Timing ring top-down](references/02_timing_ring_topdown.jpg)
 - **Take from it:** a high camera where the hero is small but always readable thanks to the ring under them, enemies approaching from the sides, mostly empty space so the action reads clearly.
-- **Our version:** the ring under the hero is our **target ring**, with a pointer toward the enemy you're typing for.
+- **Our version:** a clear pink-white ring under the hero; it remains the target indicator and points toward the enemy being typed for.
 
 ### 2.3 Impact burst: hit feedback
 ![Impact burst](references/03_impact_burst.jpg)
 - **Take from it:** a bright starburst on contact, a curved slash streak, tiny debris particles.
-- **Our version:** a yellow-white starburst plus cyan slash arc, 2–3 frame hit-stop, short camera shake.
+- **Our version:** a broad pink-white slash arc, a yellow starburst, and shards with a red/green colour split; use short hit-stop and camera shake.
 
 ### 2.4 Swarm around the ring: density
 ![Swarm ring](references/04_swarm_ring.jpg)
 - **Take from it:** how many enemies can be on screen and still be readable. Small figures with dark drop shadows on a checker grid.
-- **Our version:** max 8 enemies, and each one carries a combo tag that must stay readable. Tags have dark backplates.
+- **Our version:** max 8 enemies with dark bodies and strong ground shadows. Each enemy's attire takes the colour of the next key, while a row of coloured shape pips shows the sequence without keyboard letters.
 
 ### 2.5 Red mood: intensity state
 ![Red mood slash](references/05_red_mood_slash.jpg)
@@ -34,28 +34,28 @@ Frames from the inspiration video (`inspirtaions-references/game-inspritaion.mp4
 ### 2.6 Arena edge: boundaries and grid
 ![Arena edge grid](references/06_arena_edge_grid.jpg)
 - **Take from it:** a raised magenta platform edge framing the playfield, a strong perspective grid.
-- **Our version:** a raised teal edge with glowing strips that **pulse when an enemy spawns from that side** (gameplay telegraph).
+- **Our version:** a raised magenta edge with dark trim. Its strips **pulse when an enemy spawns from that side** (gameplay telegraph).
 
 ## 3. Colour palette
 | Role | Hex | Notes |
 |---|---|---|
-| Arena floor base | `#14102A` | deep indigo, never pure black |
-| Grid lines | `#2EE6F0` | cyan, 30–50% emission |
-| Arena edge / buildings | `#3B2A7A` / `#5E3FD3` | violet range |
-| Accent lights | `#FF4FD8` (sparingly), `#FFC14D` | magenta and amber window lights |
+| Arena floor base | `#211B24` | dark charcoal tile surface |
+| Tile grout | `#0B080D` | thick dark grid gaps, shader added in Step 8 |
+| Arena edge / buildings | `#B83F88` / `#7A1D4B` | raised magenta plaza edge and city blocks |
+| Accent lights | `#FF4FD8`, `#FFC14D` | pink signage and amber windows |
 | Hero | `#F4F7FF` white, `#1FD1B2` teal scarf/blade | the hero is the brightest object |
-| Gremlin | `#A6F23A` lime | |
-| Dasher | `#FF8A2B` orange | |
-| Brute | `#8C4DFF` purple + `#2A2A3A` armour | |
-| Decoy Ghost | `#9AA0B5` grey, 60% alpha | never colourful |
-| Warden | `#E0213B` red + gold trim `#F5C542` | |
-| Slash trail | `#7CF9FF` → white core | |
+| Enemy body | `#211920` | dark silhouette and drop shadow; enemy type is read by shape, not key colour |
+| Direction keys | `#26E6FF`, `#FFE61A`, `#FF1AA6`, `#3366FF` | Up, Down, Left, Right, each paired with a distinct arrow mark |
+| Action keys | `#FF0000`, `#1AFF1A`, `#A626FF`, `#FF8000` | A, B, C, D, each paired with a distinct geometric mark |
+| Slash trail | `#FF83C8` → white core | broad pink arc with a bright white centre |
+| Impact burst | `#FFCB6A` | warm yellow-white flash |
+| Shards | `#FF1A4D` / `#4DFF88` | red and green split accent |
 | Overdrive / danger grade | `#FF2A4D` tint | 40% screen grade |
 | UI text | `#FFFFFF`, outline `#0A0814` | |
 | Correct glyph | `#4DFF88` | |
 | Wrong glyph | `#FF3B5C` | plus shake (not colour alone) |
 
-Rule: **the hero and combo tags must have the highest contrast on screen.** The environment stays darker and less saturated than the characters.
+Rule: **the hero and combo symbols must have the highest contrast on screen.** Enemy attire carries the active-key colour; the environment stays darker than all gameplay marks. Key identity uses colour and shape together.
 
 ## 4. Characters
 - **Proportions:** chunky and slightly chibi (head = 1/4 of height). Big hands/feet and weapon, readable silhouettes at 80 px tall.
@@ -66,9 +66,9 @@ Rule: **the hero and combo tags must have the highest contrast on screen.** The 
 
 ### 4.1 Asset generation prompts (Tripo / Meshy / Blender reference)
 - **Hero:** `stylized chibi masked samurai, long teal scarf, white gi, oversized glowing katana, low poly, flat colors, toon style, game-ready, T-pose`
-- **Gremlin:** `small round cartoon gremlin creature, lime green, big eyes, stubby legs, low poly toon game asset`
-- **Dasher:** `thin cartoon creature with long legs, orange, sprinter pose, low poly toon game asset`
-- **Brute:** `big armored cartoon beast, purple skin, dark metal plates, low poly toon game asset`
+- **Gremlin:** `small round cartoon gremlin creature, dark body, big eyes, stubby legs, bright removable attire panels, low poly toon game asset`
+- **Dasher:** `thin cartoon creature with long legs, sprinter pose, dark body, bright removable attire panels, low poly toon game asset`
+- **Brute:** `big armored cartoon beast, dark armour plates with bright removable attire panels, low poly toon game asset`
 - **Warden:** `tall hooded cartoon sorcerer, red robe with gold trim, glowing eyes, low poly toon boss`
 - Rig with Mixamo (humanoids) or Tripo auto-rig, then export **glTF 2.0 (.glb)** to `assets/models/`.
 - Check the licence of every generator/marketplace and record it in `CREDITS.md`.
@@ -79,9 +79,9 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 ## 5. Shading & rendering (Godot 4, Forward+)
 - **Toon shader** (`assets/shaders/toon.gdshader`): 3-band ramp lighting (shadow 0.35, mid 0.7, lit 1.0), rim light in the arena accent colour, flat colour albedo.
 - **Outline:** an inverted-hull second material pass (`outline.gdshader`, grow 0.02–0.035 world units, colour `#0A0814`), or a screen-space depth/normal outline post-process if performance allows.
-- **Floor:** `grid_floor.gdshader`. Procedural grid lines with emission, plus a **radial pulse** from the hero on each kill and a coloured ripple from the spawn edge.
+- **Floor:** `grid_floor.gdshader`. Charcoal tiles with thick dark grout, plus a **radial pulse** from the hero on each kill and a coloured ripple from the spawn edge.
 - **Environment:** WorldEnvironment with Glow ON (HDR threshold 1.0, intensity 0.8, bloom 0.1), Tonemap ACES or Filmic, a slight fog to fade the far buildings, an SSAO light touch.
-- **Lighting:** one directional moon light (cool blue) with soft shadows, plus 3–4 coloured OmniLights at the arena corners.
+- **Lighting:** one soft directional light with readable shadows, plus 3–4 pink and amber OmniLights at the arena corners.
 - **Colour grading:** two LUT/adjustment presets: "Night" (default) and "Crimson" (Overdrive/low-health), cross-faded over 0.4 s.
 
 ## 6. Camera
@@ -93,11 +93,11 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 ## 7. VFX list
 | Effect | Trigger | Description |
 |---|---|---|
-| Slash arc | each kill | mesh ribbon or Trail3D (GPUParticles3D with trail), cyan→white, 0.15 s |
-| Impact starburst | each kill | additive sprite flash + 12 shard particles in the enemy colour |
+| Slash arc | each kill | mesh ribbon or Trail3D (GPUParticles3D with trail), pink→white, 0.15 s |
+| Impact starburst | each kill | additive yellow-white flash + shards with a red/green colour split |
 | Hit-stop | each kill | `Engine.time_scale = 0.05` for 40 ms (scaled for combo length) |
 | Dash afterimages | hero dash | 3 fading ghost copies of the hero mesh |
-| Glyph pop | correct key | glyph scales 1.3→0, green particle puff |
+| Glyph pop | correct key | symbol pip scales 1.3→0, green particle puff |
 | Fumble | wrong key | tag shakes, red flash, hero stumbles |
 | Spawn telegraph | spawn | arena edge strip glows on that side 0.5 s before spawn |
 | Overdrive aura | Overdrive active | hero emission ×3, red grade, slow-mo streaks |
@@ -107,11 +107,11 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 
 ## 8. UI style
 - **Fonts:** `Chakra Petch` (headings, numbers) and `Inter` (small text). Both are SIL OFL, free to ship.
-- **Shapes:** slanted parallelogram panels (8° skew), thin cyan borders, dark translucent backplates (`#0A0814` at 75%).
-- **Combo tag:** a rounded dark pill with key-cap glyphs inside. Key caps are white with a dark letter, the active cap glows cyan, done caps turn green and shrink away.
+- **Shapes:** slanted parallelogram panels (8° skew), thin magenta borders, dark translucent backplates (`#0A0814` at 75%).
+- **Combo tag:** a row of coloured shape pips, never keyboard letters. Directions use arrows and actions use four geometric marks; chord pips are joined, Hold stretches its pip, and Mash shows a count badge. The HUD legend maps each symbol and colour to the active input labels. Completed pips dim and shrink away.
 - **Gamepad glyphs:** use a CC0 input prompt pack (e.g. Kenney "Input Prompts") and switch automatically by device.
 - **Motion:** UI elements slide in with an overshoot ease (`Tween.TRANS_BACK`) and the score counter rolls digits.
-- **Main menu:** the arena in the background with the camera slowly orbiting, the hero in idle, the title logo with a cyan glow.
+- **Main menu:** the arena in the background with the camera slowly orbiting, the hero in idle, the title logo with a restrained pink glow.
 
 ## 9. Look-and-feel checklist (use when reviewing a build)
 - [ ] Can I read every combo tag at max enemy count?
