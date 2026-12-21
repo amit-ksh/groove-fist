@@ -18,5 +18,6 @@
   <ItemGroup>
     <Compile Include="..\..\scripts\combo\**\*.cs" Link="combo\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\input\InputFrame.cs" Link="input\InputFrame.cs" />
+    <Compile Include="..\..\scripts\input\InputFrameBuffer.cs" Link="input\InputFrameBuffer.cs" />
   </ItemGroup>
 </Project>
