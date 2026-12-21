@@ -4,7 +4,7 @@
 - **Godot 4.3+ .NET** (C# 12, .NET 8). The project lives at the repo root (`project.godot`).
 - **IDE:** JetBrains Rider with Godot support (bundled in recent versions; otherwise install the "Godot Support" plugin).
 - **Tests:** a separate **xUnit** project (`tests/PulseRonin.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
-- **VCS:** git. Use Git LFS for `*.glb, *.png, *.ogg, *.wav`.
+- **VCS:** git with Git LFS (already set up). `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`. PNG/JPG textures stay in normal git because they're small.
 
 ## 2. Folder structure
 ```

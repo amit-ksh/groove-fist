@@ -29,12 +29,15 @@ Every 45 s → Wave Tier +1 → longer/new combo types, faster enemies, more at 
 ### 4.1 Default bindings
 | Action | Keyboard | Gamepad | Arcade stick |
 |---|---|---|---|
-| Up / Down / Left / Right | W A S D (or arrows) | D-pad / left stick | Stick |
+| Direction Up / Down / Left / Right | W A S D (or arrows) | D-pad / left stick | Stick |
 | Action A / B / C / D | J / K / L / ; | X / A / B / Y (Square/Cross/Circle/Triangle) | 4 face buttons |
 | Lock-on next target | Tab | RB | Button 5 |
 | Overdrive | Space | LB | Button 6 |
 | Pause | Esc | Start | Start |
+| Retry (Game Over screen only) | R | A (Cross) | Button 1 |
 
+- **The hero never walks.** The hero stands in the centre of the arena. Directions are combo inputs only (Direction tap, sequences), not movement. On a kill, the hero dashes to the enemy, slashes, and snaps back to the centre within 0.25 s.
+- **Keyboard bindings use physical key positions** (`physical_keycode` in Godot), not printed characters. The four action keys are always the four keys right of the home row (US `J K L ;`), whatever the layout: on AZERTY that is `J K L M`, and on German QWERTZ it is `J K L Ö`. Tags show the key's real label for the user's layout via `DisplayServer.KeyboardGetLabelFromPhysical()`.
 - All bindings are remappable in Settings (Godot InputMap, saved to `user://settings.json`).
 - Combo tags show **glyphs for the active device** (keyboard letters or gamepad icons), and switch automatically when the last input device changes.
 
@@ -64,7 +67,7 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 | Hold | `L ▮▮▮` | hold L ~0.6 s | 2 | 3 |
 | Mash | `K ×5` | tap K five times | 2 | 4 |
 | Reverse | red tag `J K L` | type it backwards: L K J | +2 | 5 |
-| Mirror | tag with ⇄ icon | left↔right and J↔; swapped | +3 | 6 |
+| Mirror | tag with ⇄ icon | left↔right, J↔; and K↔L swapped | +3 | 6 |
 | Decoy | grey enemy, `✕` tag | do NOT attack. It walks through you harmlessly after 4 s | 2 | 6 |
 | Mixed | `← [J+K] L▮▮` | combination of the above | sum | 7+ |
 
@@ -72,6 +75,12 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 - At most 6 glyphs per tag on screen. Longer combos split across two "phases": the enemy shows phase 2 after phase 1 is cleared.
 - Typed glyphs turn **green** and shrink, the next glyph pulses, a wrong key flashes the tag **red** and shakes it.
 - Reverse tags have a red border and a ↺ icon, and mirror tags have a purple border and a ⇄ icon. Never rely on colour alone (colour-blind safety).
+
+**Tag layout with many enemies (up to 8 on screen)**
+- Tags are placed in screen space every frame. Each tag starts above its enemy's head; a small layout pass then pushes overlapping tags apart vertically (at most 48 px from their anchor) and draws a thin leader line back to the enemy.
+- The **targeted** tag is always drawn on top, at 1.2× scale, and never moves; the other tags move around it.
+- Only the **4 closest** enemies show their full tag. The others show a compact tag with just the first glyph and a "+N" count, and expand once they are among the 4 closest.
+- Tags are clamped inside the screen with a 24 px margin, so an enemy entering from an edge is never unreadable.
 
 ## 7. Enemies
 | Enemy | Look | Speed | Behaviour | Tiers |
@@ -109,8 +118,8 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 4. Validate: max 6 glyphs per phase, no keyboard chord > 2 keys, no impossible holds right after a mash on the same key.
 5. Use a **seeded RNG** (`RandomNumberGenerator.Seed`) so runs can be replayed and the daily challenge works.
 
-### 8.3 Dynamic assist (optional, off in Ranked)
-If the player loses 2 lives within 20 s, the next 3 enemies get budget −1. This is never shown to the player, and it's disabled for leaderboard runs.
+### 8.3 Dynamic assist (optional, off by default)
+If the player loses 2 lives within 20 s, the next 3 enemies get budget −1. It is a Settings toggle ("Assist mode", default **off**). When it is on, the run is tagged "Assisted" on the Game Over screen and is **not** saved to the top-10 leaderboard. It is never available in Daily Seed.
 
 ## 9. Scoring
 
@@ -141,7 +150,9 @@ overdriveMultiplier = 2.0 during Overdrive, else 1.0
 
 ## 10. Game modes
 - **Endless (MVP):** the main mode described above. Local top-10 leaderboard.
-- **Daily Seed (stretch):** everyone gets the same seed for the day. One ranked attempt plus unlimited practice.
+- **Daily Seed (stretch):** everyone gets the same seed for the day. The first attempt of the day is the one that counts and is saved to the Daily leaderboard. Later attempts are allowed, but they are not saved.
+
+> There is no separate "Ranked" mode. A run counts for the leaderboard when it is Endless or the first Daily Seed attempt, with Assist mode off.
 - **Practice (stretch):** pick the tier and combo types, no score saved. Good for onboarding.
 - **Zen (stretch):** no lives, the timer ends at 3 minutes, pure score attack.
 

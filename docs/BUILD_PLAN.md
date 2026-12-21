@@ -8,7 +8,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 
 ## Phase 0 — Setup (you, about 30 min)
 - Create the Godot 4.3+ .NET project at the repo root, named `PulseRonin`, and open it once in Godot so it generates the `.csproj`/`.sln`.
-- `git init`, add a Godot `.gitignore` (`.godot/`, `*.import` is kept, `/android/`, `.mono/`), and set up Git LFS.
+- `git init`, add a Godot `.gitignore` (`.godot/`, `*.import` is kept, `/android/`, `.mono/`), and set up Git LFS. ✅ Done: `git lfs install --local`, and `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`.
 - Open the `.sln` in Rider and confirm that "Play" launches the game.
 
 ## Phase 1 — Skeleton 🟢
@@ -16,9 +16,9 @@ Legend: 🟢 MVP · 🟡 Stretch
 ### Step 1. Project structure, input map, greybox arena
 **Junie prompt:** `Implement Step 1 of docs/BUILD_PLAN.md following docs/TECH_DESIGN.md and .junie/guidelines.md.`
 - Create the folder structure from TECH_DESIGN section 2.
-- InputMap actions: `move_up/down/left/right`, `act_a/b/c/d`, `lock_on`, `overdrive`, `pause` with the default bindings from GDD section 4.1.
+- Add the InputMap actions from GDD section 4.1 to `project.godot`: `dir_up/down/left/right`, `act_a/b/c/d`, `lock_on`, `overdrive`, `pause`, `retry`. Keyboard events must use `physical_keycode`.
 - `Arena.tscn`: a 30×30 m floor plane, simple edge walls, a camera at 55° pitch, a directional light.
-- `Player.tscn`: a capsule at the centre.
+- Create `Player.tscn`: a placeholder capsule (teal/white) standing still at the arena centre. The hero does not walk, so there is no movement code.
 - **Accept:** pressing Play shows the arena and hero from the right angle, and no errors appear.
 
 ### Step 2. Core combo model and matcher (pure C#) with tests
