@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="DifficultyConfig" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/DifficultyConfig.cs" id="1_config"]
+[ext_resource type="Script" path="res://scripts/gameplay/DifficultyTierData.cs" id="2_tier_data"]
+
+[sub_resource type="Resource" id="Tier1"]
+script = ExtResource("2_tier_data")
+Tier = 1
+BudgetMin = 1.0
+BudgetMax = 2.0
+MaxOnScreen = 1
+SpawnInterval = 2.5
+ApproachTime = 6.0
+Unlocks = Array[String]( ["Tap"] )
+ModifierChance = 0.0
+
+[sub_resource type="Resource" id="Tier2"]
+script = ExtResource("2_tier_data")
+Tier = 2
+BudgetMin = 2.0
+BudgetMax = 3.0
+MaxOnScreen = 2
+SpawnInterval = 2.2
+ApproachTime = 5.65
+Unlocks = Array[String]( ["Tap", "Chord"] )
+ModifierChance = 0.0
+
+[sub_resource type="Resource" id="Tier3"]
+script = ExtResource("2_tier_data")
+Tier = 3
+BudgetMin = 3.0
+BudgetMax = 4.0
+MaxOnScreen = 3
+SpawnInterval = 2.0
+ApproachTime = 5.3
+Unlocks = Array[String]( ["Tap", "Chord", "Hold"] )
+ModifierChance = 0.0
+
+[sub_resource type="Resource" id="Tier4"]
+script = ExtResource("2_tier_data")
+Tier = 4
+BudgetMin = 4.0
+BudgetMax = 5.0
+MaxOnScreen = 3
+SpawnInterval = 1.8
+ApproachTime = 4.95
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
+ModifierChance = 0.0
+
+[sub_resource type="Resource" id="Tier5"]
+script = ExtResource("2_tier_data")
+Tier = 5
+BudgetMin = 5.0
+BudgetMax = 6.0
+MaxOnScreen = 4
+SpawnInterval = 1.6
+ApproachTime = 4.6
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
+ModifierChance = 0.15
+
+[sub_resource type="Resource" id="Tier6"]
+script = ExtResource("2_tier_data")
+Tier = 6
+BudgetMin = 6.0
+BudgetMax = 7.0
+MaxOnScreen = 4
+SpawnInterval = 1.5
+ApproachTime = 4.25
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
+ModifierChance = 0.2
+
+[resource]
+script = ExtResource("1_config")
+Tiers = Array[ExtResource("2_tier_data")]( [SubResource("Tier1"), SubResource("Tier2"), SubResource("Tier3"), SubResource("Tier4"), SubResource("Tier5"), SubResource("Tier6")] )

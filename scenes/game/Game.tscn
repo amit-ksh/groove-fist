@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" path="res://scenes/actors/Enemy.tscn" id="6_enemy"]
 [ext_resource type="Resource" path="res://data/enemies/gremlin.tres" id="7_gremlin"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
+[ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
+[ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
+[ext_resource type="Script" path="res://scripts/gameplay/EnemySpawner.cs" id="11_enemy_spawner"]
 
 [node name="Game" type="Node3D"]
 
@@ -20,14 +23,25 @@ unique_name_in_owner = true
 [node name="Enemies" type="Node3D" parent="."]
 unique_name_in_owner = true
 
+[node name="DifficultyDirector" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("10_difficulty_director")
+Config = ExtResource("9_difficulty_config")
+
+[node name="EnemySpawner" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11_enemy_spawner")
+EnemyScene = ExtResource("6_enemy")
+GremlinDefinition = ExtResource("7_gremlin")
+Seed = 0
+SpawnRadius = 14.0
+
 [node name="InputBuffer" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3_input_buffer")
 
 [node name="GameController" type="Node" parent="."]
 script = ExtResource("5_game_controller")
-EnemyScene = ExtResource("6_enemy")
-GremlinDefinition = ExtResource("7_gremlin")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 
@@ -54,6 +68,37 @@ grow_horizontal = 0
 theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
 theme_override_font_sizes/font_size = 24
 text = "Lives: 3"
+
+[node name="TierLabel" type="Label" parent="DebugOverlay"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 14.0
+offset_right = 150.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.82, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "TIER 1  0%"
+
+[node name="TierBanner" type="Label" parent="DebugOverlay"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 58.0
+offset_right = 300.0
+offset_bottom = 104.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.86, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+text = "TIER 2 - CHORDS INCOMING"
 
 [node name="KeyLegend" type="RichTextLabel" parent="DebugOverlay"]
 anchors_preset = 2

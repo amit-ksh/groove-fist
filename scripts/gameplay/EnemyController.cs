@@ -43,6 +43,19 @@ public partial class EnemyController : CharacterBody3D
         _attireRight.MaterialOverride = _attireRightMaterial;
     }
 
+    public void Deactivate()
+    {
+        _isActive = false;
+        HasStartedCombo = false;
+        _target = null;
+        _matcher = null;
+        Velocity = Vector3.Zero;
+        _tag?.SetTargeted(false);
+        Hide();
+        SetProcess(false);
+        SetPhysicsProcess(false);
+    }
+
     public override void _Process(double delta)
     {
         if (!_isActive || _matcher is null)
@@ -105,6 +118,10 @@ public partial class EnemyController : CharacterBody3D
         _matcher = new ComboMatcher(combo);
         HasStartedCombo = false;
         _isActive = true;
+        Velocity = Vector3.Zero;
+        Show();
+        SetProcess(true);
+        SetPhysicsProcess(true);
 
         var displacement = target.GlobalPosition - GlobalPosition;
         displacement.Y = 0f;
