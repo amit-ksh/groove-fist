@@ -1,0 +1,135 @@
+# Technical Design — Pulse Ronin
+
+## 1. Stack
+- **Godot 4.3+ .NET** (C# 12, .NET 8). The project lives at the repo root (`project.godot`).
+- **IDE:** JetBrains Rider with Godot support (bundled in recent versions; otherwise install the "Godot Support" plugin).
+- **Tests:** a separate **xUnit** project (`tests/PulseRonin.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
+- **VCS:** git. Use Git LFS for `*.glb, *.png, *.ogg, *.wav`.
+
+## 2. Folder structure
+```
+project.godot
+PulseRonin.csproj / PulseRonin.sln
+.junie/guidelines.md
+docs/
+assets/
+  models/  shaders/  textures/  audio/{music,sfx,stingers}/  fonts/  ui/
+data/
+  difficulty_config.tres      # DifficultyConfig resource (all tuning numbers)
+  enemies/*.tres              # EnemyDefinition resources
+scenes/
+  main/Main.tscn              # root: loads menu / game
+  game/Game.tscn              # arena + systems
+  game/Arena.tscn
+  actors/Player.tscn
+  actors/Enemy.tscn           # one scene; EnemyDefinition decides look/speed
+  ui/ComboTag.tscn  ui/Hud.tscn  ui/MainMenu.tscn  ui/GameOver.tscn  ui/Settings.tscn  ui/Pause.tscn
+scripts/
+  core/      GameState.cs, Events.cs (autoload signal bus), SaveSystem.cs, SettingsService.cs
+  input/     InputBuffer.cs, InputEvent model, DeviceGlyphService.cs
+  combo/     ComboElement.cs, Combo.cs, ComboMatcher.cs, ComboGenerator.cs
+  gameplay/  DifficultyDirector.cs, EnemySpawner.cs, EnemyController.cs, PlayerController.cs, Targeting.cs, ScoreManager.cs, OverdriveController.cs, LivesManager.cs
+  fx/        HitStop.cs, CameraShake.cs, ColorGradeController.cs
+  audio/     MusicDirector.cs, SfxPlayer.cs
+  ui/        HudController.cs, ComboTagView.cs, GameOverController.cs, MenuController.cs
+tests/PulseRonin.Tests/
+```
+
+## 3. Autoloads (singletons)
+| Name | Script | Responsibility |
+|---|---|---|
+| `Events` | `core/Events.cs` | global signals (EnemyKilled, LifeLost, TierChanged, StreakChanged, OverdriveChanged, GameOver) |
+| `GameState` | `core/GameState.cs` | current run state, seed, pause |
+| `SaveSystem` | `core/SaveSystem.cs` | high scores and unlocks (`user://save.json`) |
+| `Settings` | `core/SettingsService.cs` | bindings, volumes, accessibility |
+| `MusicDirector` | `audio/MusicDirector.cs` | music layers, stingers, bus effects |
+
+## 4. Core data model (pure C#, no Godot dependency, so it's testable)
+```csharp
+public enum GameKey { Up, Down, Left, Right, A, B, C, D }
+
+public abstract record ComboElement(int Cost);
+public record Tap(GameKey Key) : ComboElement(1);
+public record Chord(IReadOnlyList<GameKey> Keys) : ComboElement(2);
+public record Hold(GameKey Key, float Seconds) : ComboElement(2);
+public record Mash(GameKey Key, int Count) : ComboElement(2);
+
+public enum ComboModifier { None, Reverse, Mirror }
+
+public sealed record ComboPhase(IReadOnlyList<ComboElement> Elements);
+public sealed record Combo(IReadOnlyList<ComboPhase> Phases, ComboModifier Modifier, bool IsDecoy);
+```
+- `Combo.ExpectedInputs()` returns the elements after applying the modifier (Reverse = reversed order, Mirror = Left↔Right and A↔D, B↔C).
+
+## 5. Input pipeline
+```
+Godot _UnhandledInput → InputBuffer (timestamps in ms via Time.GetTicksMsec)
+   → groups presses within 60 ms into chords
+   → emits InputFrame {Pressed keys, Released keys, Timestamp}
+   → Targeting picks the target enemy
+   → ComboMatcher(target.Combo).Feed(frame) → Progress | Completed | Failed
+```
+- **ComboMatcher** is a small state machine per enemy:
+  - `Tap`: completes on press of the key. Any other press fails it.
+  - `Chord`: completes when all keys are pressed within the window. A wrong key fails it.
+  - `Hold`: starts on press, completes when held ≥ Seconds (checked in `Tick(delta)`), fails on early release.
+  - `Mash`: counts presses of the key. Another key fails it.
+  - Releases are ignored except for Hold.
+- The matcher API is `Feed(InputFrame)` plus `Tick(double now)` and returns a `MatchResult`, which keeps it fully unit-testable.
+
+## 6. ComboGenerator
+```csharp
+public sealed class ComboGenerator {
+    public ComboGenerator(ulong seed, DifficultyTierData tier, bool keyboardMode);
+    public Combo Next(EnemyDefinition enemy);
+}
+```
+- Uses its own `System.Random(seed)` (deterministic across platforms).
+- Implements the algorithm in GDD section 8.2, with validation rules (max 6 glyphs per phase, keyboard chord ≤ 2 keys).
+- Avoids repeating the same first key as any active enemy (via `ISet<GameKey> activeFirstKeys`).
+
+## 7. DifficultyConfig (Godot Resource)
+```csharp
+[GlobalClass] public partial class DifficultyTierData : Resource {
+  [Export] public int Tier; [Export] public Vector2I BudgetRange; [Export] public int MaxOnScreen;
+  [Export] public float SpawnInterval; [Export] public float ApproachTime;
+  [Export] public Godot.Collections.Array<string> UnlockedTypes; [Export] public float ModifierChance;
+}
+[GlobalClass] public partial class DifficultyConfig : Resource {
+  [Export] public float TierDurationSeconds = 45f;
+  [Export] public Godot.Collections.Array<DifficultyTierData> Tiers;
+  [Export] public float BudgetGrowthPerTierAfterLast = 0.75f; // tier 7+ extrapolation
+}
+```
+- The **DifficultyDirector** advances tiers on a timer, extrapolates past the last defined tier, and emits `Events.TierChanged`.
+
+## 8. Enemies
+- `EnemyDefinition` resource: Name, Model PackedScene, Speed multiplier, Phases count, IsDecoy, Splits, ScoreValue.
+- `EnemyController : CharacterBody3D`: moves toward the hero using `ApproachTime` (speed = distance / approachTime × multiplier), owns a `ComboMatcher`, and has a `ComboTagView` child (a `Sprite3D` with a `SubViewport`, or a `Label3D` row of key caps, set to billboard and no depth test).
+- **Object pooling:** pre-instantiate 16 enemies and reuse them (avoids GC spikes in C#).
+
+## 9. Scoring
+`ScoreManager` subscribes to `Events.EnemyKilled(EnemyKillInfo)` and applies the formula in GDD section 9.1. The formula lives in `ScoreCalculator` (pure static, unit-tested).
+
+## 10. Save data
+```json
+{ "version": 1,
+  "highScores": [{ "name": "AMI", "score": 123450, "tier": 9, "streak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
+  "unlocks": ["trail_cyan", "trail_gold"],
+  "stats": { "runs": 42, "totalKills": 3100 } }
+```
+Written atomically: write `save.tmp`, then rename.
+
+## 11. Performance targets
+- 60 FPS at 1080p on integrated graphics (Iris Xe class), with 8 enemies and full VFX.
+- No per-frame allocations in the hot paths (input, matcher, movement). Use structs/pools.
+- GPUParticles3D with fixed amounts, and glow at half resolution.
+
+## 12. Testing strategy
+- **Unit (xUnit):** ComboMatcher (every element type, wrong keys, chord window edges, hold early release, reverse/mirror), ComboGenerator (determinism with a seed, budget respected, validation), ScoreCalculator.
+- **In-engine debug:** an F1 overlay shows the tier, seed, current target combo, input log and FPS. F2 skips a tier and F3 toggles god mode (debug builds only).
+- **Playtest log:** CSV of each run (`user://runs.csv`) for balancing.
+
+## 13. Build & export
+- Godot export preset "Windows Desktop", embed PCK, .NET self-contained.
+- Version from `project.godot` `application/config/version`, shown in the menu corner.

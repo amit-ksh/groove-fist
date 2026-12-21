@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# .NET / IDE
+bin/
+obj/
+.idea/
+*.user
+*.DotSettings.user
