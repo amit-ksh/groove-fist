@@ -16,6 +16,8 @@ public partial class EnemyController : CharacterBody3D
     private const float MaxWalkScale = 2f;
     private const float TargetedSpeedFactor = 0.85f;
     private const float TagClearance = 0.6f;
+    // tools/models/build_models.py ATTACK_IMPACT: the frame the enemy's blow lands.
+    private const double AttackImpactSeconds = 0.2;
 
     private readonly Dictionary<PackedScene, ModelView> _models = new();
     private ComboTagView _tag = null!;
@@ -37,6 +39,9 @@ public partial class EnemyController : CharacterBody3D
     private bool _isTargeted;
     private double _summonLeft;
     private double _stepAccumulated;
+    // Seconds into the attack swing, or negative when not attacking.
+    private double _attackElapsed = -1d;
+    private double _attackSeconds;
 
     private enum Stride
     {
@@ -46,7 +51,10 @@ public partial class EnemyController : CharacterBody3D
     }
 
     public event Action<EnemyController>? Defeated;
+    /// <summary>The enemy reached the hero: its blow lands now (decoys just walk through).</summary>
     public event Action<EnemyController>? Contacted;
+    /// <summary>The swing after a landed blow has played out; the enemy can leave the street.</summary>
+    public event Action<EnemyController>? AttackFinished;
     public event Action<EnemyController, double>? HoldStarted;
     public event Action<EnemyController>? HoldEnded;
     public event Action<EnemyController>? PhaseBroken;
@@ -55,7 +63,11 @@ public partial class EnemyController : CharacterBody3D
     public int Id { get; private set; }
     public EnemyDefinition Definition { get; private set; } = null!;
     public Combo Combo { get; private set; } = null!;
-    public GameKey FirstKey { get; private set; }
+    /// <summary>The key that starts what is left to type: the current phase's first key.</summary>
+    public GameKey FirstKey => _expectedPhases.Count == 0
+        ? default
+        : LeadKey(_expectedPhases[Math.Min(_matcher?.CurrentPhaseIndex ?? 0, _expectedPhases.Count - 1)]);
+    public bool IsAttacking => _attackElapsed >= 0d;
     public double ElapsedApproachSeconds => _elapsedApproachSeconds;
     public float EffectiveApproachTimeSeconds { get; private set; }
     public bool IsActive => _isActive;
@@ -72,9 +84,19 @@ public partial class EnemyController : CharacterBody3D
         _activeCollisionMask = CollisionMask;
     }
 
+    /// <summary>Adds the first key of every phase still to come, so no other enemy can start with one of them.</summary>
+    public void AddLeadKeys(ISet<GameKey> keys)
+    {
+        for (var phase = _matcher?.CurrentPhaseIndex ?? 0; phase < _expectedPhases.Count; phase++)
+        {
+            keys.Add(LeadKey(_expectedPhases[phase]));
+        }
+    }
+
     public void Deactivate()
     {
         _isActive = false;
+        _attackElapsed = -1d;
         HasStartedCombo = false;
         _target = null;
         _matcher = null;
@@ -91,7 +113,7 @@ public partial class EnemyController : CharacterBody3D
 
     public override void _Process(double delta)
     {
-        if (!_isActive || _matcher is null)
+        if (!IsAttacking && (!_isActive || _matcher is null))
         {
             return;
         }
@@ -104,17 +126,59 @@ public partial class EnemyController : CharacterBody3D
             _stepAccumulated = 0d;
         }
 
-        HandleResult(_matcher.Tick(Time.GetTicksUsec() / 1_000_000.0));
+        if (IsAttacking)
+        {
+            UpdateAttack(delta);
+        }
+
+        if (_isActive && _matcher is not null)
+        {
+            HandleResult(_matcher.Tick(Time.GetTicksUsec() / 1_000_000.0));
+        }
+    }
+
+    /// <summary>
+    /// The swing: the enemy can still be cut down during the wind-up; at the impact frame the blow lands
+    /// (Contacted), and the enemy leaves once the follow-through has played (AttackFinished).
+    /// </summary>
+    private void UpdateAttack(double delta)
+    {
+        _attackElapsed += delta;
+        if (_isActive && _attackElapsed >= AttackImpactSeconds)
+        {
+            _isActive = false;
+            HasStartedCombo = false;
+            UpdateHold();
+            _tag.SetTargeted(false);
+            Contacted?.Invoke(this);
+        }
+        else if (!_isActive && _attackElapsed >= _attackSeconds)
+        {
+            _attackElapsed = -1d;
+            AttackFinished?.Invoke(this);
+        }
+    }
+
+    private void StartAttack()
+    {
+        Velocity = Vector3.Zero;
+        var animation = _model!.Animation!;
+        animation.SpeedScale = 1f;
+        animation.Play("Attack");
+        _attackSeconds = animation.GetAnimation("Attack").Length;
+        _attackElapsed = 0d;
+        _stepAccumulated = 0d;
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!_isActive || _target is null)
+        if (!_isActive || _target is null || IsAttacking)
         {
             return;
         }
 
-        _elapsedApproachSeconds += delta;        if (Definition.SummonInterval > 0f && (_summonLeft -= delta) <= 0d)
+        _elapsedApproachSeconds += delta;
+        if (Definition.SummonInterval > 0f && (_summonLeft -= delta) <= 0d)
         {
             _summonLeft = Definition.SummonInterval;
             if (_model?.Animation is { } caster && caster.HasAnimation("Cast"))
@@ -131,8 +195,17 @@ public partial class EnemyController : CharacterBody3D
         var distance = toTarget.Length();
         if (distance <= ContactDistance)
         {
-            _isActive = false;
-            Contacted?.Invoke(this);
+            if (IsDecoy || _model?.Animation?.HasAnimation("Attack") != true)
+            {
+                // Decoys walk through the hero harmlessly.
+                _isActive = false;
+                Contacted?.Invoke(this);
+            }
+            else
+            {
+                StartAttack();
+            }
+
             return;
         }
 
@@ -187,13 +260,18 @@ public partial class EnemyController : CharacterBody3D
         Definition = definition;
         Combo = combo;
         _expectedPhases = combo.ExpectedInputs();
-        FirstKey = GetFirstKey(_expectedPhases);
+        if (_expectedPhases.Count == 0 || _expectedPhases[0].Elements.Count == 0)
+        {
+            throw new ArgumentException("An enemy combo must contain at least one input.", nameof(combo));
+        }
+
         _target = target;
         Position = spawnPosition;
         CollisionLayer = _activeCollisionLayer;
         CollisionMask = _activeCollisionMask;
         _matcher = new ComboMatcher(combo);
         _elapsedApproachSeconds = 0d;
+        _attackElapsed = -1d;
         HasStartedCombo = false;
         _isTargeted = false;
         _summonLeft = definition.SummonInterval;
@@ -254,6 +332,14 @@ public partial class EnemyController : CharacterBody3D
         if (!_isActive || _target is null || !float.IsFinite(distanceFraction) || distanceFraction <= 0f)
         {
             return;
+        }
+
+        if (IsAttacking)
+        {
+            // Knocked out of the wind-up: walk back in.
+            _attackElapsed = -1d;
+            _model?.Animation?.Play("Walk");
+            SetWalkSpeed(_stride == Stride.Dash ? _plan.DashSpeed : _plan.CruiseSpeed);
         }
 
         var awayFromTarget = GlobalPosition - _target.GlobalPosition;
@@ -390,15 +476,14 @@ public partial class EnemyController : CharacterBody3D
         _model = view;
     }
 
-    private static GameKey GetFirstKey(IReadOnlyList<ComboPhase> phases)
+    private static GameKey LeadKey(ComboPhase phase) => phase.Elements[0] switch
     {
-        if (phases.Count == 0 || phases[0].Elements.Count == 0)
-        {
-            throw new ArgumentException("An enemy combo must contain at least one input.", nameof(phases));
-        }
-
-        return GetElementKeys(phases[0].Elements[0])[0];
-    }
+        Tap tap => tap.Key,
+        Chord chord => chord.Keys[0],
+        Hold hold => hold.Key,
+        Mash mash => mash.Key,
+        _ => throw new NotSupportedException("Unsupported combo element type.")
+    };
 
     private sealed record ModelView(
         PackedScene Scene,

@@ -8,14 +8,14 @@ public partial class CombatFeedback : Node3D
 {
     private const float KillShakeSeconds = 0.06f;
     private const float DamageShakeSeconds = 0.25f;
-    private const float FumbleSeconds = 0.2f;
+    private const float FumbleSeconds = 0.3f;
+    private const float BlinkSeconds = 0.15f;
     private const float StrikeSeconds = 0.32f;
     private const float PopSeconds = 0.22f;
     private const float PopScale = 1.3f;
     private const float PopRiseSpeed = 4f;
     private const float StrikeHeight = 0.85f;
     private const float ShakeFrequency = 145f;
-    private const float StumbleAngle = 0.65f;
     private const int StrikeCapacity = 8;
     private const int PopCapacity = StrikeCapacity * 2;
     private const float HeavyShakeFactor = 2.5f;
@@ -33,10 +33,8 @@ public partial class CombatFeedback : Node3D
     private ulong _finisherSlowUntil;
     private int _nextPop;
     private EnemySpawner _spawner = null!;
-    private Node3D _player = null!;
-    private Node3D _body = null!;
+    private HeroAnimator _player = null!;
     private MeshInstance3D _bodyMesh = null!;
-    private Transform3D _bodyRest;
     private Camera3D _camera = null!;
     private Vector2 _cameraRest;
     private DamageFlash _damage = null!;
@@ -70,10 +68,8 @@ public partial class CombatFeedback : Node3D
     public override void _Ready()
     {
         _spawner = GetNode<EnemySpawner>("%EnemySpawner");
-        _player = GetNode<Node3D>("%Player");
-        _body = _player.GetNode<Node3D>("Facing/Body");
-        _bodyMesh = (MeshInstance3D)_body.FindChildren("*", nameof(MeshInstance3D), true, false)[0];
-        _bodyRest = _body.Transform;
+        _player = GetNode<HeroAnimator>("%Player");
+        _bodyMesh = (MeshInstance3D)_player.GetNode("Facing/Body").FindChildren("*", nameof(MeshInstance3D), true, false)[0];
         _camera = GetViewport().GetCamera3D();
         _cameraRest = new Vector2(_camera.HOffset, _camera.VOffset);
         _damage = GetNode<DamageFlash>("%Damage");
@@ -210,9 +206,11 @@ public partial class CombatFeedback : Node3D
         SetProcess(true);
     }
 
+    /// <summary>A wrong key: the hero whiffs and blinks red twice.</summary>
     private void Fumble()
     {
         _fumbleRemaining = FumbleSeconds;
+        _player.PlayWhiff();
         _bodyMesh.MaterialOverlay = _red;
         SetProcess(true);
     }
@@ -309,7 +307,6 @@ public partial class CombatFeedback : Node3D
         }
 
         _bodyMesh.MaterialOverlay = null;
-        _body.Transform = _bodyRest;
     }
 
     public override void _Process(double delta)
@@ -346,14 +343,12 @@ public partial class CombatFeedback : Node3D
 
         if (_fumbleRemaining > 0)
         {
+            // Two blinks: red for the first two thirds of each BlinkSeconds, timed from what was already shown so the
+            // first frame is always red even when it is a long one.
+            var shown = FumbleSeconds - _fumbleRemaining;
             _fumbleRemaining = Mathf.Max(0, _fumbleRemaining - dt);
-            var remaining = _fumbleRemaining / FumbleSeconds;
-            var angle = Mathf.Sin((1f - remaining) * Mathf.Tau) * remaining * StumbleAngle;
-            _body.Transform = _bodyRest.Rotated(Vector3.Back, angle);
-            if (remaining == 0)
-            {
-                _bodyMesh.MaterialOverlay = null;
-            }
+            var lit = _fumbleRemaining > 0 && shown % BlinkSeconds < BlinkSeconds * 0.66f;
+            _bodyMesh.MaterialOverlay = lit ? _red : null;
         }
     }
 

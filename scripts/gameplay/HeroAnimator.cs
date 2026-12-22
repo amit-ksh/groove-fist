@@ -20,7 +20,7 @@ public partial class HeroAnimator : Node3D
     private static readonly Color RestRimColor = new("ff4fd8");
     private static readonly Color OverdriveRimColor = new("ff2a4d");
 
-    private static readonly string[] States = { "Idle", "Dash", "Slash", "Spin", "Hit", "Death" };
+    private static readonly string[] States = { "Idle", "Dash", "Slash", "Spin", "Hit", "Whiff", "Death" };
 
     private AnimationTree _tree = null!;
     private AnimationNodeStateMachinePlayback _playback = null!;
@@ -50,6 +50,7 @@ public partial class HeroAnimator : Node3D
         Chain(machine, "Slash", "Idle");
         Chain(machine, "Spin", "Idle");
         Chain(machine, "Hit", "Idle");
+        Chain(machine, "Whiff", "Idle");
 
         // A sibling of the AnimationPlayer, so both resolve track paths from the model root.
         _tree = new AnimationTree
@@ -100,6 +101,15 @@ public partial class HeroAnimator : Node3D
     }
 
     public void PlayHit() => Begin("Hit");
+
+    /// <summary>A wrong key: the blade cuts empty air and she overbalances. Cuts a finished slash short, never a hit.</summary>
+    public void PlayWhiff()
+    {
+        if (CurrentState is not ("Hit" or "Death"))
+        {
+            Begin("Whiff");
+        }
+    }
 
     /// <summary>ART_STYLE section 7 Overdrive aura: a strong red rim on every toon surface of the hero.</summary>
     public void SetOverdriveGlow(bool on)

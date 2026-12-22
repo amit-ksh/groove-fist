@@ -34,9 +34,10 @@ public partial class CombatFeedbackTest : Node
         spawner.Seed = 3;
         AddChild(game);
         var camera = GetViewport().GetCamera3D();
-        var player = game.GetNode<Node3D>("Player");
-        var body = player.GetNode<Node3D>("Facing/Body");
-        var rest = body.Transform;
+        var player = game.GetNode<HeroAnimator>("Player");
+        var bodyMesh = (MeshInstance3D)player.GetNode("Facing/Body").FindChildren("*", nameof(MeshInstance3D), true, false)[0];
+        // A wrong key: the hero whiffs and blinks red.
+        bool Fumbling() => player.CurrentState == "Whiff" && bodyMesh.MaterialOverlay is not null;
         var run = GetNode<GameState>("/root/GameState").CurrentRun;
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = true });
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = false });
@@ -61,7 +62,7 @@ public partial class CombatFeedbackTest : Node
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             elapsed += GetProcessDeltaTime();
-            missed |= run.InputAttempts == 1 && body.Transform != rest;
+            missed |= run.InputAttempts == 1 && Fumbling();
             if (game.GetNodeOrNull<Node3D>("SpawnWarning") is { Visible: true } warning && warnedAt == 0d)
             {
                 warnedAt = elapsed;
@@ -82,10 +83,11 @@ public partial class CombatFeedbackTest : Node
         var wrong = enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up;
         Press(enemy, wrong);
         await Wait(0.05);
-        Check(body.Transform != rest && player.Position == Vector3.Zero, "Fumble must move only the visual.");
+        Check(Fumbling() && player.Position == Vector3.Zero, "Fumble must play the whiff and blink red, in place.");
+        Check(enemy.Tag.Visible, "The reset tag must stay up while it blinks red.");
         Check(run.Kills == 0 && Engine.TimeScale == 1d, "Wrong key triggered kill effects.");
-        await Wait(0.3);
-        Check(body.Transform == rest, "Fumble drifted.");
+        await Wait(0.4);
+        Check(bodyMesh.MaterialOverlay is null && player.CurrentState == "Idle", "Fumble did not settle.");
         var sfx = GetNode<SfxPlayer>("/root/SfxPlayer");
         var damage = game.GetNode<Control>("DamageLayer/Damage");
         var pops = 0;

@@ -142,6 +142,11 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 - No hit-stop on kills; every key reaches the game the instant it is pressed (no chord batching), so no key is swallowed; a shorter lunge.
 - `DifficultyCurve` stages over run time (GDD 8.1), kill-driven spawning with a respawn delay, the Warden every 3 minutes, HUD run clock and speed bar, survival time on Game Over and the leaderboards, Practice by start minute, music layers by speed.
 - **Accept:** a bot typing every combo instantly loses no key, never sees time stop and never waits longer than the respawn delay for a new enemy (`FlowTest`); all unit and scene tests pass; no WAVE text anywhere in the game.
+
+### Step 30. Mistakes and enemy attacks
+- **User decision:** a wrong key resets that combo with a red blink and a hero animation; no two enemies share a combo pattern; an enemy that reaches the hero attacks.
+- Tag blinks red twice and stays up while it does; the hero whiffs (new `Whiff` clip) and blinks red twice. Every phase still to come counts when the spawner keeps first keys unique. Enemies get an `Attack` clip: a 0.2 s wind-up (still killable), the blow costs the life, then the follow-through.
+- **Accept:** the first frame after a wrong key is red on the tag and the hero, even on a long frame; `EnemyContactTest` sees the wind-up, the blow at 0.2 s, the follow-through and a wind-up kill; all unit and scene tests pass.
 ---
 
 ## Hackathon timeline (example 48 h)

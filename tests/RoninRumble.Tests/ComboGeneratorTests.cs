@@ -169,6 +169,22 @@ public sealed class ComboGeneratorTests
     }
 
     [Fact]
+    public void EveryPhaseOfAMultiPhaseComboAvoidsActiveKeys()
+    {
+        var settings = Settings(6f, 9f, AllUnlocked, 0.3f);
+        var activeKeys = new HashSet<GameKey> { GameKey.Up, GameKey.A, GameKey.Left };
+
+        for (ulong seed = 0; seed < 64; seed++)
+        {
+            var combo = new ComboGenerator(seed, true).Next(settings, 3, activeFirstKeys: activeKeys);
+            foreach (var phase in combo.ExpectedInputs())
+            {
+                Assert.DoesNotContain(KeysOf(phase.Elements[0])[0], activeKeys);
+            }
+        }
+    }
+
+    [Fact]
     public void GeneratorReturnsAComboEvenWhenEveryFirstKeyIsActive()
     {
         var allKeysActive = new HashSet<GameKey>(Enum.GetValues<GameKey>());

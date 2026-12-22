@@ -42,8 +42,7 @@ public sealed class ComboGenerator
         for (var attempt = 0; attempt < MaximumGenerationAttempts; attempt++)
         {
             var combo = Generate(settings, budget, phases, isDecoy);
-            if (activeFirstKeys is null || activeFirstKeys.Count == 0 ||
-                !activeFirstKeys.Contains(GetFirstKey(combo)))
+            if (activeFirstKeys is null || activeFirstKeys.Count == 0 || !StartsAnyPhaseWith(combo, activeFirstKeys))
             {
                 return combo;
             }
@@ -74,7 +73,7 @@ public sealed class ComboGenerator
         result[0] = new ComboPhase(new[] { element });
         for (var index = 1; index < result.Length; index++)
         {
-            result[index] = new ComboPhase(new ComboElement[] { new Tap(RandomKey()) });
+            result[index] = new ComboPhase(new ComboElement[] { new Tap(FindInactiveKey(activeFirstKeys)) });
         }
 
         return new Combo(result, ComboModifier.None, isDecoy);
@@ -153,11 +152,11 @@ public sealed class ComboGenerator
         bool isDecoy,
         IReadOnlySet<GameKey>? activeFirstKeys)
     {
-        var key = FindInactiveKey(activeFirstKeys);
+        // One tap per phase, each on a key no other enemy starts a phase with (random once all eight are taken).
         var phases = new ComboPhase[phaseCount];
         for (var index = 0; index < phases.Length; index++)
         {
-            phases[index] = new ComboPhase(new ComboElement[] { new Tap(index == 0 ? key : RandomKey()) });
+            phases[index] = new ComboPhase(new ComboElement[] { new Tap(FindInactiveKey(activeFirstKeys)) });
         }
 
         return new Combo(phases, ComboModifier.None, isDecoy);
@@ -332,10 +331,18 @@ public sealed class ComboGenerator
 
     private GameKey RandomKey() => (GameKey)_random.Next(Enum.GetValues<GameKey>().Length);
 
-    private static GameKey GetFirstKey(Combo combo)
+    /// <summary>True when any phase of <paramref name="combo"/> (as typed) starts with one of <paramref name="keys"/>.</summary>
+    private static bool StartsAnyPhaseWith(Combo combo, IReadOnlySet<GameKey> keys)
     {
-        var first = combo.ExpectedInputs()[0].Elements[0];
-        return GetFirstKey(first);
+        foreach (var phase in combo.ExpectedInputs())
+        {
+            if (keys.Contains(GetFirstKey(phase.Elements[0])))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static GameKey GetFirstKey(ComboElement element) => element switch

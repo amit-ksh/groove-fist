@@ -18,8 +18,10 @@
 ```
 Spawn enemy with combo tag → enemy walks toward hero → player targets it and types combo
    ├─ correct & complete → hero dashes + slashes → enemy dies → score × streak → streak +1
-   ├─ wrong key           → combo progress resets, streak resets to x1, "fumble" SFX
-   └─ enemy reaches hero  → lose 1 life, enemy explodes, short invulnerability (1.0 s)
+   ├─ wrong key           → that combo resets to its start (tag blinks red twice), hero whiffs and blinks red,
+   │                         streak resets to x1, "fumble" SFX
+   └─ enemy reaches hero  → it stops and swings (0.2 s wind-up, still killable), the blow lands: lose 1 life,
+                             hero recoils, short invulnerability (1.0 s); the enemy leaves after its follow-through
 Each kill → its replacement walks in moments later; as the run clock climbs → longer/new combos, faster enemies, more at once, up to a ceiling
 0 lives → Game Over → score, stats, leaderboard → "Retry" (one key, instant)
 ```
@@ -93,7 +95,8 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 | **Decoy Ghost** (Phantom) | translucent hooded ninja, only the eyes solid | 0.8× | must be ignored | 5:00 |
 | **Warden** (mini-boss) | the gang boss: long crimson coat with gold trim, red visor, cane, key-coloured mantles | 0.4× | walks in every 3 minutes as an extra enemy, 3–4 phase combo, summons Gremlins | 3:00, 6:00, 9:00… |
 
-- Enemies spawn at the arena edge from **8 directions** (N, NE, E…). The spawner avoids giving two enemies on the street the same first key, so the first key always picks one target.
+- Enemies spawn at the arena edge from **8 directions** (N, NE, E…). No two enemies on the street share a pattern: a new combo never starts any of its phases with a key that starts a phase still to come on another enemy (a Brute's or Warden's later phases count too), so a first key always picks exactly one target. Only when all eight keys are taken does a fallback repeat one.
+- **Reaching the hero:** an enemy that gets within 0.95 m stops and swings. The 0.2 s wind-up is a last chance: finishing its combo then still kills it. A Splitter's twins swing together; the Decoy Ghost never attacks and walks through. Taking a life knocks the other enemies back, which also cancels their wind-ups.
 - **Approach time** = time from spawn to contact: 6.0 s at the start, falling smoothly to 3.4 s at the ceiling.
 - **Kill-driven spawning:** the street holds a set **population**. Every enemy that falls (killed or reaching the hero) is replaced after the **respawn delay**, so the faster the player kills, the faster enemies come. Replacements are staggered at least 0.3 s apart and each gets a 0.5 s edge warning (visual only: no spawn sound).
 

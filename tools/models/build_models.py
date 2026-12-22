@@ -318,6 +318,32 @@ def walk(c, bodies, length, stride=26, knee=38, arm=22, bob=0.03, lean=5, name="
     c.animate(name, length, keys)
 
 
+ATTACK_SECONDS = 0.45
+ATTACK_IMPACT = 0.2  # EnemyController.AttackImpactSeconds: the frame the blow lands.
+
+
+def attack(c, bodies, reach=0.18):
+    """Reaching the hero: rear back (0.12 s), lunge in with a right hook that lands at ATTACK_IMPACT, recover."""
+    still = (0, 0, 0)
+    wind, hit, end = 0.12, ATTACK_IMPACT, ATTACK_SECONDS
+    keys = {}
+    for b in bodies:
+        def pose(bone, back, impact):
+            keys[b.n(bone)] = [(0, still, still), (wind, *back), (hit, *impact), (end, still, still)]
+        pose("hips", (still, (0, 0, -0.06)), (still, (0, -0.04, reach)))
+        pose("chest", ((-10, -30, 0), still), ((22, 35, 0), still))
+        pose("head", ((-6, 15, 0), still), ((8, -20, 0), still))
+        pose("upperarm_r", ((40, 0, -35), still), ((-95, 0, -10), still))
+        pose("forearm_r", ((-85, 0, 0), still), ((-8, 0, 0), still))
+        pose("upperarm_l", ((-35, 0, 20), still), ((25, 0, 15), still))
+        pose("forearm_l", ((-70, 0, 0), still), ((-50, 0, 0), still))
+        pose("thigh_l", ((-10, 0, 0), still), ((-38, 0, 0), still))
+        pose("shin_l", ((12, 0, 0), still), ((30, 0, 0), still))
+        pose("thigh_r", ((8, 0, 0), still), ((22, 0, 0), still))
+        pose("shin_r", ((10, 0, 0), still), ((20, 0, 0), still))
+    c.animate("Attack", end, keys)
+
+
 # ---------------------------------------------------------------- hero
 
 def hero():
@@ -420,6 +446,26 @@ def hero():
         "forearm_l": [(0, still, still), (0.06, (-60, 0, 0), still), (0.35, still, still)],
         "tail1": [(0, still, still), (0.06, (25, 0, 0), still), (0.35, still, still)],
     })
+    # Whiff: a wrong key. The blade swings through empty air, she overbalances a step forward and recovers (0.32 s).
+    c.animate("Whiff", 0.32, {
+        "hips": [(0, still, still), (0.08, (0, -20, 0), (0, -0.05, 0.1)), (0.18, (0, -12, 0), (0, -0.07, 0.14)),
+                 (0.32, still, still)],
+        "chest": [(0, (4, -8, 0), still), (0.08, (30, 50, 0), still), (0.18, (22, 40, -10), still),
+                  (0.32, (4, -8, 0), still)],
+        "head": [(0, (-2, 8, 0), still), (0.08, (15, -30, 0), still), (0.32, (-2, 8, 0), still)],
+        "upperarm_r": [(0, (-22, 0, -8), still), (0.08, (-100, 70, -20), still), (0.18, (-70, 80, -10), still),
+                       (0.32, (-22, 0, -8), still)],
+        "forearm_r": [(0, (-30, 0, 0), still), (0.08, (-5, 0, 0), still), (0.32, (-30, 0, 0), still)],
+        "upperarm_l": [(0, (-18, 0, 12), still), (0.08, (20, 0, 70), still), (0.18, (10, 0, 55), still),
+                       (0.32, (-18, 0, 12), still)],
+        "thigh_l": [(0, (-14, 0, 4), still), (0.12, (-45, 0, 4), still), (0.32, (-14, 0, 4), still)],
+        "shin_l": [(0, (18, 0, 0), still), (0.12, (35, 0, 0), still), (0.32, (18, 0, 0), still)],
+        "thigh_r": [(0, (10, 0, -4), still), (0.12, (28, 0, -4), still), (0.32, (10, 0, -4), still)],
+        "tail1": [(0, still, still), (0.12, (-25, 0, -25), still), (0.32, still, still)],
+        "tail2": [(0, still, still), (0.12, (-20, 0, -30), still), (0.32, still, still)],
+        "scarf1": [(0, still, still), (0.12, (15, -35, 0), still), (0.32, still, still)],
+        "scarf2": [(0, still, still), (0.12, (20, -40, 0), still), (0.32, still, still)],
+    })
     # Death: stagger back, drop to the knees and slump forward; holds the last pose.
     knees = b.knee_z - 0.06
     c.animate("Death", 0.9, {
@@ -452,7 +498,8 @@ def gremlin():
     c.part("box", "chest", "Shirt", (0, -0.102, 1.3 * b.s), (0.08, 0.02, 0.18))  # T-shirt under the open jacket.
     c.build()
     walk(c, [b], 0.62, stride=26, arm=24, lean=6)
-    return c, "Walk", 0.25
+    attack(c, [b])
+    return c, "Attack", 0.44
 
 
 def dasher():
@@ -468,7 +515,8 @@ def dasher():
                (0.012, 0.02, 0.4))
     c.build()
     walk(c, [b], 0.46, stride=34, knee=55, arm=34, bob=0.05, lean=14)
-    return c, "Walk", 0.25
+    attack(c, [b], reach=0.24)
+    return c, "Attack", 0.44
 
 
 def brute():
@@ -489,7 +537,8 @@ def brute():
     c.part("box", "head", "Pupil", (0, -b.head_r * 1.0, b.head_z + 0.035), (0.2, 0.03, 0.035), group="Armor")
     c.build()
     walk(c, [b], 0.9, stride=20, knee=30, arm=14, bob=0.04, lean=8)
-    return c, "Walk", 0.25
+    attack(c, [b], reach=0.12)
+    return c, "Attack", 0.44
 
 
 def splitter():
@@ -505,7 +554,8 @@ def splitter():
         c.part("box", b.n("head"), "Shirt", (b.x, 0.1, b.head_z + 0.06), (0.11, 0.08, 0.025))
     c.build()
     walk(c, [left, right], 0.5, stride=28, arm=26, bob=0.04, lean=4)
-    return c, "Walk", 0.25
+    attack(c, [left, right])
+    return c, "Attack", 0.44
 
 
 def ghost():
@@ -545,6 +595,7 @@ def warden():
     c.part("sphere", "forearm_r", "WardenEye", (cane_x, -0.1, 1.14), (0.06, 0.06, 0.06))
     c.build()
     walk(c, [b], 1.3, stride=16, knee=22, arm=8, bob=0.02, lean=2)
+    attack(c, [b], reach=0.15)
     # Cast: raise the cane and the free hand to summon, then settle.
     c.animate("Cast", 0.7, {
         "chest": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-12, 0, 0), (0, 0.06, 0)), (0.7, (0, 0, 0), (0, 0, 0))],

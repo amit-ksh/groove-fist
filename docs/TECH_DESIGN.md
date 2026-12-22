@@ -86,7 +86,7 @@ public sealed class ComboGenerator {
 ```
 - Uses its own `System.Random(seed)` (deterministic across platforms).
 - Implements the algorithm in GDD section 8.2, with validation rules (max 6 glyphs per phase, keyboard chord ≤ 2 keys).
-- Avoids repeating the same first key as any active enemy (via `ISet<GameKey> activeFirstKeys`).
+- Avoids starting any phase with a key in `activeFirstKeys`: the spawner fills it with the first key of every phase still to come on every live enemy (`EnemyController.AddLeadKeys`). `EnemyController.FirstKey` is the current phase's first key, so targeting follows a Brute or Warden into its next phase.
 
 ## 7. DifficultyConfig (Godot Resource)
 ```csharp

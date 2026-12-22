@@ -11,7 +11,8 @@ public partial class ComboTagView : Node3D
     private const float ElementGap = 0.28f;
     private const float PhaseGap = 0.9f;
     private const float KeyGap = 0.9f;
-    private const double ShakeDurationSeconds = 0.18;
+    private const double ShakeDurationSeconds = 0.3;
+    private const double BlinkSeconds = 0.15;
     private const float ShakeAmplitude = 0.24f;
     private const float ShakeFrequency = 75f;
     private const float FramePaddingX = 0.5f;
@@ -81,14 +82,25 @@ public partial class ComboTagView : Node3D
             return;
         }
 
+        // Blink from the time already shown, so the first frame after a mistake is always red, however long it is.
+        var shown = _shakeElapsed;
         _shakeElapsed += delta;
         if (_shakeElapsed >= ShakeDurationSeconds)
         {
             _isShaking = false;
             _isWrong = false;
+            Visible = _isTargeted;
             Position = _restPosition + _layoutOffset;
             UpdateStyle();
             return;
+        }
+
+        // Two red blinks over the reset tag.
+        var lit = shown % BlinkSeconds < BlinkSeconds * 0.66;
+        if (lit != _isWrong)
+        {
+            _isWrong = lit;
+            UpdateStyle();
         }
 
         var progress = (float)(_shakeElapsed / ShakeDurationSeconds);
@@ -105,6 +117,7 @@ public partial class ComboTagView : Node3D
         _mashCount = 0;
         _isWrong = false;
         _isShaking = false;
+        Visible = _isTargeted;
         _isDecoy = combo.IsDecoy;
         Position = _restPosition + _layoutOffset;
 
@@ -231,7 +244,8 @@ public partial class ComboTagView : Node3D
     public void SetTargeted(bool isTargeted)
     {
         _isTargeted = isTargeted;
-        Visible = isTargeted;
+        // A tag still blinking a mistake stays up until the blink ends, even when the target moves on.
+        Visible = isTargeted || _isShaking;
         UpdateStyle();
     }
 
@@ -257,6 +271,7 @@ public partial class ComboTagView : Node3D
         _mashCount = mashCount;
         _isWrong = false;
         _isShaking = false;
+        Visible = _isTargeted;
         Position = _restPosition + _layoutOffset;
         UpdateStyle();
     }
@@ -269,6 +284,7 @@ public partial class ComboTagView : Node3D
         _isWrong = true;
         _isShaking = true;
         _shakeElapsed = 0d;
+        Visible = true;
         UpdateStyle();
         Fumbled?.Invoke();
     }

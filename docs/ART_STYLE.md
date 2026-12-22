@@ -98,7 +98,8 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 | Impact starburst | each kill | additive yellow-white flash + shards with a red/green colour split |
 | Dash afterimages | hero dash | 3 fading ghost copies of the hero mesh |
 | Glyph pop | correct key | symbol pip scales 1.3→0, green particle puff |
-| Fumble | wrong key | tag shakes, red flash, hero stumbles |
+| Fumble | wrong key | tag shakes and blinks red twice (staying up even if the target moves on), hero whiffs a slash into empty air and blinks red twice |
+| Enemy attack | enemy reaches the hero | it rears back and lunges into a hook (0.45 s, the blow lands at 0.2 s); the hero recoils |
 | Spawn telegraph | spawn | arena edge strip glows on that side 0.5 s before spawn |
 | Overdrive aura | Overdrive active | hero emission ×3, red grade, slow-mo streaks |
 | Warden finisher | Warden kill | full-circle red sweep ribbon, slow-mo 0.5 s, big shockwave |

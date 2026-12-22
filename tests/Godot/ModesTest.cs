@@ -149,8 +149,9 @@ public partial class ModesTest : Node
 
     private async Task<EnemyController> Next(EnemySpawner spawner)
     {
-        await Until(() => spawner.ActiveEnemies.Count > 0, 2000);
-        return spawner.ActiveEnemies[0];
+        // An enemy that reached the hero lingers for its follow-through; the lesson is the live one.
+        await Until(() => spawner.ActiveEnemies.Any(e => e.IsActive), 2000);
+        return spawner.ActiveEnemies.First(e => e.IsActive);
     }
 
     private async Task Until(Func<bool> condition, int frames)

@@ -140,6 +140,7 @@ public partial class EnemySpawner : Node
             _enemyContainer.AddChild(enemy);
             enemy.Defeated += OnEnemyDefeated;
             enemy.Contacted += OnEnemyContacted;
+        enemy.AttackFinished += RemoveEnemy;
             enemy.SummonRequested += OnSummonRequested;
             enemy.Deactivate();
             _pool.Push(enemy);
@@ -357,13 +358,19 @@ public partial class EnemySpawner : Node
         }
     }
 
-    /// <summary>First keys already on the street; new combos avoid them so the first key always picks one target.</summary>
+    /// <summary>
+    /// Keys that start a phase still to come on the street (every phase, so a Brute or Warden's next phase counts too).
+    /// New combos avoid them so a first key always picks exactly one target and no two enemies share a pattern.
+    /// </summary>
     private HashSet<GameKey> GetActiveFirstKeys()
     {
         _activeFirstKeys.Clear();
         foreach (var enemy in _active)
         {
-            _activeFirstKeys.Add(enemy.FirstKey);
+            if (enemy.IsActive)
+            {
+                enemy.AddLeadKeys(_activeFirstKeys);
+            }
         }
 
         return _activeFirstKeys;
@@ -375,6 +382,7 @@ public partial class EnemySpawner : Node
         _enemyContainer.AddChild(enemy);
         enemy.Defeated += OnEnemyDefeated;
         enemy.Contacted += OnEnemyContacted;
+        enemy.AttackFinished += RemoveEnemy;
         enemy.SummonRequested += OnSummonRequested;
         enemy.Deactivate();
         return enemy;
@@ -434,7 +442,11 @@ public partial class EnemySpawner : Node
     private void OnEnemyContacted(EnemyController enemy)
     {
         EnemyContacted?.Invoke(enemy);
-        RemoveEnemy(enemy);
+        // An attacker stays for its follow-through and leaves on AttackFinished.
+        if (!enemy.IsAttacking)
+        {
+            RemoveEnemy(enemy);
+        }
     }
 
     private void RemoveEnemy(EnemyController enemy)
