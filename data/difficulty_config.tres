@@ -13,6 +13,7 @@ SpawnInterval = 2.5
 ApproachTime = 6.0
 Unlocks = Array[String]( ["Tap"] )
 ModifierChance = 0.0
+EnemyTypes = Array[String]( ["Gremlin"] )
 
 [sub_resource type="Resource" id="Tier2"]
 script = ExtResource("2_tier_data")
@@ -24,6 +25,7 @@ SpawnInterval = 2.2
 ApproachTime = 5.65
 Unlocks = Array[String]( ["Tap", "Chord"] )
 ModifierChance = 0.0
+EnemyTypes = Array[String]( ["Gremlin", "Dasher"] )
 
 [sub_resource type="Resource" id="Tier3"]
 script = ExtResource("2_tier_data")
@@ -35,6 +37,7 @@ SpawnInterval = 2.0
 ApproachTime = 5.3
 Unlocks = Array[String]( ["Tap", "Chord", "Hold"] )
 ModifierChance = 0.0
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute"] )
 
 [sub_resource type="Resource" id="Tier4"]
 script = ExtResource("2_tier_data")
@@ -46,6 +49,7 @@ SpawnInterval = 1.8
 ApproachTime = 4.95
 Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
 ModifierChance = 0.0
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
 
 [sub_resource type="Resource" id="Tier5"]
 script = ExtResource("2_tier_data")
@@ -55,8 +59,9 @@ BudgetMax = 6.0
 MaxOnScreen = 4
 SpawnInterval = 1.6
 ApproachTime = 4.6
-Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse"] )
 ModifierChance = 0.15
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
 
 [sub_resource type="Resource" id="Tier6"]
 script = ExtResource("2_tier_data")
@@ -66,8 +71,9 @@ BudgetMax = 7.0
 MaxOnScreen = 4
 SpawnInterval = 1.5
 ApproachTime = 4.25
-Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse", "Mirror", "Decoy"] )
 ModifierChance = 0.2
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] )
 
 [resource]
 script = ExtResource("1_config")

@@ -20,6 +20,7 @@ public partial class CombatFeedback : Node3D
     private const int StrikeCapacity = 8;
     private const int PopCapacity = StrikeCapacity * 2;
     private const double SlowScale = 0.05;
+    private const float HeavyShakeFactor = 2.5f;
     private static readonly StringName Age = new("age");
     private readonly HitStopWindow _hitStop = new();
     private readonly (MeshInstance3D Mesh, float Age)[] _strikes = new (MeshInstance3D, float)[StrikeCapacity];
@@ -99,12 +100,14 @@ public partial class CombatFeedback : Node3D
     {
         enemy.Tag.GlyphCleared += Pop;
         enemy.Tag.Fumbled += Fumble;
+        enemy.PhaseBroken += OnPhaseBroken;
     }
 
     private void DetachTag(EnemyController enemy)
     {
         enemy.Tag.GlyphCleared -= Pop;
         enemy.Tag.Fumbled -= Fumble;
+        enemy.PhaseBroken -= OnPhaseBroken;
     }
 
     private void CreateEffects()
@@ -170,6 +173,22 @@ public partial class CombatFeedback : Node3D
 
     private void OnDefeated(EnemyController enemy)
     {
+        Strike(enemy);
+        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount, Engine.TimeScale);
+        Engine.TimeScale = SlowScale;
+        // ART_STYLE section 6: multi-phase kills (Brute) shake harder than a normal kill.
+        Shake(KillShakeSeconds, KillShakeStrength * (enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f));
+    }
+
+    /// <summary>Brute armour shattering: an impact burst and a kill-sized shake, without hit-stop.</summary>
+    private void OnPhaseBroken(EnemyController enemy)
+    {
+        Strike(enemy);
+        Shake(KillShakeSeconds, KillShakeStrength);
+    }
+
+    private void Strike(EnemyController enemy)
+    {
         ref var strike = ref _strikes[_nextStrike];
         _nextStrike = (_nextStrike + 1) % _strikes.Length;
         strike.Age = 0;
@@ -178,9 +197,7 @@ public partial class CombatFeedback : Node3D
         strike.Mesh.Rotation = Vector3.Up * Mathf.Atan2(direction.X, direction.Z);
         strike.Mesh.SetInstanceShaderParameter(Age, 0f);
         strike.Mesh.Show();
-        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount, Engine.TimeScale);
-        Engine.TimeScale = SlowScale;
-        Shake(KillShakeSeconds, KillShakeStrength);
+        SetProcess(true);
     }
 
     private void OnHeartLost(Vector2 heartCenter, bool terminal)

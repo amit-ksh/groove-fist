@@ -34,12 +34,14 @@ class Character:
     def __init__(self, name):
         self.name = name
         self.parts = []
+        self.groups = {}  # Detachable parts joined into their own mesh, e.g. armour that breaks off.
         self.bones = []  # (name, head, parent)
 
     def bone(self, name, head, parent=None):
         self.bones.append((name, head, parent))
 
-    def part(self, kind, bone, material, location, scale=(1, 1, 1), rotation=(0, 0, 0), segments=12, rings=8):
+    def part(self, kind, bone, material, location, scale=(1, 1, 1), rotation=(0, 0, 0), segments=12, rings=8,
+             group=None):
         rotation = tuple(math.radians(a) for a in rotation)
         if kind == "sphere":
             bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, radius=1, location=location,
@@ -63,19 +65,25 @@ class Character:
         if kind != "box":
             bpy.ops.object.shade_smooth()
         obj.data.materials.append(get_material(material))
-        group = obj.vertex_groups.new(name=bone)
-        group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
-        self.parts.append(obj)
+        weights = obj.vertex_groups.new(name=bone)
+        weights.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+        (self.groups.setdefault(group, []) if group else self.parts).append(obj)
         return obj
 
-    def build(self):
+    @staticmethod
+    def join(parts, name):
         bpy.ops.object.select_all(action="DESELECT")
-        for obj in self.parts:
+        for obj in parts:
             obj.select_set(True)
-        bpy.context.view_layer.objects.active = self.parts[0]
+        bpy.context.view_layer.objects.active = parts[0]
         bpy.ops.object.join()
         mesh = bpy.context.active_object
-        mesh.name = self.name
+        mesh.name = name
+        return mesh
+
+    def build(self):
+        mesh = self.join(self.parts, self.name)
+        extras = [self.join(parts, f"{self.name}{group}") for group, parts in self.groups.items()]
 
         bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
         rig = bpy.context.active_object
@@ -93,9 +101,11 @@ class Character:
                 bone.parent = edit_bones[parent]
         bpy.ops.object.mode_set(mode="OBJECT")
 
-        mesh.parent = rig
-        modifier = mesh.modifiers.new("Armature", "ARMATURE")
-        modifier.object = rig
+        for skinned in [mesh, *extras]:
+            skinned.parent = rig
+            modifier = skinned.modifiers.new("Armature", "ARMATURE")
+            modifier.object = rig
+        self.extras = extras
         for bone in rig.pose.bones:
             bone.rotation_mode = "XYZ"
         self.rig = rig
@@ -120,11 +130,11 @@ class Character:
 
     def export(self):
         os.makedirs(OUT, exist_ok=True)
-        tris = sum(len(p.vertices) - 2 for p in self.mesh.data.polygons)
+        tris = sum(len(p.vertices) - 2 for m in [self.mesh, *self.extras] for p in m.data.polygons)
         path = os.path.join(OUT, f"{self.name.lower()}.glb")
         bpy.ops.object.select_all(action="DESELECT")
-        self.mesh.select_set(True)
-        self.rig.select_set(True)
+        for obj in [self.mesh, *self.extras, self.rig]:
+            obj.select_set(True)
         bpy.ops.export_scene.gltf(
             filepath=path, export_format="GLB", use_selection=True, export_animations=True,
             export_animation_mode="ACTIONS", export_anim_slide_to_zero=True, export_force_sampling=True,
@@ -344,14 +354,16 @@ def brute():
     c.bone("leg_l", (-0.3, 0, 0.35), "root")
     c.bone("leg_r", (0.3, 0, 0.35), "root")
     c.part("sphere", "body", "Body", (0, 0, 0.85), (0.62, 0.55, 0.58), segments=14, rings=9)
-    c.part("cylinder", "body", "Armor", (0, -0.08, 0.78), (0.6, 0.52, 0.34), segments=12)
-    c.part("box", "body", "Armor", (0, -0.42, 1.06), (0.7, 0.16, 0.22))
+    # Armour breaks off when the first phase is cleared (a separate mesh the game hides).
+    c.part("cylinder", "body", "Armor", (0, -0.08, 0.78), (0.64, 0.56, 0.36), segments=12, group="Armor")
+    c.part("box", "body", "Armor", (0, -0.44, 1.06), (0.72, 0.16, 0.22), group="Armor")
+    c.part("sphere", "body", "Armor", (0, 0.02, 1.32), (0.4, 0.38, 0.16), segments=10, rings=6, group="Armor")
     # Attire: heavy shoulder plates.
     c.part("sphere", "body", "AttireLeft", (-0.52, 0, 1.12), (0.3, 0.34, 0.26), segments=10, rings=7)
     c.part("sphere", "body", "AttireRight", (0.52, 0, 1.12), (0.3, 0.34, 0.26), segments=10, rings=7)
     eyes(c, "body", 1.2, -0.46, 0.12, 0.08)
     for side, x in (("l", -0.3), ("r", 0.3)):
-        c.part("cylinder", f"leg_{side}", "Armor", (x, 0, 0.2), (0.16, 0.16, 0.36), segments=8)
+        c.part("cylinder", f"leg_{side}", "Body", (x, 0, 0.2), (0.16, 0.16, 0.36), segments=8)
         c.part("box", f"leg_{side}", "Body", (x, -0.06, 0.05), (0.3, 0.38, 0.1))
     c.build()
     waddle(c, 0.8, 0.05, 4, (("leg_l", 0), ("leg_r", 1)))

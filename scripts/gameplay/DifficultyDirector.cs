@@ -20,6 +20,10 @@ public partial class DifficultyDirector : Node
 
     public TierSettings CurrentSettings { get; private set; }
     public int CurrentTier => _clock.CurrentTier;
+
+    /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
+    public Godot.Collections.Array<string> CurrentEnemyTypes =>
+        Config.Tiers[Math.Min(CurrentTier, Config.Tiers.Count) - 1].EnemyTypes;
     public double TierProgress => _clock.Progress;
 
     public override void _Ready()
@@ -120,6 +124,16 @@ public partial class DifficultyDirector : Node
         if ((unlocks & ComboUnlocks.Mash) != 0)
         {
             return "MASHES INCOMING";
+        }
+
+        if ((unlocks & ComboUnlocks.Mirror) != 0)
+        {
+            return "MIRRORS AND DECOYS";
+        }
+
+        if ((unlocks & ComboUnlocks.Reverse) != 0)
+        {
+            return "REVERSALS INCOMING";
         }
 
         return string.Empty;

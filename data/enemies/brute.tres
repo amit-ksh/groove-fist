@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/EnemyDefinition.cs" id="1_enemy_definition"]
+[ext_resource type="PackedScene" path="res://assets/models/brute.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_enemy_definition")
+resource_name = "Brute"
+EnemyName = "Brute"
+Model = ExtResource("2_model")
+SpeedMultiplier = 0.6
+Phases = 2
+IsDecoy = false
+Splits = false
+ScoreValue = 100
+SpawnWeight = 1.2

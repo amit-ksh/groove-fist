@@ -111,6 +111,18 @@ public sealed class RunState
 
     public void RecordDecoyPassed() => AddPoints(DecoyPassBonus);
 
+    /// <summary>Attacking a decoy is a mistake: no points, and the clean streak resets.</summary>
+    public void RecordDecoyStruck()
+    {
+        if (IsGameOver)
+        {
+            return;
+        }
+
+        CleanKills = 0;
+        Changed?.Invoke();
+    }
+
     public void AdvanceTier()
     {
         if (IsGameOver)

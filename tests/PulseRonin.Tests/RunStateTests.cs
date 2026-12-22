@@ -85,6 +85,21 @@ public sealed class RunStateTests
     }
 
     [Fact]
+    public void StrikingADecoyResetsTheStreakWithoutScoring()
+    {
+        var state = new RunState();
+        state.RecordKill(100);
+        state.RecordKill(100);
+
+        state.RecordDecoyStruck();
+
+        Assert.Equal(200, state.Score);
+        Assert.Equal(0, state.CleanKills);
+        Assert.Equal(2, state.BestStreak);
+        Assert.Equal(2, state.Kills);
+    }
+
+    [Fact]
     public void DecoyPassAwardsBonusWithoutAdvancingTheKillStreak()
     {
         var state = new RunState();

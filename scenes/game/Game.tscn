@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/gameplay/GameController.cs" id="5_game_controller"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Enemy.tscn" id="6_enemy"]
 [ext_resource type="Resource" path="res://data/enemies/gremlin.tres" id="7_gremlin"]
+[ext_resource type="Resource" path="res://data/enemies/dasher.tres" id="25_dasher"]
+[ext_resource type="Resource" path="res://data/enemies/brute.tres" id="26_brute"]
+[ext_resource type="Resource" path="res://data/enemies/splitter.tres" id="27_splitter"]
+[ext_resource type="Resource" path="res://data/enemies/ghost.tres" id="28_ghost"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
 [ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
@@ -50,6 +54,7 @@ unique_name_in_owner = true
 script = ExtResource("11_enemy_spawner")
 EnemyScene = ExtResource("6_enemy")
 GremlinDefinition = ExtResource("7_gremlin")
+Definitions = Array[Resource]([ExtResource("7_gremlin"), ExtResource("25_dasher"), ExtResource("26_brute"), ExtResource("27_splitter"), ExtResource("28_ghost")])
 Seed = 0
 SpawnRadius = 14.0
 

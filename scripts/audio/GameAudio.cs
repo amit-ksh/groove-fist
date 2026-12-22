@@ -11,6 +11,8 @@ namespace PulseRonin.Audio;
 public partial class GameAudio : Node
 {
     private const float HoldChargeEndPitch = 1.5f;
+    private const double ArmorBreakPitch = 0.8;
+    private const double DecoyPassPitch = 1.5;
 
     private EnemySpawner _spawner = null!;
     private DifficultyDirector _director = null!;
@@ -38,6 +40,7 @@ public partial class GameAudio : Node
         _spawner.EnemySpawned += Attach;
         _spawner.EnemyRemoved += Detach;
         _spawner.EnemyDefeated += OnDefeated;
+        _spawner.EnemyContacted += OnContacted;
         _game.MissedWithoutTarget += OnWrongKey;
         _director.TierChanged += OnTierChanged;
         _events.RunStateChanged += OnRunStateChanged;
@@ -51,6 +54,7 @@ public partial class GameAudio : Node
         _spawner.EnemySpawned -= Attach;
         _spawner.EnemyRemoved -= Detach;
         _spawner.EnemyDefeated -= OnDefeated;
+        _spawner.EnemyContacted -= OnContacted;
         _game.MissedWithoutTarget -= OnWrongKey;
         _director.TierChanged -= OnTierChanged;
         _events.RunStateChanged -= OnRunStateChanged;
@@ -74,6 +78,7 @@ public partial class GameAudio : Node
         enemy.Tag.Fumbled += OnWrongKey;
         enemy.HoldStarted += OnHoldStarted;
         enemy.HoldEnded += OnHoldEnded;
+        enemy.PhaseBroken += OnPhaseBroken;
     }
 
     private void Detach(EnemyController enemy)
@@ -82,6 +87,7 @@ public partial class GameAudio : Node
         enemy.Tag.Fumbled -= OnWrongKey;
         enemy.HoldStarted -= OnHoldStarted;
         enemy.HoldEnded -= OnHoldEnded;
+        enemy.PhaseBroken -= OnPhaseBroken;
     }
 
     private void OnSpawnWarning(Vector3? lane)
@@ -105,7 +111,21 @@ public partial class GameAudio : Node
         _clearedGlyphs = 0;
         _sfx.Play(SoundRules.SlashFor(enemy.Combo.GlyphCount, enemy.Combo.HasChord), jitter: true);
         _sfx.Play(SfxId.EnemyPop, jitter: true);
+        if (enemy.IsDecoy)
+        {
+            _sfx.Play(SfxId.KeyWrong);
+        }
     }
+
+    private void OnContacted(EnemyController enemy)
+    {
+        if (enemy.IsDecoy)
+        {
+            _sfx.Play(SfxId.SpawnTell, DecoyPassPitch);
+        }
+    }
+
+    private void OnPhaseBroken(EnemyController enemy) => _sfx.Play(SfxId.SlashHeavy, ArmorBreakPitch, jitter: true);
 
     private void OnHoldStarted(EnemyController enemy, double seconds)
     {

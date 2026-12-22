@@ -18,6 +18,7 @@ public partial class ScoreManager : Node
         ArgumentNullException.ThrowIfNull(runState);
         _runState = runState;
         _enemySpawner.EnemyDefeated += OnEnemyDefeated;
+        _enemySpawner.EnemyContacted += OnEnemyContacted;
     }
 
     public override void _ExitTree()
@@ -25,6 +26,7 @@ public partial class ScoreManager : Node
         if (_enemySpawner is not null)
         {
             _enemySpawner.EnemyDefeated -= OnEnemyDefeated;
+            _enemySpawner.EnemyContacted -= OnEnemyContacted;
         }
     }
 
@@ -35,6 +37,12 @@ public partial class ScoreManager : Node
             return;
         }
 
+        if (enemy.IsDecoy)
+        {
+            _runState.RecordDecoyStruck();
+            return;
+        }
+
         var points = ScoreCalculator.CalculateKillScore(
             enemy.Combo.GlyphCount,
             _runState.CleanKills,
@@ -42,5 +50,13 @@ public partial class ScoreManager : Node
             enemy.EffectiveApproachTimeSeconds,
             IsOverdriveActive);
         _runState.RecordKill(points);
+    }
+
+    private void OnEnemyContacted(EnemyController enemy)
+    {
+        if (enemy.IsDecoy)
+        {
+            _runState?.RecordDecoyPassed();
+        }
     }
 }

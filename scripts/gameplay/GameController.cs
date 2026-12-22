@@ -27,6 +27,7 @@ public partial class GameController : Node
     private EnemyController? _target;
     private double _elapsedRunSeconds;
     private bool _gameOverShown;
+    private bool _lockedOn;
     private int _displayedLives = RunState.StartingLives;
 
     public event System.Action? MissedWithoutTarget;
@@ -97,9 +98,26 @@ public partial class GameController : Node
         }
 
         _elapsedRunSeconds += delta;
-        if (_target?.HasStartedCombo != true)
+        if (_target?.HasStartedCombo != true && !_lockedOn)
         {
             SelectTarget(null);
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent inputEvent)
+    {
+        if (_runState.IsGameOver || !inputEvent.IsActionPressed("lock_on") || inputEvent is InputEventKey { Echo: true })
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        CollectCandidates();
+        var currentId = _target is { IsActive: true } ? _target.Id : (int?)null;
+        if (TargetSelector.NextClockwise(_candidates, currentId) is { } id && FindEnemy(id) is { } enemy)
+        {
+            SetTarget(enemy);
+            _lockedOn = true;
         }
     }
 
@@ -133,6 +151,16 @@ public partial class GameController : Node
 
     private void SelectTarget(GameKey? firstPressedKey)
     {
+        CollectCandidates();
+        var currentTargetId = _target is { IsActive: true } ? _target.Id : (int?)null;
+        var isLocked = _target?.HasStartedCombo == true || _lockedOn && currentTargetId is not null;
+        var targetId = TargetSelector.Select(_candidates, currentTargetId, firstPressedKey, isLocked);
+        var target = targetId is { } id ? FindEnemy(id) : null;
+        SetTarget(target);
+    }
+
+    private void CollectCandidates()
+    {
         _candidates.Clear();
         var enemies = _enemySpawner.ActiveEnemies;
         for (var index = 0; index < enemies.Count; index++)
@@ -145,13 +173,11 @@ public partial class GameController : Node
 
             var displacement = enemy.GlobalPosition - _player.GlobalPosition;
             displacement.Y = 0f;
-            _candidates.Add(new TargetSelector.Candidate(enemy.Id, displacement.LengthSquared(), enemy.FirstKey));
+            // Clockwise as seen from the camera, which looks north (-Z): 0 = up, tau/4 = right.
+            var angle = Mathf.PosMod(Mathf.Atan2(displacement.X, -displacement.Z), Mathf.Tau);
+            _candidates.Add(new TargetSelector.Candidate(
+                enemy.Id, displacement.LengthSquared(), enemy.FirstKey, true, enemy.IsDecoy, angle));
         }
-
-        var currentTargetId = _target is { IsActive: true } ? _target.Id : (int?)null;
-        var targetId = TargetSelector.Select(_candidates, currentTargetId, firstPressedKey, _target?.HasStartedCombo == true);
-        var target = targetId is { } id ? FindEnemy(id) : null;
-        SetTarget(target);
     }
 
     private void OnEnemyDefeated(EnemyController enemy)
@@ -198,6 +224,7 @@ public partial class GameController : Node
     {
         if (_target == enemy)
         {
+            _lockedOn = false;
             SetTarget(null);
         }
     }

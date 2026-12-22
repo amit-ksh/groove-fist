@@ -8,7 +8,8 @@ namespace PulseRonin.Tests;
 
 public partial class EnemyContactTest : Node
 {
-    private const double TimeoutSeconds = 12d;
+    // Tier 1: spawn at 2.5 s, contact after 6 s / 0.85 (the targeted enemy walks at 85%), respawn 2.5 s later.
+    private const double TimeoutSeconds = 16d;
     private const float ContactRadius = 0.95f;
     private bool _finished;
 

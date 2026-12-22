@@ -14,6 +14,14 @@ public partial class ComboTagView : Node3D
     private const double ShakeDurationSeconds = 0.18;
     private const float ShakeAmplitude = 0.24f;
     private const float ShakeFrequency = 75f;
+    private const float FramePaddingX = 0.5f;
+    private const float FrameHeight = 1.25f;
+    private const float IconGap = 0.62f;
+
+    private static readonly Color ReverseColor = new("ff3b5c");
+    private static readonly Color MirrorColor = new("a626ff");
+    private static readonly Color DecoyColor = new(0.6f, 0.62f, 0.68f);
+    private static Shader? _frameShader;
 
     private readonly List<PipView> _pips = new();
     private Node3D _pipRoot = null!;
@@ -22,6 +30,7 @@ public partial class ComboTagView : Node3D
     private bool _isShaking;
     private bool _isTargeted;
     private bool _isWrong;
+    private bool _isDecoy;
     private int _currentPhaseIndex;
     private int _currentElementIndex;
     private int _mashCount;
@@ -68,9 +77,13 @@ public partial class ComboTagView : Node3D
         _mashCount = 0;
         _isWrong = false;
         _isShaking = false;
+        _isDecoy = combo.IsDecoy;
         Position = _restPosition;
 
-        var phases = combo.ExpectedInputs();
+        // Show the combo as written. Reverse and Mirror ask the player to transform it, so each pip
+        // records the input position (expected element index) it answers, not where it is drawn.
+        var phases = combo.Phases;
+        var reverse = (combo.Modifier & ComboModifier.Reverse) != 0;
         var totalWidth = 0f;
         for (var phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
         {
@@ -89,14 +102,53 @@ public partial class ComboTagView : Node3D
                 var element = phase.Elements[elementIndex];
                 var elementWidth = GetElementWidth(element);
                 var center = phaseCursor + elementWidth * 0.5f;
-                _pips.Add(CreatePip(element, phaseIndex, elementIndex, center));
+                var expectedIndex = reverse ? phase.Elements.Count - 1 - elementIndex : elementIndex;
+                _pips.Add(CreatePip(element, phaseIndex, expectedIndex, center));
                 phaseCursor += elementWidth + ElementGap;
             }
 
             cursor += phaseWidth + PhaseGap;
         }
 
+        AddModifierMarks(combo, totalWidth);
         UpdateStyle();
+    }
+
+    /// <summary>Reverse: red frame and ↺. Mirror: purple frame and ⇄. Decoy: ✕. Icons keep it colour-blind safe.</summary>
+    private void AddModifierMarks(Combo combo, float rowWidth)
+    {
+        var reverse = (combo.Modifier & ComboModifier.Reverse) != 0;
+        var mirror = (combo.Modifier & ComboModifier.Mirror) != 0;
+        var icons = (reverse ? "↺" : string.Empty) + (mirror ? "⇄" : string.Empty) + (combo.IsDecoy ? "✕" : string.Empty);
+        if (icons.Length == 0)
+        {
+            return;
+        }
+
+        var color = combo.IsDecoy ? DecoyColor : reverse ? ReverseColor : MirrorColor;
+        var iconWidth = IconGap * icons.Length;
+        var width = rowWidth + iconWidth + FramePaddingX * 2f;
+        var left = -rowWidth * 0.5f - iconWidth - FramePaddingX;
+        _frameShader ??= GD.Load<Shader>("res://assets/shaders/tag_frame.gdshader");
+        var frameMaterial = new ShaderMaterial { Shader = _frameShader, RenderPriority = -1 };
+        frameMaterial.SetShaderParameter("color", color);
+        frameMaterial.SetShaderParameter("size", new Vector2(width, FrameHeight));
+        _pipRoot.AddChild(new MeshInstance3D
+        {
+            Name = "ModifierFrame",
+            Mesh = new QuadMesh { Size = new Vector2(width, FrameHeight) },
+            MaterialOverride = frameMaterial,
+            Position = new Vector3(left + width * 0.5f, 0.05f, 0f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        });
+        for (var index = 0; index < icons.Length; index++)
+        {
+            var icon = CreateLabel(icons[index].ToString(), 64);
+            icon.Name = "ModifierIcon";
+            icon.Modulate = icons[index] == '⇄' ? MirrorColor : icons[index] == '↺' ? ReverseColor : DecoyColor;
+            icon.Position = new Vector3(left + FramePaddingX * 0.6f + IconGap * (index + 0.5f), 0f, 0f);
+            _pipRoot.AddChild(icon);
+        }
     }
 
     public void SetTargeted(bool isTargeted)
@@ -169,7 +221,7 @@ public partial class ComboTagView : Node3D
         for (var keyIndex = 0; keyIndex < keys.Length; keyIndex++)
         {
             var appearance = KeyPalette.Get(keys[keyIndex]);
-            var symbol = CreateLabel(appearance.Symbol, 72);
+            var symbol = CreateLabel(appearance.Symbol, (int)(72 * appearance.SymbolScale));
             symbol.Position = new Vector3(start + keyIndex * KeyGap, 0f, 0f);
             if (element is Hold)
             {
@@ -230,7 +282,9 @@ public partial class ComboTagView : Node3D
                 var appearance = KeyPalette.Get(pip.Keys[keyIndex]);
                 var color = _isWrong
                     ? new Color(1f, 0.17f, 0.28f, alpha)
-                    : new Color(appearance.Red, appearance.Green, appearance.Blue, alpha);
+                    : _isDecoy
+                        ? new Color(DecoyColor, alpha)
+                        : new Color(appearance.Red, appearance.Green, appearance.Blue, alpha);
                 pip.Symbols[keyIndex].Modulate = color;
                 pip.Symbols[keyIndex].OutlineSize = _isTargeted ? 12 : 8;
                 pip.Symbols[keyIndex].OutlineModulate = _isTargeted

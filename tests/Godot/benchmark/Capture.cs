@@ -11,6 +11,7 @@ namespace PulseRonin.Tests;
 /// <summary>
 /// Windowed screenshot tool for visual review. Saves PNGs of the menu, a busy run and a kill in progress:
 /// Godot --path . tests/Godot/benchmark/Capture.tscn -- out=C:/path/prefix size=1280x720 tiers=0
+///     types=Gremlin,Brute unlocks=Tap,Chord,Reverse modifiers=0.5
 /// </summary>
 public partial class Capture : Node
 {
@@ -22,6 +23,9 @@ public partial class Capture : Node
         {
             var size = new Vector2I(1280, 720);
             var tiers = 0;
+            var types = "Gremlin";
+            var unlocks = "Tap,Chord";
+            var modifiers = 0f;
             foreach (var argument in OS.GetCmdlineUserArgs())
             {
                 var pair = argument.Split('=', 2);
@@ -41,12 +45,21 @@ public partial class Capture : Node
                     case "tiers":
                         tiers = int.Parse(pair[1]);
                         break;
+                    case "types":
+                        types = pair[1];
+                        break;
+                    case "unlocks":
+                        unlocks = pair[1];
+                        break;
+                    case "modifiers":
+                        modifiers = float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+                        break;
                 }
             }
 
             DisplayServer.WindowSetSize(size);
             await CaptureMenu();
-            await CaptureRun(tiers);
+            await CaptureRun(tiers, CaptureConfig(types, unlocks, modifiers));
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -66,13 +79,13 @@ public partial class Capture : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    private async Task CaptureRun(int tiers)
+    private async Task CaptureRun(int tiers, DifficultyConfig config)
     {
         var game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         spawner.Seed = 11;
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        director.Config = CaptureConfig();
+        director.Config = config;
         AddChild(game);
         RenderFeatures.DisableFromArgs(game);
         for (var i = 0; i < tiers; i++)
@@ -121,12 +134,14 @@ public partial class Capture : Node
         await Save("gameover");
     }
 
-    private static DifficultyConfig CaptureConfig()
+    private static DifficultyConfig CaptureConfig(string types, string unlocks, float modifiers)
     {
         var tier = new DifficultyTierData
         {
             Tier = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = 30f,
-            Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord" }
+            Unlocks = new Godot.Collections.Array<string>(unlocks.Split(',')),
+            EnemyTypes = new Godot.Collections.Array<string>(types.Split(',')),
+            ModifierChance = modifiers
         };
         return new DifficultyConfig { Tiers = new Godot.Collections.Array<DifficultyTierData> { tier } };
     }

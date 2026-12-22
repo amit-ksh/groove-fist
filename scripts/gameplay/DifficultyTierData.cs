@@ -13,4 +13,7 @@ public partial class DifficultyTierData : Resource
     [Export] public float ApproachTime { get; set; } = 6f;
     [Export] public Godot.Collections.Array<string> Unlocks { get; set; } = new();
     [Export] public float ModifierChance { get; set; }
+
+    /// <summary>Enemy definition names this tier may spawn (EnemyDefinition.EnemyName).</summary>
+    [Export] public Godot.Collections.Array<string> EnemyTypes { get; set; } = new() { "Gremlin" };
 }

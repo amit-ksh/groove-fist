@@ -12,7 +12,8 @@
 | 8. Shaders and environment | Done | `c69dc01` | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
 | 9. Juice | Done | `66616cf` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
 | 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
-| 11. Real models and animations | Done | This commit | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
+| 11. Real models and animations | Done | `bf88ea1` | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
+| 12. Advanced combos | Done | This commit | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
 
 ## Visual direction decisions
 
@@ -58,6 +59,16 @@
 - Windowed tools, outside the headless suite: `tests/Godot/benchmark/EightEnemyBenchmark.tscn -- 1920x1080 [off=glow,...] [scale=0.75]` and `tests/Godot/benchmark/Capture.tscn -- out=<prefix> size=1280x720`.
 - Fixed along the way: the Game Over panel had no inner padding and a fixed 650 px height.
 - Not built: dash afterimages and a victory pose (ART_STYLE §4 and §7).
+
+## Step 12 decisions and known limits
+
+- **ASSUMPTION:** GDD §6 describes Reverse as a "reversed pip row… enter the displayed marks in order", which would make it cosmetic. Reverse and Mirror tags therefore show the combo as written and the player reverses or mirrors it, like the Mirror row. Each pip tracks the input position it answers, so progress dims from the right on a Reverse.
+- Attire follows the written pip, so a Mirror's colours never give the answer away. `FirstKey` (smart targeting) stays the key to press.
+- Decoys (Ghost, tier 6) are never auto-targeted or cycled by lock-on. Pressing a decoy's first key can still select it, which is the trap. Striking one plays the slash and the buzzer, scores nothing and resets the streak (`RunState.RecordDecoyStruck`). Letting it reach the hero costs no life and pays +250.
+- The targeted enemy now walks at 85% (GDD §5, previously unimplemented). `EnemyContactTest` allows for the longer tier-1 approach.
+- Enemy types come from `DifficultyTierData.EnemyTypes`, weighted by `EnemyDefinition.SpawnWeight` on the run's seeded stream. Each newly unlocked type arrives first as one slow (1.5×) teacher. A tier with one type draws nothing, so tier-1 seed sequences are unchanged.
+- The Brute's armour is a separate mesh (`BruteArmor`) on the same rig, hidden when phase 1 clears, with a burst and medium shake. Splitter children appear either side of the corpse, at least 2.5 m from the hero, moving at Gremlin speed.
+- The fallback font draws □ and ◇ smaller than ○ and △. `KeyAppearance.SymbolScale` evens them out on tags and in the legend.
 
 ## Open design questions
 

@@ -44,7 +44,8 @@ public partial class LivesManager : Node
 
     private void OnEnemyContacted(EnemyController enemy)
     {
-        if (_runState is null || _runState.IsGameOver)
+        // Decoys walk through the hero harmlessly; ScoreManager pays the restraint bonus.
+        if (_runState is null || _runState.IsGameOver || enemy.IsDecoy)
         {
             return;
         }

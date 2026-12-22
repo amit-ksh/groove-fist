@@ -13,3 +13,4 @@ Phases = 1
 IsDecoy = false
 Splits = false
 ScoreValue = 100
+SpawnWeight = 5.0

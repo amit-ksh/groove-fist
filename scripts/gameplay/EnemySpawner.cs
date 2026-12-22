@@ -2,12 +2,17 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using PulseRonin.Combos;
+using PulseRonin.Gameplay.Core;
 
 namespace PulseRonin.Gameplay;
 
 public partial class EnemySpawner : Node
 {
     private const int PoolSize = 16;
+    private const float TeachingSlowdown = 1.5f;
+    private const float SplitOffset = 1.1f;
+    private const float MinSplitDistance = 2.5f;
+    private const float MinSplitApproachFraction = 0.15f;
     public const double WarningSeconds = 0.5;
 
     private static readonly Vector3[] SpawnDirections =
@@ -26,6 +31,11 @@ public partial class EnemySpawner : Node
     private readonly List<EnemyController> _active = new();
     private readonly HashSet<GameKey> _activeFirstKeys = new();
     private readonly Queue<ComboUnlocks> _teachingQueue = new();
+    private readonly Queue<EnemyDefinition> _typeQueue = new();
+    private readonly Dictionary<string, EnemyDefinition> _definitions = new();
+    private readonly List<EnemyDefinition> _choices = new();
+    private readonly List<float> _weights = new();
+    private readonly HashSet<string> _lastTypes = new();
     private DifficultyDirector _difficultyDirector = null!;
     private Node3D _enemyContainer = null!;
     private Node3D _player = null!;
@@ -39,6 +49,9 @@ public partial class EnemySpawner : Node
 
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
+
+    /// <summary>Every enemy type a tier can name in DifficultyTierData.EnemyTypes.</summary>
+    [Export] public Godot.Collections.Array<EnemyDefinition> Definitions { get; set; } = new();
     [Export] public long Seed { get; set; }
     [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
 
@@ -70,6 +83,27 @@ public partial class EnemySpawner : Node
         _generator = new ComboGenerator(_spawnRandom, true);
         _lastUnlocks = _difficultyDirector.CurrentSettings.Unlocks;
         _difficultyDirector.TierChanged += OnTierChanged;
+        foreach (var definition in Definitions)
+        {
+            _definitions[definition.EnemyName] = definition;
+        }
+
+        _definitions.TryAdd(GremlinDefinition.EnemyName, GremlinDefinition);
+        foreach (var tier in _difficultyDirector.Config.Tiers)
+        {
+            foreach (var name in tier.EnemyTypes)
+            {
+                if (!_definitions.ContainsKey(name))
+                {
+                    throw new InvalidOperationException($"Tier {tier.Tier} names unknown enemy type '{name}'.");
+                }
+            }
+        }
+
+        foreach (var name in _difficultyDirector.CurrentEnemyTypes)
+        {
+            _lastTypes.Add(name);
+        }
 
         for (var index = 0; index < PoolSize; index++)
         {
@@ -155,16 +189,57 @@ public partial class EnemySpawner : Node
     private void SpawnEnemy(TierSettings settings, Vector3 direction)
     {
         var activeFirstKeys = GetActiveFirstKeys(settings.Tier);
-        var isTeaching = _teachingQueue.TryDequeue(out var teachingUnlock);
+        var isNewType = _typeQueue.TryDequeue(out var definition);
+        definition = isNewType ? definition! : PickDefinition();
+        // Teaching combos go to real enemies only, so a decoy never swallows the lesson.
+        var teachingUnlock = ComboUnlocks.None;
+        var isTeaching = !definition.IsDecoy && _teachingQueue.TryDequeue(out teachingUnlock);
         var combo = isTeaching
-            ? _generator.NextTeaching(teachingUnlock, GremlinDefinition.Phases, GremlinDefinition.IsDecoy, activeFirstKeys)
-            : _generator.Next(settings, GremlinDefinition.Phases, GremlinDefinition.IsDecoy, activeFirstKeys);
+            ? _generator.NextTeaching(teachingUnlock, definition.Phases, false, activeFirstKeys)
+            : _generator.Next(settings, definition.Phases, definition.IsDecoy, activeFirstKeys);
+        var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f);
+        Spawn(definition, combo, _player.GlobalPosition + direction * SpawnRadius, approachTime);
+    }
+
+    private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
+    {
         var enemy = _pool.Count > 0 ? _pool.Pop() : CreatePooledEnemy();
-        var spawnPosition = _player.GlobalPosition + direction * SpawnRadius;
-        var approachTime = settings.ApproachTime * (isTeaching ? 1.5f : 1f);
-        enemy.Activate(++_nextEnemyId, GremlinDefinition, combo, spawnPosition, _player, approachTime);
+        enemy.Activate(++_nextEnemyId, definition, combo, position, _player, approachTime);
         _active.Add(enemy);
         EnemySpawned?.Invoke(enemy);
+    }
+
+    private EnemyDefinition PickDefinition()
+    {
+        _choices.Clear();
+        _weights.Clear();
+        foreach (var name in _difficultyDirector.CurrentEnemyTypes)
+        {
+            _choices.Add(_definitions[name]);
+            _weights.Add(_definitions[name].SpawnWeight);
+        }
+
+        // A single type needs no draw, which keeps tier 1 runs on the same seed sequence.
+        return _choices.Count == 1 ? _choices[0] : _choices[EnemyPicker.Pick(_weights, _spawnRandom.NextDouble())];
+    }
+
+    /// <summary>A Splitter bursts into two single-tap Gremlins either side of where it died.</summary>
+    private void SpawnSplitlings(Vector3 origin)
+    {
+        var settings = _difficultyDirector.CurrentSettings;
+        var toHero = _player.GlobalPosition - origin;
+        toHero.Y = 0f;
+        var side = new Vector3(-toHero.Z, 0f, toHero.X).Normalized() * SplitOffset;
+        for (var sign = -1; sign <= 1; sign += 2)
+        {
+            var offset = origin + side * sign - _player.GlobalPosition;
+            offset.Y = 0f;
+            var distance = Math.Max(offset.Length(), MinSplitDistance);
+            var position = _player.GlobalPosition + offset.Normalized() * distance;
+            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys(settings.Tier));
+            var approach = settings.ApproachTime * Math.Clamp(distance / SpawnRadius, MinSplitApproachFraction, 1f);
+            Spawn(GremlinDefinition, combo, position, approach);
+        }
     }
 
     private HashSet<GameKey>? GetActiveFirstKeys(int tier)
@@ -210,12 +285,25 @@ public partial class EnemySpawner : Node
         }
 
         _lastUnlocks = settings.Unlocks;
+        foreach (var name in _difficultyDirector.CurrentEnemyTypes)
+        {
+            if (_lastTypes.Add(name))
+            {
+                _typeQueue.Enqueue(_definitions[name]);
+            }
+        }
     }
 
     private void OnEnemyDefeated(EnemyController enemy)
     {
         EnemyDefeated?.Invoke(enemy);
+        var origin = enemy.GlobalPosition;
+        var splits = enemy.Definition.Splits;
         RemoveEnemy(enemy);
+        if (splits && _spawningEnabled)
+        {
+            SpawnSplitlings(origin);
+        }
     }
 
     private void OnEnemyContacted(EnemyController enemy)

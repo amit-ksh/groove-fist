@@ -14,6 +14,7 @@ public partial class EnemyController : CharacterBody3D
     private const float ReferenceWalkSpeed = 2.2f;
     private const float MinWalkScale = 0.75f;
     private const float MaxWalkScale = 2f;
+    private const float TargetedSpeedFactor = 0.85f;
 
     private readonly Dictionary<PackedScene, ModelView> _models = new();
     private ComboTagView _tag = null!;
@@ -24,15 +25,27 @@ public partial class EnemyController : CharacterBody3D
     private Node3D? _target;
     private ComboMatcher? _matcher;
     private IReadOnlyList<ComboPhase> _expectedPhases = Array.Empty<ComboPhase>();
-    private float _approachSpeed;
+    private ApproachPlan _plan;
+    private float _pauseAtRemaining;
+    private double _pauseLeft;
+    private Stride _stride;
     private double _elapsedApproachSeconds;
     private bool _isActive;
     private bool _isHolding;
+    private bool _isTargeted;
+
+    private enum Stride
+    {
+        Cruise,
+        Paused,
+        Dash
+    }
 
     public event Action<EnemyController>? Defeated;
     public event Action<EnemyController>? Contacted;
     public event Action<EnemyController, double>? HoldStarted;
     public event Action<EnemyController>? HoldEnded;
+    public event Action<EnemyController>? PhaseBroken;
 
     public int Id { get; private set; }
     public EnemyDefinition Definition { get; private set; } = null!;
@@ -42,6 +55,7 @@ public partial class EnemyController : CharacterBody3D
     public float EffectiveApproachTimeSeconds { get; private set; }
     public bool IsActive => _isActive;
     public bool HasStartedCombo { get; private set; }
+    public bool IsDecoy => Definition.IsDecoy;
     public ComboTagView Tag => _tag;
 
     public override void _Ready()
@@ -97,7 +111,29 @@ public partial class EnemyController : CharacterBody3D
             return;
         }
 
-        Velocity = toTarget / distance * _approachSpeed;
+        if (_stride == Stride.Cruise && distance <= _pauseAtRemaining)
+        {
+            // The Dasher's telegraph: stop dead, then burst forward.
+            _stride = Stride.Paused;
+            _pauseLeft = _plan.PauseSeconds;
+            SetWalkSpeed(0f);
+        }
+
+        if (_stride == Stride.Paused)
+        {
+            _pauseLeft -= delta;
+            if (_pauseLeft > 0d)
+            {
+                Velocity = Vector3.Zero;
+                return;
+            }
+
+            _stride = Stride.Dash;
+            SetWalkSpeed(_plan.DashSpeed);
+        }
+
+        var speed = _stride == Stride.Dash ? _plan.DashSpeed : _plan.CruiseSpeed;
+        Velocity = toTarget / distance * speed * (_isTargeted ? TargetedSpeedFactor : 1f);
         MoveAndSlide();
     }
 
@@ -133,8 +169,8 @@ public partial class EnemyController : CharacterBody3D
         CollisionMask = _activeCollisionMask;
         _matcher = new ComboMatcher(combo);
         _elapsedApproachSeconds = 0d;
-        EffectiveApproachTimeSeconds = approachTimeSeconds / definition.SpeedMultiplier;
         HasStartedCombo = false;
+        _isTargeted = false;
         _isActive = true;
         Velocity = Vector3.Zero;
         Show();
@@ -144,14 +180,16 @@ public partial class EnemyController : CharacterBody3D
         var displacement = target.GlobalPosition - GlobalPosition;
         displacement.Y = 0f;
         var approachDistance = MathF.Max(displacement.Length() - ContactDistance, 0f);
-        _approachSpeed = approachDistance / approachTimeSeconds * definition.SpeedMultiplier;
+        _plan = ApproachPlan.Create(approachDistance, approachTimeSeconds, definition.SpeedMultiplier,
+            definition.PauseAtFraction, definition.PauseSeconds, definition.DashMultiplier);
+        EffectiveApproachTimeSeconds = _plan.TotalSeconds(approachDistance);
+        _pauseAtRemaining = _plan.PauseSeconds > 0f ? approachDistance - _plan.PauseAtDistance + ContactDistance : -1f;
+        _stride = Stride.Cruise;
         _modelRoot.Rotation = new Vector3(0f, Mathf.Atan2(displacement.X, displacement.Z), 0f);
         UseModel(definition);
-        _model!.Animation?.Play("Walk");
-        if (_model.Animation is { } animation)
-        {
-            animation.SpeedScale = Math.Clamp(_approachSpeed / ReferenceWalkSpeed, MinWalkScale, MaxWalkScale);
-        }
+        _model!.Armor?.Show();
+        _model.Animation?.Play("Walk");
+        SetWalkSpeed(_plan.CruiseSpeed);
 
         _tag.Bind(combo);
         UpdateAttire();
@@ -169,7 +207,19 @@ public partial class EnemyController : CharacterBody3D
         return result;
     }
 
-    public void SetTargeted(bool isTargeted) => _tag.SetTargeted(isTargeted);
+    public void SetTargeted(bool isTargeted)
+    {
+        _isTargeted = isTargeted && _isActive;
+        _tag.SetTargeted(isTargeted);
+    }
+
+    private void SetWalkSpeed(float speed)
+    {
+        if (_model?.Animation is { } animation)
+        {
+            animation.SpeedScale = speed <= 0f ? 0f : Math.Clamp(speed / ReferenceWalkSpeed, MinWalkScale, MaxWalkScale);
+        }
+    }
 
     public void ApplyKnockback(float distanceFraction)
     {
@@ -192,8 +242,11 @@ public partial class EnemyController : CharacterBody3D
     {
         switch (result)
         {
-            case MatchResult.Progress:
             case MatchResult.PhaseCompleted:
+                _model?.Armor?.Hide();
+                PhaseBroken?.Invoke(this);
+                goto case MatchResult.Progress;
+            case MatchResult.Progress:
                 HasStartedCombo = true;
                 _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
                 UpdateAttire();
@@ -244,8 +297,10 @@ public partial class EnemyController : CharacterBody3D
             return;
         }
 
-        var element = _expectedPhases[_matcher.CurrentPhaseIndex].Elements[_matcher.ElementIndex];
-        var keys = GetElementKeys(element);
+        // Attire matches the pip as written on the tag, so a Mirror combo still has to be mirrored.
+        var written = Combo.Phases[_matcher.CurrentPhaseIndex].Elements;
+        var index = (Combo.Modifier & ComboModifier.Reverse) != 0 ? written.Count - 1 - _matcher.ElementIndex : _matcher.ElementIndex;
+        var keys = GetElementKeys(written[index]);
         SetAttireColor(_model?.Left, keys[0]);
         SetAttireColor(_model?.Right, keys.Length > 1 ? keys[1] : keys[0]);
     }
@@ -287,7 +342,8 @@ public partial class EnemyController : CharacterBody3D
                 animation.GetAnimation("Walk").LoopMode = Animation.LoopModeEnum.Linear;
             }
 
-            view = new ModelView(scene, root, left, right, animation);
+            var armor = root.FindChildren("*Armor", nameof(MeshInstance3D), true, false);
+            view = new ModelView(scene, root, left, right, animation, armor.Count > 0 ? (MeshInstance3D)armor[0] : null);
             _models[scene] = view;
         }
 
@@ -306,7 +362,12 @@ public partial class EnemyController : CharacterBody3D
     }
 
     private sealed record ModelView(
-        PackedScene Scene, Node3D Root, ShaderMaterial? Left, ShaderMaterial? Right, AnimationPlayer? Animation);
+        PackedScene Scene,
+        Node3D Root,
+        ShaderMaterial? Left,
+        ShaderMaterial? Right,
+        AnimationPlayer? Animation,
+        MeshInstance3D? Armor);
 
     private static GameKey[] GetElementKeys(ComboElement element) => element switch
     {
