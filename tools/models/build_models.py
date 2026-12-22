@@ -1,17 +1,25 @@
-"""Builds every Ronin Rumble character as a rigged, animated .glb.
+"""Builds every Ronin Rumble character as a rigged, animated .glb: low-poly people in a PS1-era style.
 
 Run headless from the repo root:
 
     "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" -b -P tools/models/build_models.py
+    ... -P tools/models/build_models.py -- --preview C:/some/folder   (also renders a look-check PNG per character)
 
-Characters are low-poly primitives with rigid skinning: each part is bound to one bone and all parts
-are joined into a single skinned mesh, so a character costs one draw per material. Material names are
-the contract with the game: scripts/fx/ToonMaterials.cs maps each name to its palette colour and shading.
-Blender is Z-up and characters face -Y; glTF export turns that into Y-up, facing +Z.
+Characters are low-poly primitives with rigid skinning: each part is bound to one bone and all parts are joined
+into a single skinned mesh, so a character costs one draw per material. Material names are the contract with
+the game: scripts/fx/ToonMaterials.cs maps each name to its palette colour and shading, and AttireLeft /
+AttireRight carry the key colours. Blender is Z-up and characters face -Y; glTF export turns that into Y-up,
+facing +Z.
+
+Every body shares one humanoid plan (`human`): two-bone arms and legs, a two-piece torso split down the middle
+so a chord's two colours read as the two halves of a jacket, and a slightly large head for readability at play
+scale. Bones point up with zero roll, so a positive X rotation tips a bone's top forward and swings a hanging
+limb backward.
 """
 
 import math
 import os
+import sys
 
 import bpy
 
@@ -20,12 +28,14 @@ OUT = os.path.join(ROOT, "assets", "models")
 FPS = 30
 
 PREVIEW = {  # Only for Blender previews; the game colours materials by name.
-    "Gi": (0.9, 0.93, 1.0), "Hakama": (0.05, 0.04, 0.08), "Scarf": (0.01, 0.63, 0.45),
-    "Mask": (0.01, 0.008, 0.012), "EyeGlow": (0.6, 1.0, 0.95), "Blade": (0.3, 1.0, 0.85),
-    "Hilt": (0.015, 0.01, 0.015), "Body": (0.015, 0.01, 0.014), "AttireLeft": (0.8, 0.1, 0.4),
-    "AttireRight": (0.1, 0.3, 0.9), "EyeWhite": (0.9, 0.92, 1.0), "Pupil": (0.003, 0.002, 0.006),
-    "Armor": (0.04, 0.03, 0.05), "Ghost": (0.4, 0.42, 0.48),
-    "Robe": (0.1, 0.008, 0.02), "Trim": (1.0, 0.55, 0.08), "WardenEye": (1.0, 0.1, 0.08),
+    "Gi": (0.92, 0.94, 1.0), "Hakama": (0.12, 0.1, 0.18), "Scarf": (0.05, 0.75, 0.62), "Hair": (0.05, 0.04, 0.06),
+    "Skin": (0.85, 0.58, 0.42), "SkinTan": (0.66, 0.42, 0.28), "SkinDark": (0.42, 0.25, 0.17),
+    "Blade": (0.45, 1.0, 0.9), "Hilt": (0.06, 0.04, 0.05), "Pupil": (0.02, 0.01, 0.02),
+    "EyeWhite": (0.92, 0.94, 1.0), "AttireLeft": (0.9, 0.1, 0.45), "AttireRight": (0.1, 0.4, 0.95),
+    "Jeans": (0.22, 0.28, 0.42), "Boots": (0.12, 0.08, 0.08), "Shirt": (0.9, 0.88, 0.84),
+    "Track": (0.16, 0.17, 0.28), "Sneaker": (0.95, 0.95, 0.95), "Armor": (0.18, 0.13, 0.17),
+    "Ghost": (0.55, 0.58, 0.66), "Robe": (0.36, 0.06, 0.12), "Trim": (1.0, 0.72, 0.25),
+    "WardenEye": (1.0, 0.2, 0.15),
 }
 
 
@@ -41,7 +51,7 @@ class Character:
     def bone(self, name, head, parent=None):
         self.bones.append((name, head, parent))
 
-    def part(self, kind, bone, material, location, scale=(1, 1, 1), rotation=(0, 0, 0), segments=12, rings=8,
+    def part(self, kind, bone, material, location, scale=(1, 1, 1), rotation=(0, 0, 0), segments=8, rings=6,
              group=None):
         rotation = tuple(math.radians(a) for a in rotation)
         if kind == "sphere":
@@ -56,7 +66,7 @@ class Character:
         elif kind == "box":
             bpy.ops.mesh.primitive_cube_add(size=1, location=location, rotation=rotation)
         elif kind == "torus":
-            bpy.ops.mesh.primitive_torus_add(major_segments=segments, minor_segments=6, major_radius=1,
+            bpy.ops.mesh.primitive_torus_add(major_segments=segments, minor_segments=5, major_radius=1,
                                              minor_radius=0.22, location=location, rotation=rotation)
         else:
             raise ValueError(kind)
@@ -70,6 +80,12 @@ class Character:
         weights.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
         (self.groups.setdefault(group, []) if group else self.parts).append(obj)
         return obj
+
+    def limb(self, bone, material, top, bottom, radius, segments=8):
+        """A vertical cylinder from `top` down to `bottom` (world points with the same x and y), bound to `bone`."""
+        mid = tuple((a + b) / 2 for a, b in zip(top, bottom))
+        return self.part("cylinder", bone, material, mid, (radius, radius, abs(top[2] - bottom[2])), (0, 0, 0),
+                         segments)
 
     @staticmethod
     def join(parts, name):
@@ -93,7 +109,7 @@ class Character:
         for bone in list(edit_bones):
             edit_bones.remove(bone)
         for name, head, parent in self.bones:
-            # Every bone points up with zero roll: local X = world X (pitch), local Y = up (yaw), local Z = back.
+            # Every bone points up with zero roll: local X = world X (pitch), local Y = up (yaw).
             bone = edit_bones.new(name)
             bone.head = head
             bone.tail = (head[0], head[1], head[2] + 0.1)
@@ -111,6 +127,7 @@ class Character:
             bone.rotation_mode = "XYZ"
         self.rig = rig
         self.mesh = mesh
+        self.actions = {}
         return self
 
     def animate(self, name, length, keys):
@@ -128,6 +145,7 @@ class Character:
             for time, rotation, location in frames:
                 set_pose(bone, rotation, location, round(time * FPS))
         self.rig.animation_data.action = None
+        self.actions[name] = (action, end)
 
     def export(self):
         os.makedirs(OUT, exist_ok=True)
@@ -142,6 +160,44 @@ class Character:
             export_skins=True, export_morph=False, export_cameras=False, export_lights=False,
             export_apply=False, export_yup=True)
         print(f"{self.name}: {tris} triangles -> {os.path.relpath(path, ROOT)}")
+
+    def preview(self, folder, action_name, at):
+        """Renders the character from the game's camera pitch (32 degrees down), at rest and mid-action."""
+        scene = bpy.context.scene
+        scene.render.engine = "BLENDER_WORKBENCH"
+        scene.display.shading.light = "STUDIO"
+        scene.display.shading.color_type = "MATERIAL"
+        scene.display.shading.show_object_outline = True
+        scene.render.resolution_x, scene.render.resolution_y = 360, 360
+        world = bpy.data.worlds.new("Preview")
+        world.color = (0.32, 0.3, 0.36)
+        scene.world = world
+        height = max(v.co.z for v in self.mesh.data.vertices)
+        distance = 10
+        pitch = math.radians(32)
+        yaw = math.radians(25)
+        target = (0, 0, height * 0.5)
+        location = (target[0] + distance * math.cos(pitch) * math.sin(yaw),
+                    target[1] - distance * math.cos(pitch) * math.cos(yaw),
+                    target[2] + distance * math.sin(pitch))
+        bpy.ops.object.camera_add(location=location, rotation=(math.radians(90) - pitch, 0, yaw))
+        camera = bpy.context.active_object
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = max(2.4, height * 1.5)
+        scene.camera = camera
+        self.rig.animation_data_create()
+        for label, action in (("rest", None), (action_name, self.actions.get(action_name))):
+            if label != "rest" and action is None:
+                continue
+            self.rig.animation_data.action = action[0] if action else None
+            if action is None:
+                for bone in self.rig.pose.bones:
+                    bone.rotation_euler = (0, 0, 0)
+                    bone.location = (0, 0, 0)
+            scene.frame_set(round(action[1] * at) if action else 0)
+            scene.render.filepath = os.path.join(folder, f"{self.name.lower()}-{label}.png")
+            bpy.ops.render.render(write_still=True)
+        self.rig.animation_data.action = None
 
 
 def set_pose(bone, rotation, location, frame):
@@ -169,292 +225,345 @@ def reset():
     bpy.context.scene.render.fps = FPS
 
 
+# ---------------------------------------------------------------- the shared human
+
+class Body:
+    """Joint positions of one human, so costumes and animations can find shoulders, hips and the head."""
+
+    def __init__(self, prefix, x, s, g, shoulder):
+        self.prefix, self.x, self.s, self.g, self.shoulder = prefix, x, s, g, shoulder
+        self.hip_z, self.knee_z, self.chest_z = 0.92 * s, 0.5 * s, 1.0 * s
+        self.shoulder_z, self.elbow_z, self.wrist_z = 1.4 * s, 1.13 * s, 0.88 * s
+        self.neck_z, self.head_z = 1.47 * s, 1.64 * s
+        self.head_r = 0.145 * s
+
+    def n(self, name):
+        return f"{self.prefix}{name}"
+
+    def side_x(self, side, offset):
+        return self.x + (-offset if side == "l" else offset)
+
+
+def human(c, prefix="", x=0.0, s=1.0, g=1.0, shoulder=0.21, skin="Skin", torso=("AttireLeft", "AttireRight"),
+          sleeves=("AttireLeft", "AttireRight"), forearms=None, hands=None, legs="Jeans", feet="Boots", parent="root"):
+    """Adds the bones and body of one person and returns its Body. `forearms` and `hands` default to `skin`."""
+    b = Body(prefix, x, s, g, shoulder * g)
+    forearms = forearms or (skin, skin)
+    hands = hands or skin
+    c.bone(b.n("hips"), (x, 0, b.hip_z), parent)
+    c.bone(b.n("chest"), (x, 0, b.chest_z), b.n("hips"))
+    c.bone(b.n("head"), (x, 0, b.neck_z), b.n("chest"))
+    for side in ("l", "r"):
+        c.bone(b.n(f"upperarm_{side}"), (b.side_x(side, b.shoulder), 0, b.shoulder_z), b.n("chest"))
+        c.bone(b.n(f"forearm_{side}"), (b.side_x(side, b.shoulder + 0.01), 0, b.elbow_z), b.n(f"upperarm_{side}"))
+        c.bone(b.n(f"thigh_{side}"), (b.side_x(side, 0.1 * g), 0, b.hip_z), b.n("hips"))
+        c.bone(b.n(f"shin_{side}"), (b.side_x(side, 0.1 * g), 0, b.knee_z), b.n(f"thigh_{side}"))
+
+    for index, side in enumerate(("l", "r")):
+        hx, sx = b.side_x(side, 0.1 * g), b.side_x(side, b.shoulder + 0.01)
+        # Leg: thigh, knee cap, shin and a foot pointing forward (-Y).
+        c.limb(b.n(f"thigh_{side}"), legs, (hx, 0, b.hip_z), (hx, 0, b.knee_z), 0.078 * g)
+        c.part("sphere", b.n(f"shin_{side}"), legs, (hx, 0, b.knee_z), (0.07 * g, 0.07 * g, 0.07 * g))
+        c.limb(b.n(f"shin_{side}"), legs, (hx, 0, b.knee_z), (hx, 0, 0.1 * s), 0.062 * g)
+        c.part("box", b.n(f"shin_{side}"), feet, (hx, -0.05 * s, 0.045 * s), (0.12 * g, 0.27 * s, 0.09 * s))
+        # Arm: shoulder ball, upper arm, forearm, hand.
+        sleeve = sleeves[index]
+        c.part("sphere", b.n(f"upperarm_{side}"), sleeve, (sx, 0, b.shoulder_z), (0.075 * g, 0.075 * g, 0.075 * g))
+        c.limb(b.n(f"upperarm_{side}"), sleeve, (sx, 0, b.shoulder_z), (sx, 0, b.elbow_z), 0.056 * g)
+        c.limb(b.n(f"forearm_{side}"), forearms[index], (sx, 0, b.elbow_z), (sx, 0, b.wrist_z), 0.047 * g)
+        c.part("sphere", b.n(f"forearm_{side}"), hands, (sx, -0.01, b.wrist_z - 0.045 * s),
+               (0.052 * g, 0.045 * g, 0.06 * s))
+    # Pelvis and a torso in two halves: the left and right of the jacket.
+    c.part("box", b.n("hips"), legs, (x, 0, b.hip_z + 0.02 * s), (0.32 * g, 0.2 * g, 0.16 * s))
+    for index, sign in enumerate((-1, 1)):
+        c.part("box", b.n("chest"), torso[index], (x + sign * 0.085 * g, 0, 1.08 * s), (0.17 * g, 0.19 * g, 0.2 * s))
+        c.part("box", b.n("chest"), torso[index], (x + sign * 0.1 * g, 0, 1.3 * s), (0.2 * g, 0.22 * g, 0.26 * s))
+    c.limb(b.n("head"), skin, (x, 0, b.neck_z + 0.07 * s), (x, 0, b.neck_z - 0.04 * s), 0.05 * g)
+    c.part("sphere", b.n("head"), skin, (x, 0, b.head_z), (b.head_r * 0.92, b.head_r, b.head_r * 1.08), segments=10, rings=7)
+    for ex in (-0.045 * s, 0.045 * s):  # Eyes: two dark pixels on the face.
+        c.part("box", b.n("head"), "Pupil", (x + ex, -b.head_r * 0.93, b.head_z + 0.01 * s),
+               (0.032 * s, 0.02, 0.026 * s))
+    return b
+
+
+def hair_cap(c, b, material="Hair", back=0.02, top=0.04, scale=1.07):
+    r = b.head_r * scale
+    c.part("sphere", b.n("head"), material, (b.x, back * b.s, b.head_z + top * b.s), (r * 0.95, r, r * 0.86), segments=10, rings=6)
+
+
 def loop(times, values):
-    """Pairs times with (rotation, location) values; keeps looping keyframes readable."""
-    return [(time, rotation, location) for time, (rotation, location) in zip(times, values)]
+    return [(t, rot, loc) for t, (rot, loc) in zip(times, values)]
+
+
+def walk(c, bodies, length, stride=26, knee=38, arm=22, bob=0.03, lean=5, name="Walk"):
+    """A looping walk for every Body in `bodies` (twins walk in step). The left leg leads at t=0."""
+    q = length / 4
+    times = (0, q, 2 * q, 3 * q, length)
+    still = (0, 0, 0)
+    keys = {}
+    for b in bodies:
+        keys[b.n("hips")] = loop(times, [(still, still), (still, (0, -bob, 0)), (still, still),
+                                         (still, (0, -bob, 0)), (still, still)])
+        keys[b.n("chest")] = loop(times, [((lean, -4, 0), still), ((lean, 0, 0), still), ((lean, 4, 0), still),
+                                          ((lean, 0, 0), still), ((lean, -4, 0), still)])
+        for side, phase in (("l", 1), ("r", -1)):
+            # Negative X swings a hanging limb forward: the left thigh starts forward, the right one back.
+            swing = [-stride * phase, 0, stride * phase, 0, -stride * phase]
+            keys[b.n(f"thigh_{side}")] = loop(times, [((a, 0, 0), still) for a in swing])
+            # Each knee folds while its leg passes under the body on the way forward.
+            bend = [6, knee, 6, 6, 6] if phase == -1 else [6, 6, 6, knee, 6]
+            keys[b.n(f"shin_{side}")] = loop(times, [((a, 0, 0), still) for a in bend])
+            keys[b.n(f"upperarm_{side}")] = loop(times, [((-a * arm / max(1, stride), 0, 0), still) for a in swing])
+            keys[b.n(f"forearm_{side}")] = loop(times, [((-18, 0, 0), still)] * 5)
+    c.animate(name, length, keys)
 
 
 # ---------------------------------------------------------------- hero
 
 def hero():
+    """The ronin: a swordswoman in a white gi and dark hakama, a teal scarf and headband, a long black ponytail
+    and a glowing katana trailing back from her right hand."""
     c = Character("Hero")
     c.bone("root", (0, 0, 0))
-    c.bone("hips", (0, 0, 0.5), "root")
-    c.bone("chest", (0, 0, 0.62), "hips")
-    c.bone("head", (0, 0, 0.98), "chest")
-    c.bone("scarf1", (0, 0.2, 0.96), "chest")
-    c.bone("scarf2", (0, 0.5, 0.94), "scarf1")
-    c.bone("scarf3", (0, 0.8, 0.92), "scarf2")
-    c.bone("arm_l", (-0.27, 0, 0.9), "chest")
-    c.bone("arm_r", (0.27, 0, 0.9), "chest")
-    c.bone("hand_r", (0.3, -0.04, 0.6), "arm_r")
-    c.bone("leg_l", (-0.12, 0, 0.48), "hips")
-    c.bone("leg_r", (0.12, 0, 0.48), "hips")
+    b = human(c, s=1.0, g=1.0, shoulder=0.2, skin="Skin", torso=("Gi", "Gi"), sleeves=("Gi", "Gi"),
+              forearms=("Gi", "Gi"), hands="Hilt", legs="Hakama", feet="Hilt")
+    c.bone("hand_r", (b.side_x("r", b.shoulder + 0.01), 0, b.wrist_z), "forearm_r")
+    for i, (y, z) in enumerate(((0.14, 1.66), (0.24, 1.52), (0.3, 1.36)), start=1):
+        c.bone(f"tail{i}", (0, y, z), "head" if i == 1 else f"tail{i - 1}")
+    for i, (y, z) in enumerate(((0.12, 1.47), (0.32, 1.42), (0.52, 1.37)), start=1):
+        c.bone(f"scarf{i}", (0, y, z), "chest" if i == 1 else f"scarf{i - 1}")
 
-    for side, x in (("l", -0.12), ("r", 0.12)):
-        c.part("cylinder", f"leg_{side}", "Hakama", (x, 0, 0.3), (0.1, 0.1, 0.36), segments=8)
-        c.part("box", f"leg_{side}", "Hilt", (x, -0.05, 0.06), (0.17, 0.28, 0.11))
-    c.part("cone", "hips", "Hakama", (0, 0, 0.47), (0.26, 0.24, 0.22), segments=10)
-    c.part("cone", "chest", "Gi", (0, 0, 0.75), (0.25, 0.21, 0.36), rotation=(180, 0, 0), segments=10)
-    c.part("torus", "chest", "Scarf", (0, 0, 0.58), (0.24, 0.24, 0.24), segments=12)
-    c.part("torus", "chest", "Scarf", (0, 0, 0.95), (0.19, 0.19, 0.32), segments=12)
-    # Head: white hood with a dark mask, glowing eye slits and a top knot.
-    c.part("sphere", "head", "Gi", (0, 0, 1.2), (0.28, 0.28, 0.27), segments=14, rings=9)
-    c.part("sphere", "head", "Mask", (0, -0.1, 1.18), (0.22, 0.2, 0.17), segments=12, rings=8)
-    for x in (-0.085, 0.085):
-        c.part("box", "head", "EyeGlow", (x, -0.29, 1.2), (0.09, 0.02, 0.028), rotation=(0, -12 if x < 0 else 12, 0))
-    c.part("sphere", "head", "Mask", (0, 0.08, 1.48), (0.08, 0.08, 0.08), segments=8, rings=6)
-    for index, (y, width) in enumerate(((0.35, 0.13), (0.65, 0.11), (0.92, 0.09)), start=1):
-        c.part("box", f"scarf{index}", "Scarf", (0, y, 0.95 - index * 0.02), (width * 2, 0.32, 0.04))
-    for side, x in (("l", -0.31), ("r", 0.31)):
-        c.part("cylinder", f"arm_{side}", "Gi", (x, 0, 0.75), (0.075, 0.075, 0.3), segments=8)
-    c.part("sphere", "arm_l", "Hilt", (-0.32, -0.02, 0.58), (0.085, 0.085, 0.085), segments=8, rings=6)
-    c.part("sphere", "hand_r", "Hilt", (0.32, -0.02, 0.58), (0.085, 0.085, 0.085), segments=8, rings=6)
-    # Oversized katana trailing back and down from the right hand, so it reads from the high camera
-    # and its tip stays above the floor.
-    hand, back = (0.32, -0.02, 0.58), (0.0, 0.906, -0.423)
-    along = lambda d: tuple(h + b * d for h, b in zip(hand, back))
+    # Wide hakama legs flaring to the ankle, an obi sash, and the gi's crossed collar.
+    for side in ("l", "r"):
+        c.part("cone", f"shin_{side}", "Hakama", (b.side_x(side, 0.1), 0, 0.3), (0.11, 0.12, 0.42), segments=8)
+    c.part("cone", "hips", "Hakama", (0, 0, 0.86), (0.2, 0.15, 0.22), segments=8)
+    c.part("torus", "chest", "Scarf", (0, 0, 0.99), (0.21, 0.16, 0.3), segments=10)
+    c.part("box", "chest", "Hakama", (0, -0.112, 1.34), (0.05, 0.01, 0.16), rotation=(0, 30, 0))
+    # Hair: a black cap, a teal headband and the ponytail chain.
+    hair_cap(c, b, top=0.035)
+    c.part("torus", "head", "Scarf", (0, 0.005, b.head_z + 0.035), (0.132, 0.132, 0.12), segments=12)
+    c.part("sphere", "head", "Hair", (0, 0.13, 1.69), (0.06, 0.06, 0.06))
+    for i, (y, z, r) in enumerate(((0.19, 1.6, 0.055), (0.26, 1.45, 0.048), (0.31, 1.3, 0.038)), start=1):
+        c.part("sphere", f"tail{i}", "Hair", (0, y, z), (r, r, r * 1.9))
+    # Scarf tails streaming back from the neck.
+    c.part("torus", "chest", "Scarf", (0, 0, 1.46), (0.1, 0.1, 0.22), segments=10)
+    for i, (y, z, w) in enumerate(((0.22, 1.45, 0.1), (0.42, 1.4, 0.085), (0.6, 1.35, 0.07)), start=1):
+        c.part("box", f"scarf{i}", "Scarf", (0, y, z), (w, 0.22, 0.03))
+    # Oversized katana trailing back and down from the right hand, so it reads from the high camera.
+    hand = (b.side_x("r", b.shoulder + 0.01), -0.02, b.wrist_z - 0.04)
+    back = (0.0, 0.906, -0.423)
+    along = lambda d: tuple(h + k * d for h, k in zip(hand, back))
     blade_angle = (-115, 0, 0)
-    c.part("cylinder", "hand_r", "Hilt", along(-0.1), (0.03, 0.03, 0.26), rotation=blade_angle, segments=6)
-    c.part("cylinder", "hand_r", "Scarf", along(0.04), (0.08, 0.08, 0.02), rotation=blade_angle, segments=10)
-    c.part("box", "hand_r", "Blade", along(0.62), (0.025, 0.08, 1.1), rotation=blade_angle)
+    c.part("cylinder", "hand_r", "Hilt", along(-0.08), (0.025, 0.025, 0.22), rotation=blade_angle, segments=6)
+    c.part("cylinder", "hand_r", "Scarf", along(0.04), (0.07, 0.07, 0.02), rotation=blade_angle, segments=8)
+    c.part("box", "hand_r", "Blade", along(0.6), (0.022, 0.07, 1.05), rotation=blade_angle)
     c.build()
 
-    idle_times = (0, 0.6, 1.2)
-    c.animate("Idle", 1.2, {
-        "chest": loop(idle_times, [((0, 0, 0), (0, 0, 0)), ((-3, 0, 0), (0, 0.015, 0)), ((0, 0, 0), (0, 0, 0))]),
-        "head": loop(idle_times, [((0, 0, 0), (0, 0, 0)), ((2, 0, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0))]),
-        "scarf1": loop((0, 0.3, 0.6, 0.9, 1.2), [((0, 0, 0), (0, 0, 0)), ((0, 6, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0)),
-                                                ((0, -6, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0))]),
-        "scarf2": loop((0, 0.3, 0.6, 0.9, 1.2), [((0, 0, 0), (0, 0, 0)), ((5, 8, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0)),
-                                                ((-5, -8, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0))]),
-        "scarf3": loop((0, 0.3, 0.6, 0.9, 1.2), [((0, 0, 0), (0, 0, 0)), ((8, 12, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0)),
-                                                ((-8, -12, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0))]),
-        "arm_r": loop(idle_times, [((-8, 0, 0), (0, 0, 0)), ((-11, 0, 0), (0, 0, 0)), ((-8, 0, 0), (0, 0, 0))]),
-    })
+    still = (0, 0, 0)
+    idle_t = (0, 0.6, 1.2)
+    stance = {  # A ready stance: knees soft, blade hand low and forward, the free hand up.
+        "thigh_l": (-14, 0, 4), "shin_l": (18, 0, 0), "thigh_r": (10, 0, -4), "shin_r": (14, 0, 0),
+        "upperarm_r": (-22, 0, -8), "forearm_r": (-30, 0, 0), "upperarm_l": (-18, 0, 12), "forearm_l": (-55, 0, 0),
+    }
+    keys = {bone: loop(idle_t, [(rot, still)] * 3) for bone, rot in stance.items()}
+    keys["hips"] = loop(idle_t, [(still, (0, -0.03, 0)), (still, (0, -0.045, 0)), (still, (0, -0.03, 0))])
+    keys["chest"] = loop(idle_t, [((4, -8, 0), still), ((1, -8, 0), (0, 0.01, 0)), ((4, -8, 0), still)])
+    keys["head"] = loop(idle_t, [((-2, 8, 0), still), ((0, 8, 0), still), ((-2, 8, 0), still)])
+    sway = (0, 0.3, 0.6, 0.9, 1.2)
+    for i, amount in enumerate((5, 8, 11), start=1):
+        keys[f"tail{i}"] = loop(sway, [(still, still), ((amount, 0, amount), still), (still, still),
+                                        ((amount, 0, -amount), still), (still, still)])
+        keys[f"scarf{i}"] = loop(sway, [(still, still), ((0, amount, 0), still), (still, still),
+                                         ((0, -amount, 0), still), (still, still)])
+    c.animate("Idle", 1.2, keys)
+
     # Dash: crouch, lean in and draw the blade back (0.12 s), then Slash sweeps it across (0.22 s).
-    c.animate("Dash", 0.12, {
-        "hips": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (0, 0, 0), (0, -0.08, 0))],
-        "chest": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (28, -30, 0), (0, 0, 0))],
-        "arm_r": [(0, (-8, 0, 0), (0, 0, 0)), (0.12, (-20, -40, -70), (0, 0, 0))],
-        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (30, 0, 20), (0, 0, 0))],
-        "scarf1": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (-25, 0, 0), (0, 0, 0))],
-        "scarf2": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (-15, 0, 0), (0, 0, 0))],
-        "leg_l": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (-35, 0, 0), (0, 0, 0))],
-        "leg_r": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (30, 0, 0), (0, 0, 0))],
-    })
-    c.animate("Slash", 0.22, {
-        "hips": [(0, (0, 0, 0), (0, -0.08, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "chest": [(0, (28, -30, 0), (0, 0, 0)), (0.07, (20, 45, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "arm_r": [(0, (-20, -40, -70), (0, 0, 0)), (0.07, (-95, 60, -20), (0, 0, 0)), (0.22, (-8, 0, 0), (0, 0, 0))],
-        "hand_r": [(0, (0, 0, 0), (0, 0, 0)), (0.07, (-40, 0, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "arm_l": [(0, (30, 0, 20), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "scarf1": [(0, (-25, 0, 0), (0, 0, 0)), (0.1, (10, -25, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "scarf2": [(0, (-15, 0, 0), (0, 0, 0)), (0.1, (15, -30, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "scarf3": [(0, (0, 0, 0), (0, 0, 0)), (0.12, (20, -35, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "leg_l": [(0, (-35, 0, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-        "leg_r": [(0, (30, 0, 0), (0, 0, 0)), (0.22, (0, 0, 0), (0, 0, 0))],
-    })
+    draw = {
+        "hips": ((0, 0, 0), (0, -0.1, 0)), "chest": ((26, -30, 0), still),
+        "upperarm_r": ((-20, -40, -70), still), "forearm_r": ((-20, 0, 0), still),
+        "upperarm_l": ((30, 0, 20), still), "forearm_l": ((-40, 0, 0), still),
+        "thigh_l": ((-55, 0, 0), still), "shin_l": ((40, 0, 0), still),
+        "thigh_r": ((30, 0, 0), still), "shin_r": ((45, 0, 0), still),
+        "tail1": ((-30, 0, 0), still), "tail2": ((-20, 0, 0), still),
+        "scarf1": ((-25, 0, 0), still), "scarf2": ((-15, 0, 0), still),
+    }
+    start = {bone: (rot, still) for bone, rot in stance.items()}
+    c.animate("Dash", 0.12, {bone: [(0, *start.get(bone, (still, still))), (0.12, *pose)]
+                             for bone, pose in draw.items()})
+    swing = {"chest": ((20, 45, 0), still), "upperarm_r": ((-95, 60, -20), still), "forearm_r": ((-10, 0, 0), still),
+             "scarf1": ((10, -25, 0), still), "scarf2": ((15, -30, 0), still), "tail1": ((10, -30, 0), still),
+             "tail2": ((10, -35, 0), still)}
+    slash = {}
+    for bone, pose in draw.items():
+        mid = swing.get(bone)
+        slash[bone] = [(0, *pose)] + ([(0.07, *mid)] if mid else []) + [(0.22, *start.get(bone, (still, still)))]
+    slash["hand_r"] = [(0, still, still), (0.07, (-40, 0, 0), still), (0.22, still, still)]
+    c.animate("Slash", 0.22, slash)
     # Spin: chord kills whirl the blade out in a full circle.
     c.animate("Spin", 0.3, {
-        "root": [(0, (0, 0, 0), (0, 0, 0)), (0.15, (0, 180, 0), (0, 0.05, 0)), (0.3, (0, 360, 0), (0, 0, 0))],
-        "arm_r": [(0, (-8, 0, 0), (0, 0, 0)), (0.06, (-90, 0, -85), (0, 0, 0)), (0.24, (-90, 0, -85), (0, 0, 0)),
-                  (0.3, (-8, 0, 0), (0, 0, 0))],
-        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.06, (0, 0, 60), (0, 0, 0)), (0.3, (0, 0, 0), (0, 0, 0))],
-        "scarf1": [(0, (0, 0, 0), (0, 0, 0)), (0.15, (15, 40, 0), (0, 0, 0)), (0.3, (0, 0, 0), (0, 0, 0))],
-        "scarf3": [(0, (0, 0, 0), (0, 0, 0)), (0.15, (25, 60, 0), (0, 0, 0)), (0.3, (0, 0, 0), (0, 0, 0))],
+        "root": [(0, still, still), (0.15, (0, 180, 0), (0, 0.05, 0)), (0.3, (0, 360, 0), still)],
+        "upperarm_r": [(0, (-22, 0, -8), still), (0.06, (-90, 0, -85), still), (0.24, (-90, 0, -85), still),
+                       (0.3, (-22, 0, -8), still)],
+        "forearm_r": [(0, (-30, 0, 0), still), (0.06, still, still), (0.3, (-30, 0, 0), still)],
+        "upperarm_l": [(0, (-18, 0, 12), still), (0.06, (0, 0, 60), still), (0.3, (-18, 0, 12), still)],
+        "tail1": [(0, still, still), (0.15, (-40, 0, 30), still), (0.3, still, still)],
+        "tail2": [(0, still, still), (0.15, (-30, 0, 30), still), (0.3, still, still)],
+        "scarf1": [(0, still, still), (0.15, (15, 40, 0), still), (0.3, still, still)],
+        "scarf3": [(0, still, still), (0.15, (25, 60, 0), still), (0.3, still, still)],
     })
     c.animate("Hit", 0.35, {
-        "hips": [(0, (0, 0, 0), (0, 0, 0)), (0.06, (-12, 0, 0), (0, 0, 0.12)), (0.35, (0, 0, 0), (0, 0, 0))],
-        "chest": [(0, (0, 0, 0), (0, 0, 0)), (0.06, (-25, 0, 8), (0, 0, 0)), (0.35, (0, 0, 0), (0, 0, 0))],
-        "head": [(0, (0, 0, 0), (0, 0, 0)), (0.06, (-20, 0, 0), (0, 0, 0)), (0.35, (0, 0, 0), (0, 0, 0))],
-        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.06, (-40, 0, 35), (0, 0, 0)), (0.35, (0, 0, 0), (0, 0, 0))],
-        "arm_r": [(0, (-8, 0, 0), (0, 0, 0)), (0.06, (-40, 0, -35), (0, 0, 0)), (0.35, (-8, 0, 0), (0, 0, 0))],
+        "hips": [(0, still, still), (0.06, (-10, 0, 0), (0, 0, 0.12)), (0.35, still, still)],
+        "chest": [(0, still, still), (0.06, (-25, 0, 8), still), (0.35, still, still)],
+        "head": [(0, still, still), (0.06, (-22, 0, 0), still), (0.35, still, still)],
+        "upperarm_l": [(0, still, still), (0.06, (-50, 0, 35), still), (0.35, still, still)],
+        "upperarm_r": [(0, still, still), (0.06, (-40, 0, -35), still), (0.35, still, still)],
+        "forearm_l": [(0, still, still), (0.06, (-60, 0, 0), still), (0.35, still, still)],
+        "tail1": [(0, still, still), (0.06, (25, 0, 0), still), (0.35, still, still)],
     })
-    # Death: stagger back, drop to the knees and slump; holds the last pose.
+    # Death: stagger back, drop to the knees and slump forward; holds the last pose.
+    knees = b.knee_z - 0.06
     c.animate("Death", 0.9, {
-        "hips": [(0, (0, 0, 0), (0, 0, 0)), (0.2, (-10, 0, 0), (0, 0, 0.1)), (0.6, (10, 0, 0), (0, -0.3, -0.05)),
-                 (0.9, (12, 0, 0), (0, -0.3, -0.05))],
-        "chest": [(0, (0, 0, 0), (0, 0, 0)), (0.2, (-20, 0, 0), (0, 0, 0)), (0.6, (35, 0, 0), (0, 0, 0)),
-                  (0.9, (40, 0, 0), (0, 0, 0))],
-        "head": [(0, (0, 0, 0), (0, 0, 0)), (0.6, (25, 0, 0), (0, 0, 0)), (0.9, (30, 0, 0), (0, 0, 0))],
-        "leg_l": [(0, (0, 0, 0), (0, 0, 0)), (0.6, (-90, 0, 0), (0, 0, 0)), (0.9, (-90, 0, 0), (0, 0, 0))],
-        "leg_r": [(0, (0, 0, 0), (0, 0, 0)), (0.6, (-90, 0, 0), (0, 0, 0)), (0.9, (-90, 0, 0), (0, 0, 0))],
-        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.9, (-20, 0, 10), (0, 0, 0))],
-        "arm_r": [(0, (-8, 0, 0), (0, 0, 0)), (0.6, (10, 0, -15), (0, 0, 0)), (0.9, (12, 0, -15), (0, 0, 0))],
-        "scarf1": [(0, (0, 0, 0), (0, 0, 0)), (0.9, (35, 0, 0), (0, 0, 0))],
-        "scarf2": [(0, (0, 0, 0), (0, 0, 0)), (0.9, (30, 0, 0), (0, 0, 0))],
+        "hips": [(0, still, still), (0.2, (-10, 0, 0), (0, 0, 0.1)), (0.6, (8, 0, 0), (0, -knees, 0)),
+                 (0.9, (10, 0, 0), (0, -knees, 0))],
+        "thigh_l": [(0, still, still), (0.6, (-8, 0, 0), still), (0.9, (-8, 0, 0), still)],
+        "thigh_r": [(0, still, still), (0.6, (-8, 0, 0), still), (0.9, (-8, 0, 0), still)],
+        "shin_l": [(0, still, still), (0.6, (95, 0, 0), still), (0.9, (95, 0, 0), still)],
+        "shin_r": [(0, still, still), (0.6, (95, 0, 0), still), (0.9, (95, 0, 0), still)],
+        "chest": [(0, still, still), (0.2, (-20, 0, 0), still), (0.6, (35, 0, 0), still), (0.9, (42, 0, 0), still)],
+        "head": [(0, still, still), (0.6, (25, 0, 0), still), (0.9, (32, 0, 0), still)],
+        "upperarm_l": [(0, still, still), (0.9, (-25, 0, 10), still)],
+        "upperarm_r": [(0, still, still), (0.6, (-15, 0, -15), still), (0.9, (-18, 0, -15), still)],
+        "tail1": [(0, still, still), (0.9, (-35, 0, 0), still)],
+        "scarf1": [(0, still, still), (0.9, (35, 0, 0), still)],
     })
-    return c
+    return c, "Dash", 1.0
 
 
-# ---------------------------------------------------------------- enemies
-
-def eyes(c, bone, z, y, spread, size):
-    for x in (-spread, spread):
-        c.part("sphere", bone, "EyeWhite", (x, y, z), (size, size * 0.7, size), segments=8, rings=6)
-        c.part("sphere", bone, "Pupil", (x * 1.05, y - size * 0.55, z), (size * 0.5, size * 0.3, size * 0.55),
-               segments=6, rings=4)
-
-
-def waddle(c, length, bob, sway, legs, body="body"):
-    half = length / 2
-    keys = {
-        body: [(0, (0, 0, sway), (0, 0, 0)), (half / 2, (0, 0, 0), (0, bob, 0)), (half, (0, 0, -sway), (0, 0, 0)),
-               (half * 1.5, (0, 0, 0), (0, bob, 0)), (length, (0, 0, sway), (0, 0, 0))],
-    }
-    for name, phase in legs:
-        swing = 28 if phase == 0 else -28
-        keys[name] = [(0, (swing, 0, 0), (0, 0, 0)), (half, (-swing, 0, 0), (0, 0, 0)), (length, (swing, 0, 0), (0, 0, 0))]
-    c.animate("Walk", length, keys)
-
+# ---------------------------------------------------------------- the street gang
 
 def gremlin():
+    """Punk: the rank-and-file street thug. Two-tone jacket in the key colours, jeans, boots and a black mohawk."""
     c = Character("Gremlin")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.2), "root")
-    c.bone("leg_l", (-0.18, 0, 0.18), "root")
-    c.bone("leg_r", (0.18, 0, 0.18), "root")
-    c.part("sphere", "body", "Body", (0, 0, 0.5), (0.45, 0.43, 0.42), segments=14, rings=9)
-    # Attire: a big two-tone hood over the top half, one colour per side for chords.
-    # Set back so the dark face and big eyes show in front of it.
-    c.part("sphere", "body", "AttireLeft", (-0.19, 0.08, 0.74), (0.31, 0.36, 0.27), segments=10, rings=7)
-    c.part("sphere", "body", "AttireRight", (0.19, 0.08, 0.74), (0.31, 0.36, 0.27), segments=10, rings=7)
-    eyes(c, "body", 0.56, -0.36, 0.15, 0.13)
-    for side, x in (("l", -0.18), ("r", 0.18)):
-        c.part("cylinder", f"leg_{side}", "Body", (x, 0, 0.1), (0.08, 0.08, 0.18), segments=6)
-        c.part("sphere", f"leg_{side}", "Body", (x, -0.05, 0.03), (0.11, 0.15, 0.06), segments=8, rings=4)
+    b = human(c, s=0.95, g=1.0, skin="SkinTan")
+    for i in range(5):  # Mohawk: a ridge of spikes from brow to nape.
+        c.part("box", "head", "Hair", (0, -0.09 + i * 0.05, b.head_z + b.head_r * 0.95 - abs(i - 2) * 0.01),
+               (0.035, 0.045, 0.09))
+    c.part("box", "chest", "Shirt", (0, -0.102, 1.3 * b.s), (0.08, 0.02, 0.18))  # T-shirt under the open jacket.
     c.build()
-    waddle(c, 0.5, 0.06, 6, (("leg_l", 0), ("leg_r", 1)))
-    return c
+    walk(c, [b], 0.62, stride=26, arm=24, lean=6)
+    return c, "Walk", 0.25
 
 
 def dasher():
+    """Runner: a tall, lean sprinter in a two-tone tracksuit top, white headband and white sneakers."""
     c = Character("Dasher")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.75), "root")
-    c.bone("leg_l", (-0.12, 0, 0.75), "root")
-    c.bone("leg_r", (0.12, 0, 0.75), "root")
-    c.part("sphere", "body", "Body", (0, 0.05, 1.0), (0.24, 0.36, 0.26), rotation=(20, 0, 0), segments=12, rings=8)
-    c.part("sphere", "body", "AttireLeft", (-0.1, 0.12, 1.08), (0.2, 0.32, 0.18), rotation=(20, 0, 0), segments=8, rings=6)
-    c.part("sphere", "body", "AttireRight", (0.1, 0.12, 1.08), (0.2, 0.32, 0.18), rotation=(20, 0, 0), segments=8, rings=6)
-    c.part("cone", "body", "Body", (0, -0.34, 1.0), (0.1, 0.1, 0.22), rotation=(90, 0, 0), segments=6)
-    eyes(c, "body", 1.08, -0.24, 0.09, 0.07)
-    for side, x in (("l", -0.12), ("r", 0.12)):
-        c.part("cylinder", f"leg_{side}", "Body", (x, 0, 0.4), (0.045, 0.045, 0.75), segments=6)
-        c.part("box", f"leg_{side}", "Body", (x, -0.06, 0.03), (0.09, 0.2, 0.05))
+    b = human(c, s=1.1, g=0.85, skin="SkinDark", forearms=("AttireLeft", "AttireRight"), legs="Track",
+              feet="Sneaker")
+    hair_cap(c, b, top=0.03, scale=1.03)
+    c.part("torus", "head", "Shirt", (0, 0, b.head_z + 0.03), (0.135, 0.135, 0.1), segments=10)
+    for side in ("l", "r"):  # Track-pant side stripes.
+        c.part("box", f"thigh_{side}", "Shirt", (b.side_x(side, 0.1 * b.g + 0.065), 0, 0.72 * b.s),
+               (0.012, 0.02, 0.4))
     c.build()
-    waddle(c, 0.36, 0.08, 3, (("leg_l", 0), ("leg_r", 1)))
-    return c
+    walk(c, [b], 0.46, stride=34, knee=55, arm=34, bob=0.05, lean=14)
+    return c, "Walk", 0.25
 
 
 def brute():
+    """Bruiser: a huge bald biker. Key-coloured jacket; a riveted vest, shoulder guards and helmet are the armour
+    that breaks off when the first phase is cleared."""
     c = Character("Brute")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.35), "root")
-    c.bone("leg_l", (-0.3, 0, 0.35), "root")
-    c.bone("leg_r", (0.3, 0, 0.35), "root")
-    c.part("sphere", "body", "Body", (0, 0, 0.85), (0.62, 0.55, 0.58), segments=14, rings=9)
-    # Armour breaks off when the first phase is cleared (a separate mesh the game hides).
-    c.part("cylinder", "body", "Armor", (0, -0.08, 0.78), (0.64, 0.56, 0.36), segments=12, group="Armor")
-    c.part("box", "body", "Armor", (0, -0.44, 1.06), (0.72, 0.16, 0.22), group="Armor")
-    c.part("sphere", "body", "Armor", (0, 0.02, 1.32), (0.4, 0.38, 0.16), segments=10, rings=6, group="Armor")
-    # Attire: heavy shoulder plates.
-    c.part("sphere", "body", "AttireLeft", (-0.52, 0, 1.12), (0.3, 0.34, 0.26), segments=10, rings=7)
-    c.part("sphere", "body", "AttireRight", (0.52, 0, 1.12), (0.3, 0.34, 0.26), segments=10, rings=7)
-    eyes(c, "body", 1.2, -0.46, 0.12, 0.08)
-    for side, x in (("l", -0.3), ("r", 0.3)):
-        c.part("cylinder", f"leg_{side}", "Body", (x, 0, 0.2), (0.16, 0.16, 0.36), segments=8)
-        c.part("box", f"leg_{side}", "Body", (x, -0.06, 0.05), (0.3, 0.38, 0.1))
+    b = human(c, s=1.08, g=1.55, shoulder=0.2, skin="Skin", legs="Jeans", feet="Boots")
+    c.part("box", "head", "Hair", (0, -b.head_r * 0.6, b.head_z - b.head_r * 0.55), (0.15, 0.09, 0.09))  # Beard.
+    # Armour (its own mesh, hidden by the game when phase 1 clears): a vest open down the middle, so the jacket's
+    # two colours still show between and around the plates.
+    for sign, side in ((-1, "l"), (1, "r")):
+        c.part("box", "chest", "Armor", (sign * 0.2, -0.01, 1.24 * b.s), (0.2, 0.37, 0.44), group="Armor")
+        c.part("sphere", f"upperarm_{side}", "Armor", (sign * (b.shoulder + 0.02), 0, b.shoulder_z + 0.05),
+               (0.13, 0.13, 0.09), group="Armor")
+    c.part("sphere", "head", "Armor", (0, 0.01, b.head_z + 0.03), (b.head_r * 1.12, b.head_r * 1.15, b.head_r * 0.95),
+           segments=10, rings=6, group="Armor")
+    c.part("box", "head", "Pupil", (0, -b.head_r * 1.0, b.head_z + 0.035), (0.2, 0.03, 0.035), group="Armor")
     c.build()
-    waddle(c, 0.8, 0.05, 4, (("leg_l", 0), ("leg_r", 1)))
-    return c
+    walk(c, [b], 0.9, stride=20, knee=30, arm=14, bob=0.04, lean=8)
+    return c, "Walk", 0.25
 
 
 def splitter():
+    """Twins: two small siblings shoulder to shoulder, one in each key colour. They split apart when struck."""
     c = Character("Splitter")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.2), "root")
-    c.bone("head_l", (-0.24, 0, 0.75), "body")
-    c.bone("head_r", (0.24, 0, 0.75), "body")
-    c.part("sphere", "body", "Body", (0, 0, 0.42), (0.52, 0.42, 0.38), segments=14, rings=9)
-    for side, x in (("l", -0.24), ("r", 0.24)):
-        head = f"head_{side}"
-        c.part("sphere", head, "Body", (x, -0.02, 0.85), (0.24, 0.24, 0.24), segments=10, rings=7)
-        c.part("sphere", head, "AttireLeft" if side == "l" else "AttireRight", (x, 0.02, 0.98),
-               (0.26, 0.28, 0.16), segments=10, rings=6)
-        c.part("sphere", head, "EyeWhite", (x, -0.21, 0.86), (0.08, 0.05, 0.08), segments=8, rings=6)
-        c.part("sphere", head, "Pupil", (x, -0.25, 0.86), (0.04, 0.03, 0.045), segments=6, rings=4)
+    left = human(c, prefix="a_", x=-0.24, s=0.8, g=0.95, skin="Skin", torso=("AttireLeft", "AttireLeft"),
+                 sleeves=("AttireLeft", "AttireLeft"))
+    right = human(c, prefix="b_", x=0.24, s=0.8, g=0.95, skin="SkinTan", torso=("AttireRight", "AttireRight"),
+                  sleeves=("AttireRight", "AttireRight"))
+    for b in (left, right):  # Matching caps worn backwards.
+        hair_cap(c, b, top=0.03)
+        c.part("box", b.n("head"), "Shirt", (b.x, 0.1, b.head_z + 0.06), (0.11, 0.08, 0.025))
     c.build()
-    c.animate("Walk", 0.6, {
-        "body": [(0, (0, 0, 0), (0, 0, 0)), (0.15, (0, 0, 0), (0, 0.07, 0)), (0.3, (0, 0, 0), (0, 0, 0)),
-                 (0.45, (0, 0, 0), (0, 0.07, 0)), (0.6, (0, 0, 0), (0, 0, 0))],
-        "head_l": [(0, (0, 0, 10), (0, 0, 0)), (0.3, (0, 0, -6), (0, 0, 0)), (0.6, (0, 0, 10), (0, 0, 0))],
-        "head_r": [(0, (0, 0, -6), (0, 0, 0)), (0.3, (0, 0, 10), (0, 0, 0)), (0.6, (0, 0, -6), (0, 0, 0))],
-    })
-    return c
+    walk(c, [left, right], 0.5, stride=28, arm=26, bob=0.04, lean=4)
+    return c, "Walk", 0.25
 
 
 def ghost():
+    """Phantom: a translucent hooded ninja. Only the eyes are solid. Strike it and you lose your streak."""
     c = Character("Ghost")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.3), "root")
-    c.part("sphere", "body", "Ghost", (0, 0, 0.75), (0.42, 0.4, 0.45), segments=14, rings=9)
-    c.part("cone", "body", "Ghost", (0, 0, 0.38), (0.42, 0.4, 0.4), rotation=(180, 0, 0), segments=10)
-    eyes(c, "body", 0.85, -0.34, 0.13, 0.08)
+    b = human(c, s=1.0, g=0.95, skin="Ghost", torso=("Ghost", "Ghost"), sleeves=("Ghost", "Ghost"), legs="Ghost",
+              feet="Ghost", hands="Ghost")
+    c.part("sphere", "head", "Ghost", (0, 0.03, b.head_z + 0.02), (b.head_r * 1.15, b.head_r * 1.2, b.head_r * 1.15),
+           segments=10, rings=6)
+    for ex in (-0.045, 0.045):
+        c.part("box", "head", "EyeWhite", (ex, -b.head_r * 1.12, b.head_z + 0.01), (0.04, 0.02, 0.02))
     c.build()
-    c.animate("Walk", 1.2, {
-        "body": [(0, (0, 0, 4), (0, 0.15, 0)), (0.6, (0, 0, -4), (0, 0.25, 0)), (1.2, (0, 0, 4), (0, 0.15, 0))],
-    })
-    return c
+    walk(c, [b], 0.8, stride=18, knee=26, arm=10, bob=0.08, lean=10)
+    return c, "Walk", 0.25
 
 
 def warden():
-    """Mini-boss: a tall hooded sorcerer in a crimson robe with gold trim, a staff and glowing red eyes."""
+    """Mini-boss: the gang's boss. Tall, in a long crimson coat with gold trim, a glowing red visor, slicked hair
+    and a cane topped with a red stone. Key-coloured mantles and sleeves."""
     c = Character("Warden")
     c.bone("root", (0, 0, 0))
-    c.bone("body", (0, 0, 0.1), "root")
-    c.bone("head", (0, 0, 1.45), "body")
-    c.bone("arm_l", (-0.36, 0, 1.3), "body")
-    c.bone("arm_r", (0.36, 0, 1.3), "body")
-    c.part("cone", "body", "Robe", (0, 0, 0.7), (0.58, 0.5, 1.3), rotation=(180, 0, 0), segments=14)
-    c.part("torus", "body", "Trim", (0, 0, 0.08), (0.6, 0.52, 0.4), segments=14)
-    c.part("torus", "body", "Trim", (0, 0, 1.22), (0.32, 0.28, 0.3), segments=12)
-    c.part("box", "body", "Trim", (0, -0.36, 0.7), (0.1, 0.04, 1.0), rotation=(-12, 0, 0))
-    # Attire: heavy mantles on both shoulders, the parts the high camera sees most.
-    c.part("sphere", "body", "AttireLeft", (-0.3, 0.02, 1.33), (0.3, 0.34, 0.22), segments=10, rings=7)
-    c.part("sphere", "body", "AttireRight", (0.3, 0.02, 1.33), (0.3, 0.34, 0.22), segments=10, rings=7)
-    c.part("sphere", "head", "Robe", (0, 0.02, 1.62), (0.33, 0.35, 0.33), segments=12, rings=8)
-    c.part("cone", "head", "Robe", (0, 0.16, 1.96), (0.2, 0.2, 0.42), rotation=(-25, 0, 0), segments=8)
-    c.part("sphere", "head", "Mask", (0, -0.12, 1.6), (0.24, 0.22, 0.22), segments=10, rings=7)
-    for x in (-0.08, 0.08):
-        c.part("sphere", "head", "WardenEye", (x, -0.33, 1.62), (0.055, 0.03, 0.035), segments=6, rings=4)
-    for side, x in (("l", -0.42), ("r", 0.42)):
-        c.part("cylinder", f"arm_{side}", "Robe", (x, -0.02, 1.08), (0.11, 0.11, 0.48), segments=8)
-        c.part("sphere", f"arm_{side}", "Mask", (x, -0.04, 0.82), (0.09, 0.09, 0.09), segments=6, rings=4)
-    c.part("cylinder", "arm_r", "Trim", (0.46, -0.08, 0.95), (0.03, 0.03, 1.6), segments=6)
-    c.part("sphere", "arm_r", "WardenEye", (0.46, -0.08, 1.8), (0.11, 0.11, 0.11), segments=8, rings=6)
+    b = human(c, s=1.12, g=1.2, skin="Skin", torso=("Robe", "Robe"), sleeves=("AttireLeft", "AttireRight"),
+              forearms=("Robe", "Robe"), hands="Hilt", legs="Robe", feet="Boots")
+    # The long coat skirt hangs from the waist to the shins, with a gold hem and front trim.
+    c.part("cone", "hips", "Robe", (0, 0.02, 0.62 * b.s), (0.26, 0.21, 0.6 * b.s), segments=10)
+    c.part("torus", "hips", "Trim", (0, 0.02, 0.33 * b.s), (0.26, 0.21, 0.2), segments=10)
+    c.part("box", "chest", "Trim", (0, -0.135 * b.g, 1.2 * b.s), (0.04, 0.01, 0.5))
+    c.part("torus", "chest", "Trim", (0, 0, 1.45 * b.s), (0.17, 0.15, 0.3), segments=10)
+    for side in ("l", "r"):  # Mantles over the shoulders: the parts the camera sees most.
+        c.part("sphere", f"upperarm_{side}", "AttireLeft" if side == "l" else "AttireRight",
+               (b.side_x(side, b.shoulder), 0.01, b.shoulder_z + 0.03), (0.13, 0.15, 0.09), segments=10, rings=6)
+    hair_cap(c, b, top=0.02, back=0.03)
+    c.part("box", "head", "WardenEye", (0, -b.head_r * 0.92, b.head_z + 0.015), (0.2, 0.03, 0.04))
+    cane_x = b.side_x("r", b.shoulder + 0.01)
+    c.part("cylinder", "forearm_r", "Trim", (cane_x, -0.1, 0.55), (0.022, 0.022, 1.15), segments=6)
+    c.part("sphere", "forearm_r", "WardenEye", (cane_x, -0.1, 1.14), (0.06, 0.06, 0.06))
     c.build()
-    c.animate("Walk", 1.6, {
-        "body": [(0, (0, 0, 2), (0, 0.04, 0)), (0.4, (3, 0, 0), (0, 0.08, 0)), (0.8, (0, 0, -2), (0, 0.04, 0)),
-                 (1.2, (3, 0, 0), (0, 0.08, 0)), (1.6, (0, 0, 2), (0, 0.04, 0))],
-        "head": [(0, (0, 0, 0), (0, 0, 0)), (0.8, (4, 0, 0), (0, 0, 0)), (1.6, (0, 0, 0), (0, 0, 0))],
-        "arm_r": [(0, (-6, 0, 0), (0, 0, 0)), (0.8, (-10, 0, 0), (0, 0, 0)), (1.6, (-6, 0, 0), (0, 0, 0))],
-    })
-    # Cast: raise the staff and the free hand to summon, then settle.
+    walk(c, [b], 1.3, stride=16, knee=22, arm=8, bob=0.02, lean=2)
+    # Cast: raise the cane and the free hand to summon, then settle.
     c.animate("Cast", 0.7, {
-        "body": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-10, 0, 0), (0, 0.1, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
-        "arm_r": [(0, (-6, 0, 0), (0, 0, 0)), (0.25, (-60, 0, -15), (0, 0.15, 0)), (0.7, (-6, 0, 0), (0, 0, 0))],
-        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-150, 0, 20), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+        "chest": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-12, 0, 0), (0, 0.06, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+        "upperarm_r": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-70, 0, -15), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+        "upperarm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-160, 0, 20), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
         "head": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-15, 0, 0), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
     })
-    return c
+    return c, "Cast", 0.36
 
 
 def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    preview = argv[argv.index("--preview") + 1] if "--preview" in argv else None
     for build in (hero, gremlin, dasher, brute, splitter, ghost, warden):
         reset()
-        build().export()
+        character, action, at = build()
+        character.export()
+        if preview:
+            character.preview(preview, action, at)
 
 
 main()

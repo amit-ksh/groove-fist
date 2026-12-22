@@ -90,34 +90,40 @@ Legend: 🟢 MVP · 🟡 Stretch
 ### Step 16. Polish and ship
 - Accessibility options, device glyph switching, debug overlay hidden in release, Windows export, and a `CREDITS.md` check.
 
-## Phase 5 — Retro redesign 🟡
+## Phase 5 — Redesign 🟡
 
-The game becomes **Ronin Rumble**: a 16-bit arcade look in the spirit of the street-brawl racers and run-and-gun games of the early 90s, with human characters. ART_STYLE §10 is the target.
+The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of the Arcane animated series with original designs only, and target-only combo tags. ART_STYLE §11 is the target from Step 22 on; §10 records the retro pass it replaces.
 
-### Step 17. Rename and waves
+### Step 17. Rename and waves ✅
 - The game is called Ronin Rumble everywhere (window, menu, export, code namespace, docs). Difficulty levels are called **waves** in the UI, the code, the data and the docs.
 - **Accept:** no "tier" or "Pulse Ronin" in the game or the docs; existing saves and settings still load.
 
-### Step 18. Retro render pipeline
-- A low-resolution pixel pass (about 240 lines, integer-sized pixels), a 16-bit palette with ordered dithering, nearest-filtered textures, and bundled OFL pixel fonts for every UI text.
-- **Accept:** a screenshot reads as pixel art at 720p and 1080p; UI text stays sharp and legible; 60 FPS with 8 enemies.
+### Step 18. Retro render pipeline ✅ (superseded by Step 22)
+- A low-resolution pixel pass, a dithered palette, nearest-filtered textures and a bundled pixel font.
 
-### Step 19. Street arena
-- Pixel-textured asphalt plaza with painted lane markings, curbs and manholes, pixel building facades with lit windows and signs, and a sunset sky with a distant skyline. The camera comes lower and closer so people read as people.
-- **Accept:** every spawn lane and tag stays on screen; the arena reads at a glance; 60 FPS with 8 enemies.
+### Step 19. Street arena ✅ (re-textured in Step 22)
+- Street-intersection plaza with crossings, kerbs, barriers, storefronts, props and a sky backdrop. The camera comes lower and closer so people read as people.
+- **Accept:** every spawn lane and tag stays on screen; 60 FPS with 8 enemies.
 
 ### Step 20. Human characters
-- The hero and every enemy rebuilt in Blender as low-poly humans (PS1-era proportions, flat colours, pixel faces) with the existing animation set: a ponytailed swordswoman hero and a street gang of punks, runners, bruisers, twins, phantoms and the Warden boss. Attire colours keep their key-colour role.
+- The hero and every enemy rebuilt in Blender as low-poly humans with the existing animation set: a ponytailed swordswoman hero and a street gang of punks, runners, bruisers, twins, phantoms and the Warden boss. Attire colours keep their key-colour role.
 - **Accept:** each type is recognisable at play scale; ModelsTest and the combat tests pass.
 
-### Step 21. Title screen and arcade UI
-- A first screen like an early-90s arcade title: chrome logo, pixel backdrop, blinking PRESS START, credit line; then the main menu with an arcade cursor. Menus, HUD, Game Over and pause reskinned to match.
+### Step 21. Target-only combo tags
+- Only the targeted enemy (the nearest, or the one chosen with Tab) shows its combo tag. The others show no tag, and their attire colour still names their first key. No tags overlap.
+- **Accept:** never more than one tag on screen; targeting, lock-on, decoys, the Warden's stacked rows and the tutorial still work.
+
+### Step 22. Painterly look
+- No pixel pass or dither. Hand-painted, brush-stroke textures for the plaza and buildings (stone, brass, wood, smog), a painterly post filter, warm-against-cool lighting with glowing blue arcane lamps, characters shaded like painted figures, and OFL serif/sans fonts with the pad glyphs.
+- **Accept:** a screenshot reads as a painting at 720p and 1080p; UI text is sharp; 60 FPS with 8 enemies.
+
+### Step 23. Title screen and UI
+- A painted title screen with an arcane-styled logo, then the main menu. Menus, HUD, Game Over and pause reskinned to match.
 - **Accept:** keyboard-only and gamepad-only navigation still work; nothing overlaps at 720p and 1080p.
 
-### Step 22. Retro verification
+### Step 24. Redesign verification
 - Gameplay review of full runs, perf on the benchmark, release export, and the docs brought up to date.
 - **Accept:** all tests pass, 60 FPS with 8 enemies, release build launches, plays and quits cleanly.
-
 ---
 
 ## Hackathon timeline (example 48 h)

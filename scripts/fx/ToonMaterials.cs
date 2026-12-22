@@ -44,6 +44,16 @@ public static class ToonMaterials
         ["Robe"] = new(new Color("5a1424"), 1.1f, Kind.Toon, true),
         ["Trim"] = new(new Color("ffc14d"), 1.1f, Kind.Toon, true),
         ["WardenEye"] = new(new Color("ff4d4d"), 2.6f, Kind.Glow, false),
+        // People (Step 20): skin tones, hair and street clothes stay muted so the key-coloured attire pops.
+        ["Skin"] = new(new Color("e8b08a"), 1.15f, Kind.Toon, true),
+        ["SkinTan"] = new(new Color("c08560"), 1.1f, Kind.Toon, true),
+        ["SkinDark"] = new(new Color("7d5038"), 1.1f, Kind.Toon, true),
+        ["Hair"] = new(new Color("1c1620"), 1f, Kind.Toon, true),
+        ["Jeans"] = new(new Color("4a5878"), 1.05f, Kind.Toon, true),
+        ["Boots"] = new(new Color("2a2026"), 1f, Kind.Toon, true),
+        ["Shirt"] = new(new Color("ece6dc"), 1.2f, Kind.Toon, true),
+        ["Track"] = new(new Color("2e3150"), 1.05f, Kind.Toon, true),
+        ["Sneaker"] = new(new Color("f2f2f2"), 1.25f, Kind.Toon, true),
         [AttireLeft] = new(Colors.White, 1f, Kind.Toon, true),
         [AttireRight] = new(Colors.White, 1f, Kind.Toon, true)
     };

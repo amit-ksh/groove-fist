@@ -87,12 +87,12 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 ## 7. Enemies
 | Enemy | Look | Speed | Behaviour | Waves |
 |---|---|---|---|---|
-| **Gremlin** | small, round, dark body with key-coloured attire | 1.0× | walks straight in | 1+ |
-| **Dasher** | thin, long-legged silhouette with key-coloured attire | 1.6× | pauses at 60% distance, then dashes | 2+ |
-| **Brute** | large silhouette with heavy dark armour and key-coloured plates | 0.6× | two-phase combo (armour, then body) | 3+ |
-| **Splitter** | twin-headed blob | 0.9× | on death splits into 2 Gremlins with 1-key tags | 4+ |
-| **Decoy Ghost** | grey, translucent | 0.8× | must be ignored | 6+ |
-| **Warden** (mini-boss) | large hooded figure | 0.4× | appears every 5th wave, 3–4 phase combo, summons Gremlins | 5, 10, 15… |
+| **Gremlin** (Punk) | street punk with a black mohawk, two-tone jacket in the key colours, jeans and boots | 1.0× | walks straight in | 1+ |
+| **Dasher** (Runner) | tall, lean sprinter in a two-tone tracksuit top, white headband and sneakers | 1.6× | pauses at 60% distance, then dashes | 2+ |
+| **Brute** (Bruiser) | huge bald biker in a key-coloured jacket under a riveted vest, shoulder guards and helmet (the armour) | 0.6× | two-phase combo (armour, then body) | 3+ |
+| **Splitter** (Twins) | two small siblings shoulder to shoulder, one in each key colour | 0.9× | on death splits into 2 Gremlins with 1-key tags | 4+ |
+| **Decoy Ghost** (Phantom) | translucent hooded ninja, only the eyes solid | 0.8× | must be ignored | 6+ |
+| **Warden** (mini-boss) | the gang boss: long crimson coat with gold trim, red visor, cane, key-coloured mantles | 0.4× | appears every 5th wave, 3–4 phase combo, summons Gremlins | 5, 10, 15… |
 
 - Enemies spawn at the arena edge from **8 directions** (N, NE, E…). The spawner never spawns two enemies with an identical first key at the same time (unless wave ≥ 8).
 - **Approach time** = time from spawn to contact. Wave 1: 6.0 s. Each wave: −0.35 s. Floor: 2.2 s.
