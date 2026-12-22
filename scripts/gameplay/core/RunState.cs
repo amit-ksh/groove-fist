@@ -15,6 +15,9 @@ public sealed class RunState
     public event Action? Changed;
     public event Action<int>? MilestoneReached;
 
+    /// <summary>A wrong key or a struck decoy. Overdrive ends on either.</summary>
+    public event Action? MistakeMade;
+
     public long Score { get; private set; }
     public int Lives { get; private set; } = StartingLives;
     public int CleanKills { get; private set; }
@@ -66,6 +69,7 @@ public sealed class RunState
         else
         {
             CleanKills = 0;
+            MistakeMade?.Invoke();
         }
 
         Changed?.Invoke();
@@ -120,6 +124,7 @@ public sealed class RunState
         }
 
         CleanKills = 0;
+        MistakeMade?.Invoke();
         Changed?.Invoke();
     }
 

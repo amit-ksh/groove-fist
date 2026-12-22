@@ -13,7 +13,8 @@
 | 9. Juice | Done | `66616cf` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
 | 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
 | 11. Real models and animations | Done | `bf88ea1` | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
-| 12. Advanced combos | Done | This commit | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
+| 12. Advanced combos | Done | `f2ec889` | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
+| 13. Overdrive and crimson grade | Done | This commit | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
 
 ## Visual direction decisions
 
@@ -69,6 +70,15 @@
 - Enemy types come from `DifficultyTierData.EnemyTypes`, weighted by `EnemyDefinition.SpawnWeight` on the run's seeded stream. Each newly unlocked type arrives first as one slow (1.5×) teacher. A tier with one type draws nothing, so tier-1 seed sequences are unchanged.
 - The Brute's armour is a separate mesh (`BruteArmor`) on the same rig, hidden when phase 1 clears, with a burst and medium shake. Splitter children appear either side of the corpse, at least 2.5 m from the hero, moving at Gremlin speed.
 - The fallback font draws □ and ◇ smaller than ○ and △. `KeyAppearance.SymbolScale` evens them out on tags and in the legend.
+
+## Step 13 decisions and known limits
+
+- `OverdriveController` owns the base time scale. Hit-stop now returns to it, not to the scale it saved, so an Overdrive that ends during a hit-stop cannot leave the run stuck at 0.6×. Leaving the scene always restores 1.0, so slow motion never reaches the menu. `HitStopWindow` now only tracks the deadline.
+- Duration is real time: the controller divides game delta by the current time scale. The crimson cross-fade is scaled by the time scale at its start, because Godot 4.3 tweens cannot ignore time scale.
+- "Already-mastered types" (GDD 9.3) means the tier's unlocks minus its newest element type, with no Reverse or Mirror (`MasteredUnlocks`). Teaching combos wait until Overdrive ends. Decoys still spawn.
+- **ASSUMPTION:** a struck decoy ends Overdrive, like a wrong key (both are `RunState.MistakeMade`). A life loss does not.
+- The crimson grade recolours the directional light, ambient light, background and fog of a private copy of the arena Environment. The toon shader ignores light colour, so characters and tags keep their key colours, and the effect adds no GPU cost.
+- Not built: "slow-mo streaks" (ART_STYLE §7) and the Overdrive full-circle finisher (§2.5).
 
 ## Open design questions
 

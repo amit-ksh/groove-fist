@@ -102,6 +102,23 @@ public partial class Capture : Node
 
         await Wait(2.5);
         await Save("run");
+        var overdrive = game.GetNode<OverdriveController>("Overdrive");
+        for (var kill = 0; kill < 12; kill++)
+        {
+            overdrive.Meter.RecordKill(1);
+        }
+
+        game.GetNode<PulseRonin.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(overdrive.Meter.Charge, false, false);
+        await Wait(0.1);
+        await Save("charging");
+        overdrive.Meter.RecordKill(5);
+        game.GetNode<PulseRonin.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1, true, false);
+        await Wait(0.2);
+        await Save("ready");
+        Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = true });
+        Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = false });
+        await Wait(0.8);
+        await Save("overdrive");
         var target = spawner.ActiveEnemies[0];
         foreach (var phase in target.Combo.ExpectedInputs())
         {

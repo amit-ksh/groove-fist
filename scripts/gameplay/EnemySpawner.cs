@@ -37,6 +37,7 @@ public partial class EnemySpawner : Node
     private readonly List<float> _weights = new();
     private readonly HashSet<string> _lastTypes = new();
     private DifficultyDirector _difficultyDirector = null!;
+    private OverdriveController _overdrive = null!;
     private Node3D _enemyContainer = null!;
     private Node3D _player = null!;
     private ComboGenerator _generator = null!;
@@ -68,6 +69,7 @@ public partial class EnemySpawner : Node
         ArgumentNullException.ThrowIfNull(EnemyScene);
         ArgumentNullException.ThrowIfNull(GremlinDefinition);
         _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
+        _overdrive = GetNode<OverdriveController>("%Overdrive");
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
         if (Seed == 0)
@@ -193,13 +195,19 @@ public partial class EnemySpawner : Node
         definition = isNewType ? definition! : PickDefinition();
         // Teaching combos go to real enemies only, so a decoy never swallows the lesson.
         var teachingUnlock = ComboUnlocks.None;
-        var isTeaching = !definition.IsDecoy && _teachingQueue.TryDequeue(out teachingUnlock);
+        var isTeaching = !definition.IsDecoy && !_overdrive.IsActive && _teachingQueue.TryDequeue(out teachingUnlock);
         var combo = isTeaching
             ? _generator.NextTeaching(teachingUnlock, definition.Phases, false, activeFirstKeys)
-            : _generator.Next(settings, definition.Phases, definition.IsDecoy, activeFirstKeys);
+            : _generator.Next(_overdrive.IsActive ? Mastered(settings) : settings, definition.Phases, definition.IsDecoy,
+                activeFirstKeys);
         var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f);
         Spawn(definition, combo, _player.GlobalPosition + direction * SpawnRadius, approachTime);
     }
+
+    /// <summary>GDD 9.3: Overdrive tags use only mastered types and no modifiers.</summary>
+    private static TierSettings Mastered(TierSettings settings) => new(
+        settings.Tier, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
+        settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
 
     private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
     {

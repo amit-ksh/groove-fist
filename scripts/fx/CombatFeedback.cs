@@ -37,6 +37,7 @@ public partial class CombatFeedback : Node3D
     private DamageFlash _damage = null!;
     private GameController _game = null!;
     private HudController _hud = null!;
+    private OverdriveController _overdrive = null!;
     private float _shakeRemaining;
     private float _shakeDuration;
     private float _shakeStrength;
@@ -65,6 +66,7 @@ public partial class CombatFeedback : Node3D
         _damage = GetNode<DamageFlash>("%Damage");
         _game = GetNode<GameController>("%GameController");
         _hud = GetNode<HudController>("%Hud");
+        _overdrive = GetNode<OverdriveController>("%Overdrive");
         CreateEffects();
         _spawner.EnemySpawned += AttachTag;
         _spawner.EnemyRemoved += DetachTag;
@@ -87,6 +89,8 @@ public partial class CombatFeedback : Node3D
             DetachTag(enemy);
         }
     }
+
+    public bool IsHitStopActive => _hitStop.Active;
 
     public override void _Notification(int what)
     {
@@ -174,7 +178,7 @@ public partial class CombatFeedback : Node3D
     private void OnDefeated(EnemyController enemy)
     {
         Strike(enemy);
-        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount, Engine.TimeScale);
+        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount);
         Engine.TimeScale = SlowScale;
         // ART_STYLE section 6: multi-phase kills (Brute) shake harder than a normal kill.
         Shake(KillShakeSeconds, KillShakeStrength * (enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f));
@@ -222,9 +226,10 @@ public partial class CombatFeedback : Node3D
 
     private void ResetMotion()
     {
-        if (_hitStop.Cancel() is { } scale)
+        // Hit-stop returns to the base scale, which Overdrive may have changed meanwhile.
+        if (_hitStop.Cancel())
         {
-            Engine.TimeScale = scale;
+            Engine.TimeScale = _overdrive.BaseTimeScale;
         }
         _shakeRemaining = 0;
         SetOffset(0, 0);
@@ -235,9 +240,9 @@ public partial class CombatFeedback : Node3D
 
     public override void _Process(double delta)
     {
-        if (_hitStop.Active && _hitStop.Expire(Time.GetTicksUsec()) is { } scale)
+        if (_hitStop.Expire(Time.GetTicksUsec()))
         {
-            Engine.TimeScale = scale;
+            Engine.TimeScale = _overdrive.BaseTimeScale;
         }
 
         var dt = (float)delta;

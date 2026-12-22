@@ -50,6 +50,7 @@ public partial class GameController : Node
         _runState = _gameState.BeginRun(_enemySpawner.Seed);
         _scoreManager.Initialize(_runState);
         _livesManager.Initialize(_runState);
+        GetNode<OverdriveController>("%Overdrive").Initialize(_runState);
         _playerHomePosition = _player.GlobalPosition;
         _inputBuffer.FrameEmitted += OnInputFrameEmitted;
         _enemySpawner.EnemyRemoved += OnEnemyRemoved;

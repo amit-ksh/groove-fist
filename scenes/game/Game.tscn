@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://data/enemies/brute.tres" id="26_brute"]
 [ext_resource type="Resource" path="res://data/enemies/splitter.tres" id="27_splitter"]
 [ext_resource type="Resource" path="res://data/enemies/ghost.tres" id="28_ghost"]
+[ext_resource type="Script" path="res://scripts/gameplay/OverdriveController.cs" id="29_overdrive"]
+[ext_resource type="Script" path="res://scripts/fx/ColorGradeController.cs" id="30_grade"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
 [ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
@@ -80,11 +82,20 @@ script = ExtResource("14_lives_manager")
 unique_name_in_owner = true
 script = ExtResource("5_game_controller")
 
+[node name="Overdrive" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("29_overdrive")
+
+[node name="ColorGrade" type="Node" parent="."]
+script = ExtResource("30_grade")
+
 [node name="CombatFeedback" type="Node3D" parent="."]
+unique_name_in_owner = true
 script = ExtResource("19_combat")
 StrikeShader = ExtResource("20_strike")
 
 [node name="GameAudio" type="Node" parent="."]
+unique_name_in_owner = true
 script = ExtResource("23_game_audio")
 
 [node name="HoldCharge" type="AudioStreamPlayer" parent="GameAudio"]

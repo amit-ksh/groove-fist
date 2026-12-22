@@ -9,12 +9,20 @@ public partial class HeroAnimator : Node3D
 {
     private const float BlendSeconds = 0.06f;
     private const float TurnRate = 14f;
+    private const float RestRim = 0.13f;
+    private const float OverdriveRim = 0.5f;
+
+    private static readonly StringName RimStrength = new("rim_strength");
+    private static readonly StringName RimColor = new("rim_color");
+    private static readonly Color RestRimColor = new("ff4fd8");
+    private static readonly Color OverdriveRimColor = new("ff2a4d");
 
     private static readonly string[] States = { "Idle", "Dash", "Slash", "Spin", "Hit", "Death" };
 
     private AnimationTree _tree = null!;
     private AnimationNodeStateMachinePlayback _playback = null!;
     private Node3D _facing = null!;
+    private MeshInstance3D _mesh = null!;
     private float _targetYaw;
 
     public string CurrentState => _playback.GetCurrentNode();
@@ -24,6 +32,7 @@ public partial class HeroAnimator : Node3D
         _facing = GetNode<Node3D>("Facing");
         var model = GetNode<Node3D>("Facing/Body/Hero");
         ToonMaterials.Apply(model);
+        _mesh = (MeshInstance3D)model.FindChildren("*", nameof(MeshInstance3D), true, false)[0];
         var player = model.GetNode<AnimationPlayer>("AnimationPlayer");
         player.GetAnimation("Idle").LoopMode = Animation.LoopModeEnum.Linear;
 
@@ -76,6 +85,19 @@ public partial class HeroAnimator : Node3D
     }
 
     public void PlayHit() => _playback.Start("Hit");
+
+    /// <summary>ART_STYLE section 7 Overdrive aura: a strong red rim on every toon surface of the hero.</summary>
+    public void SetOverdriveGlow(bool on)
+    {
+        for (var surface = 0; surface < _mesh.GetSurfaceOverrideMaterialCount(); surface++)
+        {
+            if (_mesh.GetSurfaceOverrideMaterial(surface) is ShaderMaterial toon)
+            {
+                toon.SetShaderParameter(RimStrength, on ? OverdriveRim : RestRim);
+                toon.SetShaderParameter(RimColor, on ? OverdriveRimColor : RestRimColor);
+            }
+        }
+    }
 
     /// <summary>Death plays through the Game Over pause and holds its last pose.</summary>
     public void PlayDeath()
