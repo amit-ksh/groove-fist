@@ -123,6 +123,11 @@ public partial class AdvancedCombosTest : Node
         }
 
         Check(splitlings[0].FirstKey != splitlings[1].FirstKey, "Splitlings must not share a first key.");
+        // Step 21: with several enemies up, only the target's tag shows.
+        await Frame();
+        await Frame();
+        var shown = spawner.ActiveEnemies.Where(e => e.Tag.Visible).ToArray();
+        Check(shown.Length == 1 && shown[0].Tag.IsTargeted, $"Exactly the target's tag must show, {shown.Length} did.");
         game.QueueFree();
         await Frame();
     }

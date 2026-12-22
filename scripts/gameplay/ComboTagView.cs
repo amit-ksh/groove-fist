@@ -21,7 +21,6 @@ public partial class ComboTagView : Node3D
     private const int StackedPhases = 3;
     private const float TargetedScale = 1.2f;
     private const float RowHeight = 1.1f;
-    private const float CompactWidth = 1.5f;
 
     private static readonly Color ReverseColor = new("ff3b5c");
     private static readonly Color MirrorColor = new("a626ff");
@@ -36,9 +35,6 @@ public partial class ComboTagView : Node3D
     private Vector3 _layoutOffset;
     private float _rowWidth;
     private int _rows = 1;
-    private bool _compact;
-    private Label3D _compactCount = null!;
-    private int _glyphTotal;
     private Vector3 _scenePosition;
     private double _shakeElapsed;
     private bool _isShaking;
@@ -60,11 +56,8 @@ public partial class ComboTagView : Node3D
         _restPosition = _scenePosition = Position;
         _pipRoot = new Node3D { Name = "Pips" };
         AddChild(_pipRoot);
-        _compactCount = CreateLabel(string.Empty, 40);
-        _compactCount.Name = "CompactCount";
-        _compactCount.Modulate = new Color(1f, 0.91f, 0.94f);
-        _compactCount.Visible = false;
-        AddChild(_compactCount);
+        // Only the targeted enemy shows its tag (BUILD_PLAN Step 21); attire colour names everyone else's first key.
+        Visible = false;
         _settings = GetNode<RoninRumble.Core.SettingsService>("/root/Settings");
         _settings.Changed += ApplySettings;
         ApplySettings(_settings.CurrentSettings);
@@ -158,9 +151,6 @@ public partial class ComboTagView : Node3D
 
         _rowWidth = totalWidth + (combo.Modifier != ComboModifier.None || combo.IsDecoy || _highContrast ? FramePaddingX * 2f + IconGap : 0f);
         _rows = rows;
-        _glyphTotal = combo.GlyphCount;
-        _compact = false;
-        _compactCount.Visible = false;
         _pipRoot.Position = Vector3.Zero;
         AddModifierMarks(combo, totalWidth, rows);
         UpdateStyle();
@@ -211,9 +201,9 @@ public partial class ComboTagView : Node3D
     }
 
     /// <summary>Approximate size in world units (before the layout offset), for screen-space layout.</summary>
-    public float WorldWidth => (_compact ? CompactWidth : _rowWidth) * _pipRoot.Scale.X;
+    public float WorldWidth => _rowWidth * _pipRoot.Scale.X;
 
-    public float WorldHeight => (_compact ? 1 : _rows) * RowHeight * _pipRoot.Scale.Y;
+    public float WorldHeight => _rows * RowHeight * _pipRoot.Scale.Y;
 
     /// <summary>Anchor of the tag without any layout shift, in world space.</summary>
     public Vector3 AnchorPosition => GetParentNode3D().GlobalTransform * _restPosition;
@@ -230,30 +220,6 @@ public partial class ComboTagView : Node3D
         }
     }
 
-    /// <summary>GDD 6: beyond the four nearest, show only the first glyph and a "+N" count.</summary>
-    public void SetCompact(bool compact)
-    {
-        if (compact == _compact || _pips.Count == 0)
-        {
-            return;
-        }
-
-        _compact = compact;
-        var first = _pips[0];
-        foreach (var child in _pipRoot.GetChildren())
-        {
-            if (child is Node3D node)
-            {
-                node.Visible = !compact || node == first.Group;
-            }
-        }
-
-        _pipRoot.Position = compact ? new Vector3(-first.Group.Position.X, -first.Group.Position.Y, 0f) : Vector3.Zero;
-        _compactCount.Visible = compact && _glyphTotal > 1;
-        _compactCount.Text = $"+{_glyphTotal - 1}";
-        _compactCount.Position = new Vector3(CompactWidth * 0.5f * _pipRoot.Scale.X, 0f, 0f);
-    }
-
     /// <summary>Keeps the tag above tall models; never lower than its scene height.</summary>
     public void SetMinimumHeight(float height)
     {
@@ -264,6 +230,7 @@ public partial class ComboTagView : Node3D
     public void SetTargeted(bool isTargeted)
     {
         _isTargeted = isTargeted;
+        Visible = isTargeted;
         UpdateStyle();
     }
 

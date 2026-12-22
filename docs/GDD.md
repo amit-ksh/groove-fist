@@ -78,11 +78,10 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 - Completed pips dim and shrink, the current pip brightens, and a wrong key flashes the row red and shakes it. Shape and colour both identify a key.
 - Reverse tags have a red border and a ↺ icon, and mirror tags have a purple border and a ⇄ icon. Never rely on colour alone (colour-blind safety).
 
-**Tag layout with many enemies (up to 8 on screen)**
-- Tags are placed in screen space every frame. Each tag starts above its enemy's head; a small layout pass then pushes overlapping tags apart vertically (at most 48 px from their anchor) and draws a thin leader line back to the enemy.
-- The **targeted** tag is always drawn on top, at 1.2× scale, and never moves; the other tags move around it.
-- Only the **4 closest** enemies show their full tag. The others show a compact tag with just the first glyph and a "+N" count, and expand once they are among the 4 closest.
-- Tags are clamped inside the screen with a 24 px margin, so an enemy entering from an edge is never unreadable.
+**Only the target shows a tag (up to 8 enemies on screen)**
+- Only the **targeted** enemy shows its combo tag, at 1.2× scale above its head. Every other enemy shows no tag: its attire colour names its first key (a two-colour jacket is a chord), so the player picks the next victim by colour or with Tab. Tags therefore never overlap.
+- Until the current target's combo is started (or locked with Tab), pressing the first key of another enemy switches the target to it, and its tag appears.
+- The tag is clamped inside the screen with a 24 px margin, so an enemy entering from an edge is never unreadable; a clamped tag draws a thin leader line back to its enemy.
 
 ## 7. Enemies
 | Enemy | Look | Speed | Behaviour | Waves |
