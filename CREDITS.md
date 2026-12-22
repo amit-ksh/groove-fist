@@ -2,6 +2,15 @@
 
 Pulse Ronin is built with [Godot Engine](https://godotengine.org) 4.3 (MIT licence).
 
+## Models
+
+Every character in `assets/models/` is original work, built from primitives by `tools/models/build_models.py`
+in [Blender](https://www.blender.org) 5.2 (run headless; Blender's GPL does not apply to its output).
+
+| Files | Source | Licence |
+|---|---|---|
+| `assets/models/*.glb` (hero, gremlin, dasher, brute, splitter, ghost) | `tools/models/build_models.py` | Original, project-owned |
+
 ## Audio
 
 Every music stem, stinger and sound effect in `assets/audio/` is original work, synthesized from code by

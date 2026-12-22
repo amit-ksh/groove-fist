@@ -22,5 +22,6 @@
     <Compile Include="..\..\scripts\gameplay\core\**\*.cs" Link="gameplay\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\core\GameSettings.cs" Link="core\GameSettings.cs" />
     <Compile Include="..\..\scripts\audio\core\**\*.cs" Link="audio\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\scripts\fx\core\**\*.cs" Link="fx\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

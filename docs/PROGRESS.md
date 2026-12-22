@@ -11,7 +11,8 @@
 | 7. Main menu, pause, settings | Done | `6972de6` | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
 | 8. Shaders and environment | Done | `c69dc01` | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
 | 9. Juice | Done | `66616cf` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
-| 10. Audio | Done | This commit | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
+| 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
+| 11. Real models and animations | Done | This commit | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
 
 ## Visual direction decisions
 
@@ -40,6 +41,23 @@
 - Quitting goes through `GameState.Quit` (menu Quit, window close, scene tests): it pauses, stops every player and waits 150 ms. Quitting while audio plays leaks playback objects in Godot 4.3.
 - `tests/run-godot-tests.ps1` builds and runs every `tests/Godot/*Test.tscn`. `AudioTest` measures real Music-bus energy, so it holds frames to real time.
 - `sfx_countdown` exists, but the 3-2-1 countdown screen is not built yet.
+
+## Step 11 decisions and known limits
+
+- No `.glb` assets existed, so `tools/models/build_models.py` builds every character in headless Blender 5.2. Each part is rigidly bound to one bone and all parts are joined into one skinned mesh: one draw per material. Triangle counts: hero 1,256, Gremlin 832, Dasher 644, Brute 832, Splitter 896, Ghost 492. Dasher, Brute, Splitter and Ghost are ready for Step 12. Ownership is recorded in `CREDITS.md`.
+- `ToonMaterials` maps material names to the ART_STYLE palette, so colours live in one place. Attire materials are per enemy instance; other materials are shared. Pooled enemies cache one model per definition (`EnemyDefinition.Model`).
+- Models are scaled up in Godot (hero 1.7×, enemies 1.5×): at the Step 8 camera distance the authored sizes were 25–30 px tall. The blade trails back and down so it reads from above and stays above the floor.
+- Performance on Intel UHD (weaker than TECH_DESIGN's Iris Xe target) was fill-rate bound, not geometry bound. Before this step: 39 FPS at 720p and 20 FPS at 1080p, 642k primitives. Changes:
+  - The models cut primitives to 31k.
+  - SSAO off: the toon shader ignores ambient light.
+  - One orthogonal 2048 shadow map with crisp filtering, instead of four PCSS splits.
+  - FXAA instead of MSAA 2× and linear glow upscale.
+  - Per-vertex shading on the skyline, which casts no shadows.
+  - The four corner omni lights are reproduced in `grid_floor.gdshader` with Godot's falloff.
+- The `RenderScaler` autoload (`RenderScaleGovernor`, unit-tested) keeps native resolution when the GPU holds a 15.5 ms budget and lowers the 3D scale in 0.1 steps (FSR 1, minimum 0.6) when it does not. The UI always draws at native resolution.
+- Windowed tools, outside the headless suite: `tests/Godot/benchmark/EightEnemyBenchmark.tscn -- 1920x1080 [off=glow,...] [scale=0.75]` and `tests/Godot/benchmark/Capture.tscn -- out=<prefix> size=1280x720`.
+- Fixed along the way: the Game Over panel had no inner padding and a fixed 650 px height.
+- Not built: dash afterimages and a victory pose (ART_STYLE §4 and §7).
 
 ## Open design questions
 

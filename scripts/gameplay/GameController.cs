@@ -21,12 +21,13 @@ public partial class GameController : Node
     private Events _events = null!;
     private GameState _gameState = null!;
     private RunState _runState = null!;
-    private Node3D _player = null!;
+    private HeroAnimator _player = null!;
     private Tween? _dashTween;
     private Vector3 _playerHomePosition;
     private EnemyController? _target;
     private double _elapsedRunSeconds;
     private bool _gameOverShown;
+    private int _displayedLives = RunState.StartingLives;
 
     public event System.Action? MissedWithoutTarget;
 
@@ -42,7 +43,7 @@ public partial class GameController : Node
         _livesManager = GetNode<LivesManager>("%LivesManager");
         _hud = GetNode<HudController>("%Hud");
         _gameOver = GetNode<GameOverController>("%GameOver");
-        _player = GetNode<Node3D>("%Player");
+        _player = GetNode<HeroAnimator>("%Player");
         _events = GetNode<Events>("/root/Events");
         _gameState = GetNode<GameState>("/root/GameState");
         _runState = _gameState.BeginRun(_enemySpawner.Seed);
@@ -155,11 +156,18 @@ public partial class GameController : Node
 
     private void OnEnemyDefeated(EnemyController enemy)
     {
+        _player.Strike(enemy.GlobalPosition, enemy.Combo.HasChord);
         StartPlayerDash(enemy.GlobalPosition);
     }
 
     private void OnRunStateChanged(RunState runState)
     {
+        if (runState.Lives < _displayedLives && !runState.IsGameOver)
+        {
+            _player.PlayHit();
+        }
+
+        _displayedLives = runState.Lives;
         _hud.UpdateRunState(runState);
         if (runState.IsGameOver)
         {
@@ -179,6 +187,7 @@ public partial class GameController : Node
         }
 
         _gameOverShown = true;
+        _player.PlayDeath();
         _enemySpawner.SetSpawningEnabled(false);
         _gameOver.Present(runState, _gameState.Seed, _elapsedRunSeconds);
         _gameState.IsPaused = true;
@@ -203,6 +212,10 @@ public partial class GameController : Node
         _target?.SetTargeted(false);
         _target = enemy;
         _target?.SetTargeted(true);
+        if (_target is not null)
+        {
+            _player.FaceToward(_target.GlobalPosition);
+        }
     }
 
     private EnemyController? FindEnemy(int id)

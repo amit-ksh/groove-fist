@@ -1,0 +1,147 @@
+using System;
+using System.Threading.Tasks;
+using Godot;
+using PulseRonin.Combos;
+using PulseRonin.Core;
+using PulseRonin.Gameplay;
+using PulseRonin.Inputs;
+
+namespace PulseRonin.Tests;
+
+/// <summary>
+/// Windowed screenshot tool for visual review. Saves PNGs of the menu, a busy run and a kill in progress:
+/// Godot --path . tests/Godot/benchmark/Capture.tscn -- out=C:/path/prefix size=1280x720 tiers=0
+/// </summary>
+public partial class Capture : Node
+{
+    private string _prefix = "user://capture";
+
+    public override async void _Ready()
+    {
+        try
+        {
+            var size = new Vector2I(1280, 720);
+            var tiers = 0;
+            foreach (var argument in OS.GetCmdlineUserArgs())
+            {
+                var pair = argument.Split('=', 2);
+                if (pair.Length != 2)
+                {
+                    continue;
+                }
+
+                switch (pair[0])
+                {
+                    case "out":
+                        _prefix = pair[1];
+                        break;
+                    case "size" when pair[1].Split('x') is { Length: 2 } parts:
+                        size = new Vector2I(int.Parse(parts[0]), int.Parse(parts[1]));
+                        break;
+                    case "tiers":
+                        tiers = int.Parse(pair[1]);
+                        break;
+                }
+            }
+
+            DisplayServer.WindowSetSize(size);
+            await CaptureMenu();
+            await CaptureRun(tiers);
+            GetNode<GameState>("/root/GameState").Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetNode<GameState>("/root/GameState").Quit(1);
+        }
+    }
+
+    private async Task CaptureMenu()
+    {
+        var menu = GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate();
+        AddChild(menu);
+        await Wait(1.2);
+        await Save("menu");
+        menu.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private async Task CaptureRun(int tiers)
+    {
+        var game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
+        var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
+        spawner.Seed = 11;
+        var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
+        director.Config = CaptureConfig();
+        AddChild(game);
+        RenderFeatures.DisableFromArgs(game);
+        for (var i = 0; i < tiers; i++)
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = false });
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        while (spawner.ActiveEnemies.Count < 6)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        await Wait(2.5);
+        await Save("run");
+        var target = spawner.ActiveEnemies[0];
+        foreach (var phase in target.Combo.ExpectedInputs())
+        {
+            foreach (var element in phase.Elements)
+            {
+                switch (element)
+                {
+                    case Tap tap:
+                        Press(target, tap.Key);
+                        break;
+                    case Chord chord:
+                        target.Feed(new InputFrame(new[] { chord.Keys[0], chord.Keys[1] }, Array.Empty<GameKey>(),
+                            Time.GetTicksUsec() / 1_000_000d));
+                        break;
+                }
+            }
+        }
+
+        await Wait(0.09);
+        await Save("slash");
+        await Wait(0.6);
+        await Save("after");
+        var run = GetNode<GameState>("/root/GameState").CurrentRun;
+        while (run.Lives > 0)
+        {
+            run.LoseLife();
+        }
+
+        await Wait(1.2);
+        await Save("gameover");
+    }
+
+    private static DifficultyConfig CaptureConfig()
+    {
+        var tier = new DifficultyTierData
+        {
+            Tier = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = 30f,
+            Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord" }
+        };
+        return new DifficultyConfig { Tiers = new Godot.Collections.Array<DifficultyTierData> { tier } };
+    }
+
+    private async Task Save(string name)
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var path = $"{_prefix}-{name}.png";
+        GetViewport().GetTexture().GetImage().SavePng(path);
+        GD.Print($"CAPTURE {path}");
+    }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
+
+    private SignalAwaiter Wait(double seconds) =>
+        ToSignal(GetTree().CreateTimer(seconds, true, false, true), SceneTreeTimer.SignalName.Timeout);
+}

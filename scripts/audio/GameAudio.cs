@@ -103,7 +103,7 @@ public partial class GameAudio : Node
     private void OnDefeated(EnemyController enemy)
     {
         _clearedGlyphs = 0;
-        _sfx.Play(SoundRules.SlashFor(enemy.Combo.GlyphCount, HasChord(enemy.Combo)), jitter: true);
+        _sfx.Play(SoundRules.SlashFor(enemy.Combo.GlyphCount, enemy.Combo.HasChord), jitter: true);
         _sfx.Play(SfxId.EnemyPop, jitter: true);
     }
 
@@ -144,20 +144,4 @@ public partial class GameAudio : Node
     }
 
     private void OnMilestone(int streak) => _music.PlayStinger(Stinger.Milestone);
-
-    private static bool HasChord(Combo combo)
-    {
-        foreach (var phase in combo.Phases)
-        {
-            foreach (var element in phase.Elements)
-            {
-                if (element is Chord)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
 }

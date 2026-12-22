@@ -35,7 +35,7 @@ public partial class CombatFeedbackTest : Node
         AddChild(game);
         var camera = GetViewport().GetCamera3D();
         var player = game.GetNode<Node3D>("Player");
-        var body = player.GetNode<Node3D>("Body");
+        var body = player.GetNode<Node3D>("Facing/Body");
         var rest = body.Transform;
         var run = GetNode<GameState>("/root/GameState").CurrentRun;
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = true });

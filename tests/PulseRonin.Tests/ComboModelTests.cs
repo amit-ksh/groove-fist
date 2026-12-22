@@ -7,6 +7,24 @@ namespace PulseRonin.Tests;
 public sealed class ComboModelTests
 {
     [Fact]
+    public void HasChordFindsAChordInAnyPhase()
+    {
+        var taps = new ComboType(new[] { new ComboPhase(new ComboElement[] { new Tap(GameKey.A), new Hold(GameKey.B, 0.6f) }) },
+            ComboModifier.None, false);
+        var chordInSecondPhase = new ComboType(
+            new[]
+            {
+                new ComboPhase(new ComboElement[] { new Tap(GameKey.A) }),
+                new ComboPhase(new ComboElement[] { new Chord(new[] { GameKey.B, GameKey.C }) })
+            },
+            ComboModifier.None,
+            false);
+
+        Assert.False(taps.HasChord);
+        Assert.True(chordInSecondPhase.HasChord);
+    }
+
+    [Fact]
     public void ExpectedInputsReversesElementsWithoutReorderingPhases()
     {
         var combo = new ComboType(

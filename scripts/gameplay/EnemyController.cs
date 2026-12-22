@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using PulseRonin.Combos;
+using PulseRonin.Fx;
 using PulseRonin.Gameplay.Core;
 using PulseRonin.Inputs;
 
@@ -10,12 +11,14 @@ namespace PulseRonin.Gameplay;
 public partial class EnemyController : CharacterBody3D
 {
     private const float ContactDistance = 0.95f;
+    private const float ReferenceWalkSpeed = 2.2f;
+    private const float MinWalkScale = 0.75f;
+    private const float MaxWalkScale = 2f;
 
-    private static readonly StringName Tint = new("tint");
-
+    private readonly Dictionary<PackedScene, ModelView> _models = new();
     private ComboTagView _tag = null!;
-    private ShaderMaterial _attireLeftMaterial = null!;
-    private ShaderMaterial _attireRightMaterial = null!;
+    private Node3D _modelRoot = null!;
+    private ModelView? _model;
     private uint _activeCollisionLayer;
     private uint _activeCollisionMask;
     private Node3D? _target;
@@ -44,8 +47,7 @@ public partial class EnemyController : CharacterBody3D
     public override void _Ready()
     {
         _tag = GetNode<ComboTagView>("ComboTagView");
-        _attireLeftMaterial = (ShaderMaterial)GetNode<MeshInstance3D>("AttireLeft").GetSurfaceOverrideMaterial(0);
-        _attireRightMaterial = (ShaderMaterial)GetNode<MeshInstance3D>("AttireRight").GetSurfaceOverrideMaterial(0);
+        _modelRoot = GetNode<Node3D>("Model");
         _activeCollisionLayer = CollisionLayer;
         _activeCollisionMask = CollisionMask;
     }
@@ -61,6 +63,7 @@ public partial class EnemyController : CharacterBody3D
         CollisionMask = 0;
         UpdateHold();
         _tag?.SetTargeted(false);
+        _model?.Animation?.Stop();
         Hide();
         SetProcess(false);
         SetPhysicsProcess(false);
@@ -142,6 +145,14 @@ public partial class EnemyController : CharacterBody3D
         displacement.Y = 0f;
         var approachDistance = MathF.Max(displacement.Length() - ContactDistance, 0f);
         _approachSpeed = approachDistance / approachTimeSeconds * definition.SpeedMultiplier;
+        _modelRoot.Rotation = new Vector3(0f, Mathf.Atan2(displacement.X, displacement.Z), 0f);
+        UseModel(definition);
+        _model!.Animation?.Play("Walk");
+        if (_model.Animation is { } animation)
+        {
+            animation.SpeedScale = Math.Clamp(_approachSpeed / ReferenceWalkSpeed, MinWalkScale, MaxWalkScale);
+        }
+
         _tag.Bind(combo);
         UpdateAttire();
     }
@@ -235,15 +246,53 @@ public partial class EnemyController : CharacterBody3D
 
         var element = _expectedPhases[_matcher.CurrentPhaseIndex].Elements[_matcher.ElementIndex];
         var keys = GetElementKeys(element);
-        SetAttireColor(_attireLeftMaterial, keys[0]);
-        SetAttireColor(_attireRightMaterial, keys.Length > 1 ? keys[1] : keys[0]);
+        SetAttireColor(_model?.Left, keys[0]);
+        SetAttireColor(_model?.Right, keys.Length > 1 ? keys[1] : keys[0]);
     }
 
-    private static void SetAttireColor(ShaderMaterial material, GameKey key)
+    private static void SetAttireColor(ShaderMaterial? material, GameKey key)
     {
+        if (material is null)
+        {
+            return;
+        }
+
         var appearance = KeyPalette.Get(key);
-        var color = new Color(appearance.Red, appearance.Green, appearance.Blue);
-        material.SetShaderParameter(Tint, color);
+        ToonMaterials.SetTint(material, new Color(appearance.Red, appearance.Green, appearance.Blue));
+    }
+
+    /// <summary>Shows the definition's model, instantiating it once per pooled enemy and model.</summary>
+    private void UseModel(EnemyDefinition definition)
+    {
+        var scene = definition.Model ?? throw new ArgumentException($"{definition.EnemyName} has no model.", nameof(definition));
+        if (_model?.Scene == scene)
+        {
+            return;
+        }
+
+        if (_model is not null)
+        {
+            _model.Animation?.Stop();
+            _model.Root.Hide();
+        }
+
+        if (!_models.TryGetValue(scene, out var view))
+        {
+            var root = scene.Instantiate<Node3D>();
+            _modelRoot.AddChild(root);
+            var (left, right) = ToonMaterials.Apply(root);
+            var animation = root.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
+            if (animation?.HasAnimation("Walk") == true)
+            {
+                animation.GetAnimation("Walk").LoopMode = Animation.LoopModeEnum.Linear;
+            }
+
+            view = new ModelView(scene, root, left, right, animation);
+            _models[scene] = view;
+        }
+
+        view.Root.Show();
+        _model = view;
     }
 
     private static GameKey GetFirstKey(IReadOnlyList<ComboPhase> phases)
@@ -255,6 +304,9 @@ public partial class EnemyController : CharacterBody3D
 
         return GetElementKeys(phases[0].Elements[0])[0];
     }
+
+    private sealed record ModelView(
+        PackedScene Scene, Node3D Root, ShaderMaterial? Left, ShaderMaterial? Right, AnimationPlayer? Animation);
 
     private static GameKey[] GetElementKeys(ComboElement element) => element switch
     {

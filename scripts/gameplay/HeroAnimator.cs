@@ -1,0 +1,94 @@
+using System;
+using Godot;
+using PulseRonin.Fx;
+
+namespace PulseRonin.Gameplay;
+
+/// <summary>Drives the hero model: palette, animation state machine and facing.</summary>
+public partial class HeroAnimator : Node3D
+{
+    private const float BlendSeconds = 0.06f;
+    private const float TurnRate = 14f;
+
+    private static readonly string[] States = { "Idle", "Dash", "Slash", "Spin", "Hit", "Death" };
+
+    private AnimationTree _tree = null!;
+    private AnimationNodeStateMachinePlayback _playback = null!;
+    private Node3D _facing = null!;
+    private float _targetYaw;
+
+    public string CurrentState => _playback.GetCurrentNode();
+
+    public override void _Ready()
+    {
+        _facing = GetNode<Node3D>("Facing");
+        var model = GetNode<Node3D>("Facing/Body/Hero");
+        ToonMaterials.Apply(model);
+        var player = model.GetNode<AnimationPlayer>("AnimationPlayer");
+        player.GetAnimation("Idle").LoopMode = Animation.LoopModeEnum.Linear;
+
+        var machine = new AnimationNodeStateMachine();
+        foreach (var state in States)
+        {
+            machine.AddNode(state, new AnimationNodeAnimation { Animation = state });
+        }
+
+        Chain(machine, "Dash", "Slash");
+        Chain(machine, "Slash", "Idle");
+        Chain(machine, "Spin", "Idle");
+        Chain(machine, "Hit", "Idle");
+
+        // A sibling of the AnimationPlayer, so both resolve track paths from the model root.
+        _tree = new AnimationTree { Name = "AnimationTree", TreeRoot = machine };
+        model.AddChild(_tree);
+        _tree.AnimPlayer = _tree.GetPathTo(player);
+        _tree.Active = true;
+        _playback = (AnimationNodeStateMachinePlayback)_tree.Get("parameters/playback");
+        _playback.Start("Idle");
+    }
+
+    public override void _Process(double delta)
+    {
+        var yaw = _facing.Rotation.Y;
+        var step = Mathf.AngleDifference(yaw, _targetYaw);
+        if (Mathf.Abs(step) > 0.001f)
+        {
+            _facing.Rotation = new Vector3(0f, yaw + step * Math.Min(1f, (float)delta * TurnRate), 0f);
+        }
+    }
+
+    /// <summary>Turns smoothly toward a world position; the model faces +Z.</summary>
+    public void FaceToward(Vector3 worldPosition)
+    {
+        var direction = worldPosition - GlobalPosition;
+        if (direction.X * direction.X + direction.Z * direction.Z > 0.0001f)
+        {
+            _targetYaw = Mathf.Atan2(direction.X, direction.Z);
+        }
+    }
+
+    /// <summary>Kill animation: a dash into a slash, or a full spin for chord kills. Snaps to face the victim.</summary>
+    public void Strike(Vector3 victimPosition, bool spin)
+    {
+        FaceToward(victimPosition);
+        _facing.Rotation = new Vector3(0f, _targetYaw, 0f);
+        _playback.Start(spin ? "Spin" : "Dash");
+    }
+
+    public void PlayHit() => _playback.Start("Hit");
+
+    /// <summary>Death plays through the Game Over pause and holds its last pose.</summary>
+    public void PlayDeath()
+    {
+        _tree.ProcessMode = ProcessModeEnum.Always;
+        _playback.Start("Death");
+    }
+
+    private static void Chain(AnimationNodeStateMachine machine, string from, string to) =>
+        machine.AddTransition(from, to, new AnimationNodeStateMachineTransition
+        {
+            SwitchMode = AnimationNodeStateMachineTransition.SwitchModeEnum.AtEnd,
+            AdvanceMode = AnimationNodeStateMachineTransition.AdvanceModeEnum.Auto,
+            XfadeTime = BlendSeconds
+        });
+}

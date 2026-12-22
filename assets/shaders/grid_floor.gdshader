@@ -11,6 +11,13 @@ uniform vec4 kill_color : source_color = vec4(1.0, 0.514, 0.784, 1.0);
 uniform vec4 spawn_wave;
 uniform vec4 kill_waves[8];
 uniform float wave_time = -1.0;
+// Corner light pools: Godot's omni falloff and Lambert term for lights 3 m above the corners, evaluated here
+// instead of as four clustered OmniLight3Ds (about 4 ms of GPU time on integrated graphics at 1080p).
+uniform vec4 pool_pink : source_color = vec4(1.0, 0.309804, 0.847059, 1.0);
+uniform vec4 pool_amber : source_color = vec4(1.0, 0.756863, 0.301961, 1.0);
+uniform float pool_corner = 14.0;
+uniform float pool_height = 3.0;
+uniform float pool_range = 9.0;
 varying vec2 floor_position;
 
 void vertex() {
@@ -27,6 +34,14 @@ float wave(vec4 pulse, float reach) {
     return (1.0 - smoothstep(0.0, 0.65, offset)) * remaining;
 }
 
+vec3 pool(vec2 corner, vec3 color, float energy) {
+    vec2 offset = floor_position - corner;
+    float distance_squared = dot(offset, offset) + pool_height * pool_height;
+    float window = max(1.0 - distance_squared * distance_squared / pow(pool_range, 4.0), 0.0);
+    // Godot scales light energy by PI, which cancels Lambert's 1/PI.
+    return color * energy * window * window * pool_height / distance_squared;
+}
+
 void fragment() {
     vec2 cell = floor_position / tile_size;
     vec2 edge = (0.5 - abs(fract(cell) - 0.5)) * tile_size;
@@ -40,12 +55,16 @@ void fragment() {
     stone *= vec3(1.32, 1.24, 0.9);
     ALBEDO = mix(grout_color.rgb, stone, tile);
     ROUGHNESS = 1.0;
+    float c = pool_corner;
+    vec3 pools = pool(vec2(-c, -c), pool_pink.rgb, 5.8) + pool(vec2(c, -c), pool_amber.rgb, 4.6)
+        + pool(vec2(c, c), pool_pink.rgb, 5.8) + pool(vec2(-c, c), pool_amber.rgb, 4.6);
+    EMISSION = ALBEDO * pools;
 
     if (wave_time >= 0.0) {
         vec3 response = spawn_color.rgb * wave(spawn_wave, 9.0) * 0.14;
         for (int i = 0; i < kill_waves.length(); i++) {
             response = max(response, kill_color.rgb * wave(kill_waves[i], 15.0) * 0.16);
         }
-        EMISSION = response * tile;
+        EMISSION += response * tile;
     }
 }

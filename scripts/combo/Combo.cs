@@ -60,6 +60,26 @@ public sealed record Combo
         return Array.AsReadOnly(expectedPhases);
     }
 
+    public bool HasChord
+    {
+        get
+        {
+            for (var phaseIndex = 0; phaseIndex < Phases.Count; phaseIndex++)
+            {
+                var elements = Phases[phaseIndex].Elements;
+                for (var elementIndex = 0; elementIndex < elements.Count; elementIndex++)
+                {
+                    if (elements[elementIndex] is Chord)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
+
     public int GlyphCount
     {
         get

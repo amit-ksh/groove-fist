@@ -10,9 +10,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.56, 0.5, 0.66, 1)
 ambient_light_energy = 0.65
 tonemap_mode = 3
-ssao_enabled = true
-ssao_radius = 0.8
-ssao_intensity = 0.8
 glow_enabled = true
 glow_intensity = 0.8
 glow_bloom = 0.1
@@ -192,33 +189,9 @@ rotation_degrees = Vector3(-48, -62, 0)
 light_cull_mask = 1
 light_color = Color(1, 0.915, 0.94, 1)
 light_energy = 1.15
-light_angular_distance = 1.4
 shadow_enabled = true
+directional_shadow_mode = 0
 directional_shadow_max_distance = 75.0
-
-[node name="NorthWestLight" type="OmniLight3D" parent="."]
-position = Vector3(-14, 3, -14)
-light_color = Color(1, 0.309804, 0.847059, 1)
-light_energy = 5.0
-omni_range = 9.0
-
-[node name="NorthEastLight" type="OmniLight3D" parent="."]
-position = Vector3(14, 3, -14)
-light_color = Color(1, 0.756863, 0.301961, 1)
-light_energy = 4.0
-omni_range = 9.0
-
-[node name="SouthEastLight" type="OmniLight3D" parent="."]
-position = Vector3(14, 3, 14)
-light_color = Color(1, 0.309804, 0.847059, 1)
-light_energy = 5.0
-omni_range = 9.0
-
-[node name="SouthWestLight" type="OmniLight3D" parent="."]
-position = Vector3(-14, 3, 14)
-light_color = Color(1, 0.756863, 0.301961, 1)
-light_energy = 4.0
-omni_range = 9.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_arena")

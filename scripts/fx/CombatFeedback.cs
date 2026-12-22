@@ -28,10 +28,9 @@ public partial class CombatFeedback : Node3D
     private int _nextPop;
     private EnemySpawner _spawner = null!;
     private Node3D _player = null!;
-    private MeshInstance3D _body = null!;
-    private Node3D _scarf = null!;
+    private Node3D _body = null!;
+    private MeshInstance3D _bodyMesh = null!;
     private Transform3D _bodyRest;
-    private Transform3D _scarfRest;
     private Camera3D _camera = null!;
     private Vector2 _cameraRest;
     private DamageFlash _damage = null!;
@@ -57,10 +56,9 @@ public partial class CombatFeedback : Node3D
     {
         _spawner = GetNode<EnemySpawner>("%EnemySpawner");
         _player = GetNode<Node3D>("%Player");
-        _body = _player.GetNode<MeshInstance3D>("Body");
-        _scarf = _player.GetNode<Node3D>("Scarf");
+        _body = _player.GetNode<Node3D>("Facing/Body");
+        _bodyMesh = (MeshInstance3D)_body.FindChildren("*", nameof(MeshInstance3D), true, false)[0];
         _bodyRest = _body.Transform;
-        _scarfRest = _scarf.Transform;
         _camera = GetViewport().GetCamera3D();
         _cameraRest = new Vector2(_camera.HOffset, _camera.VOffset);
         _damage = GetNode<DamageFlash>("%Damage");
@@ -166,7 +164,7 @@ public partial class CombatFeedback : Node3D
     private void Fumble()
     {
         _fumbleRemaining = FumbleSeconds;
-        _body.MaterialOverlay = _red;
+        _bodyMesh.MaterialOverlay = _red;
         SetProcess(true);
     }
 
@@ -214,9 +212,8 @@ public partial class CombatFeedback : Node3D
         _shakeRemaining = 0;
         SetOffset(0, 0);
         _fumbleRemaining = 0;
-        _body.MaterialOverlay = null;
+        _bodyMesh.MaterialOverlay = null;
         _body.Transform = _bodyRest;
-        _scarf.Transform = _scarfRest;
     }
 
     public override void _Process(double delta)
@@ -248,10 +245,9 @@ public partial class CombatFeedback : Node3D
             var remaining = _fumbleRemaining / FumbleSeconds;
             var angle = Mathf.Sin((1f - remaining) * Mathf.Tau) * remaining * StumbleAngle;
             _body.Transform = _bodyRest.Rotated(Vector3.Back, angle);
-            _scarf.Transform = _scarfRest.Rotated(Vector3.Back, angle);
             if (remaining == 0)
             {
-                _body.MaterialOverlay = null;
+                _bodyMesh.MaterialOverlay = null;
             }
         }
     }
