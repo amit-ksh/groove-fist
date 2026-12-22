@@ -52,16 +52,8 @@ public partial class SettingsPanel : Control
         var label = UiStyle.CreateLabel($"{labelText}  {initialValue:P0}", 17, UiStyle.Text);
         content.AddChild(label);
 
-        var slider = new HSlider
-        {
-            Name = $"{busName}VolumeSlider",
-            MinValue = 0d,
-            MaxValue = 1d,
-            Step = 0.01d,
-            Value = initialValue,
-            CustomMinimumSize = new Vector2(0, 28),
-            FocusMode = Control.FocusModeEnum.All
-        };
+        var slider = UiStyle.CreateSlider(0d, 1d, 0.01d, initialValue);
+        slider.Name = $"{busName}VolumeSlider";
         slider.ValueChanged += value =>
         {
             _settingsService.SetVolume(busName, value);

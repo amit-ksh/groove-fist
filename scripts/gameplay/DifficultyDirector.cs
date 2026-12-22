@@ -19,6 +19,9 @@ public partial class DifficultyDirector : Node
     public event Action<TierSettings>? TierChanged;
 
     public TierSettings CurrentSettings { get; private set; }
+
+    /// <summary>While held the tier clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
+    public bool Held { get; set; }
     public int CurrentTier => _clock.CurrentTier;
 
     /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
@@ -53,16 +56,22 @@ public partial class DifficultyDirector : Node
         }
 
         _tierTable = new TierTable(tiers);
-        _clock = new TierClock();
+        var setup = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup;
+        _clock = new TierClock(TierClock.DefaultTierDurationSeconds, setup.StartTier);
+        Held = setup.HoldsTier;
         _clock.TierChanged += OnTierChanged;
         _hud = GetNode<HudController>("%Hud");
-        CurrentSettings = _tierTable.Get(1);
+        CurrentSettings = _tierTable.Get(_clock.CurrentTier);
         UpdateTierHud();
     }
 
     public override void _Process(double delta)
     {
-        _clock.Advance(delta);
+        if (!Held)
+        {
+            _clock.Advance(delta);
+        }
+
         UpdateTierHud();
 
         if (_bannerSecondsRemaining > 0d)

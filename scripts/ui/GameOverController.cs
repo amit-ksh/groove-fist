@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using Godot;
 using PulseRonin.Audio;
@@ -21,6 +22,9 @@ public partial class GameOverController : Control
     private long _seed;
     private bool _scoreSaved;
     private bool _restarting;
+    private RunSetup _setup = RunSetup.Default;
+    private DateOnly _today;
+    private Control _nameRow = null!;
 
     public override void _Ready()
     {
@@ -32,6 +36,7 @@ public partial class GameOverController : Control
         _menuButton = GetNode<Button>("%MenuButton");
         _statusLabel = GetNode<Label>("%StatusLabel");
         _leaderboardLabel = GetNode<Label>("%LeaderboardLabel");
+        _nameRow = GetNode<Control>("%NameRow");
         _saveSystem = GetNode<SaveSystem>("/root/SaveSystem");
         _saveScoreButton.Pressed += SaveScore;
         _retryButton.Pressed += Retry;
@@ -81,9 +86,11 @@ public partial class GameOverController : Control
 
     public void Present(RunState runState, long seed, double elapsedSeconds)
     {
-        var scores = _saveSystem.HighScores;
-        var isNewHighScore = runState.Score > 0 && (scores.Count == 0 || runState.Score > scores[0].Score);
-        GetNode<Label>("%Title").Text = isNewHighScore ? "NEW HIGH SCORE!" : "GAME OVER";
+        _setup = GetNode<GameState>("/root/GameState").Setup;
+        _today = SaveSystem.UtcToday;
+        var board = Board();
+        var isNewHighScore = _setup.Ranked && runState.Score > 0 && (board.Count == 0 || runState.Score > board[0].Score);
+        GetNode<Label>("%Title").Text = isNewHighScore ? "NEW HIGH SCORE!" : _setup.Mode == GameMode.Daily ? "DAILY SEED OVER" : "GAME OVER";
         var music = GetNode<MusicDirector>("/root/MusicDirector");
         music.PlayGameOver();
         if (isNewHighScore)
@@ -91,13 +98,15 @@ public partial class GameOverController : Control
             music.PlayStinger(Stinger.NewHighScore);
         }
 
+        _saveSystem.RecordRun(runState.Kills);
         _runState = runState;
         _seed = seed;
         _scoreSaved = false;
         _restarting = false;
-        _nameInput.Editable = true;
+        _nameInput.Editable = _setup.Ranked;
         _nameInput.Text = "RONIN";
-        _saveScoreButton.Disabled = false;
+        _saveScoreButton.Disabled = !_setup.Ranked;
+        _nameRow.Visible = _setup.Ranked;
         var timeSurvived = TimeSpan.FromSeconds(Math.Max(0d, elapsedSeconds)).ToString(@"m\:ss");
         _statsLabel.Text =
             $"FINAL SCORE  {runState.Score:N0}\n" +
@@ -106,29 +115,37 @@ public partial class GameOverController : Control
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
             $"KILLS  {runState.Kills}\n" +
             $"TIME SURVIVED  {timeSurvived}";
-        _statusLabel.Text = "Save this score to the local top 10.";
+        _statusLabel.Text = _setup.Mode switch
+        {
+            GameMode.Practice => "Practice run: scores are not saved.",
+            GameMode.Daily when !_setup.Ranked => "Daily retry: only the first attempt of the day is saved.",
+            GameMode.Daily => "First Daily attempt today: save it to the Daily board.",
+            _ => "Save this score to the local top 10."
+        };
         UpdateLeaderboard();
         Show();
-        _saveScoreButton.GrabFocus();
+        (_setup.Ranked ? _saveScoreButton : _retryButton).GrabFocus();
     }
+
+    /// <summary>Daily runs rank on today's Daily board; everything else on the Endless top 10.</summary>
+    private IReadOnlyList<LeaderboardEntry> Board() =>
+        _setup.Mode == GameMode.Daily ? _saveSystem.DailyScores(_today) : _saveSystem.HighScores;
 
     private void SaveScore()
     {
-        if (_scoreSaved || _runState is null)
+        if (_scoreSaved || _runState is null || !_setup.Ranked)
         {
             return;
         }
 
         try
         {
-            if (!_saveSystem.TrySubmitScore(
-                    _nameInput.Text,
-                    _runState.Score,
-                    _runState.TierReached,
-                    _runState.BestStreak,
-                    _seed))
+            var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _runState.TierReached, _runState.BestStreak,
+                DateTimeOffset.UtcNow, _seed, false);
+            var saved = _setup.Mode == GameMode.Daily ? _saveSystem.TrySubmitDaily(entry, _today) : _saveSystem.TrySubmitScore(entry);
+            if (!saved)
             {
-                _statusLabel.Text = "This score did not make the local top 10.";
+                _statusLabel.Text = "This score did not make the top 10.";
                 return;
             }
 
@@ -137,6 +154,7 @@ public partial class GameOverController : Control
             _saveScoreButton.Disabled = true;
             _statusLabel.Text = "SCORE SAVED";
             UpdateLeaderboard();
+            _retryButton.GrabFocus();
         }
         catch (ArgumentException)
         {
@@ -149,14 +167,15 @@ public partial class GameOverController : Control
 
     private void UpdateLeaderboard()
     {
-        var entries = _saveSystem.HighScores;
+        var entries = Board();
+        var title = _setup.Mode == GameMode.Daily ? $"DAILY SEED {DailySeed.Key(_today)}" : "LOCAL TOP 10";
         if (entries.Count == 0)
         {
-            _leaderboardLabel.Text = "LOCAL TOP 10\nNo saved scores yet.";
+            _leaderboardLabel.Text = $"{title}\nNo saved scores yet.";
             return;
         }
 
-        var builder = new StringBuilder("LOCAL TOP 10\n");
+        var builder = new StringBuilder(title).AppendLine();
         for (var index = 0; index < entries.Count; index++)
         {
             var entry = entries[index];
@@ -182,7 +201,9 @@ public partial class GameOverController : Control
 
         _restarting = true;
         GetTree().Paused = false;
-        GetNode<GameState>("/root/GameState").IsPaused = false;
+        var state = GetNode<GameState>("/root/GameState");
+        state.IsPaused = false;
+        state.Setup = state.Setup.ForRetry();
         GetTree().ReloadCurrentScene();
     }
 

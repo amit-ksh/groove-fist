@@ -1,0 +1,129 @@
+using System;
+using PulseRonin.Gameplay.Core;
+using Xunit;
+
+namespace PulseRonin.Tests;
+
+public class GameModeTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 22);
+
+    [Fact]
+    public void DailySeedIsStablePerDayAndDiffersAcrossDays()
+    {
+        Assert.Equal(DailySeed.For(Today), DailySeed.For(new DateOnly(2026, 12, 22)));
+        Assert.NotEqual(DailySeed.For(Today), DailySeed.For(Today.AddDays(1)));
+        Assert.NotEqual(0, DailySeed.For(Today));
+        Assert.Equal("2026-12-22", DailySeed.Key(Today));
+    }
+
+    [Fact]
+    public void SetupsMatchTheModes()
+    {
+        var daily = RunSetup.Daily(Today, firstAttemptToday: true);
+        Assert.Equal(DailySeed.For(Today), daily.Seed);
+        Assert.True(daily.Ranked && daily.Countdown);
+        Assert.False(RunSetup.Daily(Today, false).Ranked);
+        Assert.True(RunSetup.Endless().Ranked);
+        Assert.False(RunSetup.Practice(4).Ranked);
+        Assert.Equal(4, RunSetup.Practice(4).StartTier);
+        Assert.Equal(RunSetup.MaxPracticeTier, RunSetup.Practice(99).StartTier);
+        Assert.Equal(1, RunSetup.Practice(-3).StartTier);
+        Assert.True(RunSetup.Practice(2).HoldsTier && RunSetup.Tutorial().HoldsTier && !RunSetup.Endless().HoldsTier);
+    }
+
+    [Fact]
+    public void RetrySkipsTheCountdownAndNeverRanksASecondDailyAttempt()
+    {
+        var retry = RunSetup.Daily(Today, true).ForRetry();
+        Assert.False(retry.Countdown);
+        Assert.False(retry.Ranked);
+        Assert.Equal(DailySeed.For(Today), retry.Seed);
+        Assert.True(RunSetup.Endless().ForRetry().Ranked);
+    }
+
+    [Fact]
+    public void RunsAndClocksCanStartAboveTierOne()
+    {
+        Assert.Equal(6, new RunState(6).TierReached);
+        Assert.Equal(6, new TierClock(45d, 6).CurrentTier);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RunState(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TierClock(45d, 0));
+    }
+
+    [Fact]
+    public void SaveDataRoundTripsEverySection()
+    {
+        var data = new SaveData { TutorialDone = true, TargetHintShown = true };
+        Assert.True(data.HighScores.TryAdd(Entry("AMIT", 500)));
+        data.MarkDailyAttempt(Today);
+        Assert.True(data.TrySubmitDaily(Entry("DAY", 300), Today));
+        data.RecordRun(12);
+
+        var loaded = SaveData.FromJson(data.ToJson());
+
+        Assert.True(loaded.TutorialDone && loaded.TargetHintShown);
+        Assert.Equal(500, loaded.HighScores.Entries[0].Score);
+        Assert.Equal(300, loaded.DailyScoresFor(Today)[0].Score);
+        Assert.Empty(loaded.DailyScoresFor(Today.AddDays(1)));
+        Assert.True(loaded.AttemptedDaily(Today));
+        Assert.False(loaded.AttemptedDaily(Today.AddDays(1)));
+        Assert.Equal(1, loaded.Runs);
+        Assert.Equal(12, loaded.TotalKills);
+    }
+
+    [Fact]
+    public void ANewDayStartsAFreshDailyBoard()
+    {
+        var data = new SaveData();
+        data.TrySubmitDaily(Entry("OLD", 900), Today);
+        data.TrySubmitDaily(Entry("NEW", 100), Today.AddDays(1));
+        Assert.Single(data.DailyScoresFor(Today.AddDays(1)));
+        Assert.Empty(data.DailyScoresFor(Today));
+    }
+
+    [Fact]
+    public void Version1SavesWithOnlyHighScoresStillLoad()
+    {
+        const string legacy = """
+            { "version": 1, "highScores": [ { "name": "AMI", "score": 123450, "tier": 9, "bestStreak": 77,
+              "achievedAt": "2026-12-20T10:00:00+00:00", "seed": 12345, "assisted": false } ] }
+            """;
+
+        var loaded = SaveData.FromJson(legacy);
+
+        Assert.Equal(123450, loaded.HighScores.Entries[0].Score);
+        Assert.False(loaded.TutorialDone);
+        Assert.Equal(0, loaded.Runs);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("{ \"version\": 2, \"highScores\": [] }")]
+    [InlineData("{ \"version\": 1, \"highScores\": [ { \"name\": \"X\", \"score\": -5 } ] }")]
+    public void DamagedSavesFallBackToDefaults(string json)
+    {
+        var loaded = SaveData.FromJson(json);
+        Assert.Empty(loaded.HighScores.Entries);
+        Assert.False(loaded.TutorialDone);
+    }
+
+    [Fact]
+    public void ADamagedDailyBlockKeepsTheTopTen()
+    {
+        var data = new SaveData();
+        data.HighScores.TryAdd(Entry("KEEP", 700));
+        var json = data.ToJson().Replace("\"scores\": []", "\"scores\": [ { \"name\": \"X\" } ]", StringComparison.Ordinal);
+
+        Assert.NotEqual(data.ToJson(), json);
+
+        var loaded = SaveData.FromJson(json);
+
+        Assert.Equal(700, loaded.HighScores.Entries[0].Score);
+    }
+
+    private static LeaderboardEntry Entry(string name, long score) =>
+        new(name, score, 3, 4, new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero), 7, false);
+}

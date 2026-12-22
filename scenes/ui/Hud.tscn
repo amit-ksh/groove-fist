@@ -156,3 +156,22 @@ theme_override_styles/background = SubResource("TierTrack")
 theme_override_styles/fill = SubResource("OverdriveFill")
 show_percentage = false
 value = 0.0
+
+[node name="HintLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -420.0
+offset_top = 108.0
+offset_right = 420.0
+offset_bottom = 172.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.97, 1)
+theme_override_colors/font_outline_color = Color(0.039, 0.031, 0.078, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "HINT"

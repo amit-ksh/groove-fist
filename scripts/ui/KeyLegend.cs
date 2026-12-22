@@ -34,7 +34,8 @@ public partial class KeyLegend : RichTextLabel
         }
     }
 
-    private static string GetKeyLabel(GameKey key)
+    /// <summary>The physical key label for the player's layout (e.g. J, or M on AZERTY), as the legend shows it.</summary>
+    public static string GetKeyLabel(GameKey key)
     {
         if (DisplayServer.GetName() == "headless")
         {

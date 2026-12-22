@@ -77,6 +77,12 @@ public partial class EnemySpawner : Node
         _overdrive = GetNode<OverdriveController>("%Overdrive");
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
+        // An explicit seed (tests, tools) wins, then the run setup (Daily Seed), then a random one.
+        if (Seed == 0)
+        {
+            Seed = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup.Seed;
+        }
+
         if (Seed == 0)
         {
             var randomSeed = new RandomNumberGenerator();
@@ -115,6 +121,9 @@ public partial class EnemySpawner : Node
         {
             _lastTypes.Add(name);
         }
+
+        // Practising a Warden tier should include the Warden.
+        _wardenQueued = _difficultyDirector.CurrentTier > 1 && _difficultyDirector.IsWardenTier(_difficultyDirector.CurrentTier);
 
         for (var index = 0; index < PoolSize; index++)
         {
@@ -237,6 +246,13 @@ public partial class EnemySpawner : Node
         enemy.Activate(++_nextEnemyId, definition, combo, position, _player, approachTime);
         _active.Add(enemy);
         EnemySpawned?.Invoke(enemy);
+    }
+
+    /// <summary>Tutorial lessons: one Gremlin with a hand-written combo from a chosen edge.</summary>
+    public EnemyController SpawnScripted(Combo combo, Vector3 direction, float approachTime)
+    {
+        Spawn(GremlinDefinition, combo, _player.GlobalPosition + direction.Normalized() * SpawnRadius, approachTime);
+        return _active[^1];
     }
 
     private EnemyDefinition PickDefinition()

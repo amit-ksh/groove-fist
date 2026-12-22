@@ -15,7 +15,8 @@
 | 11. Real models and animations | Done | `bf88ea1` | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
 | 12. Advanced combos | Done | `f2ec889` | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
 | 13. Overdrive and crimson grade | Done | `e90cc82` | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
-| 14. Warden mini-boss | Done | This commit | Hooded Warden (1,232 tris) arrives on every 5th tier (`DifficultyConfig.WardenEveryTiers`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
+| 14. Warden mini-boss | Done | `4aee98c` | Hooded Warden (1,232 tris) arrives on every 5th tier (`DifficultyConfig.WardenEveryTiers`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
+| 15. Daily seed, practice mode, tutorial | Done | This commit | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held tier 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
 
 ## Visual direction decisions
 
@@ -87,6 +88,16 @@
 - Combos with three or more phases stack one row per phase, with the current phase on top (GDD §6: "a row of marks for every phase"). Modifier frames span all rows. Tags rise above tall models using the mesh bounds; `EnemyDefinition.ModelScale` sets the Warden to 1.4× and the Brute to 1.15×.
 - The finisher's 0.5 s slow motion runs after the kill's hit-stop, then returns to the Overdrive base scale. `CombatFeedback.IsSlowingTime` covers both, so Overdrive never overrides either. The ribbon centres on the hero's spot at the moment of the kill, before the dash.
 - Still open from Step 8: overlapping tags when enemies cluster. GDD §6 asks for a screen-space layout pass and compact tags beyond the four closest. Planned for Step 16.
+
+## Step 15 decisions and known limits
+
+- **ASSUMPTION:** the Daily day is the UTC date, so every timezone shares the seed. The attempt is used up when the run starts, so quitting the first attempt does not reset it. Only today's Daily board is kept and shown.
+- `RunSetup`, held in `GameState`, carries mode, seed, start tier, countdown and ranked status from the menu to the run. Retry repeats it without the countdown, and a Daily retry is never ranked. An explicit `EnemySpawner.Seed` (tests, tools) still beats the setup seed.
+- `save.json` stays version 1 and gains optional `daily`, `lastDailyAttempt`, `tutorialDone`, `targetHintShown` and `stats` sections. Each section is read separately, and older files load unchanged. `SaveSystem` accepts `save=<path>` after `--`. The scene-test runner gives each scene a fresh save, so tests never touch the player's file.
+- The first PLAY of an install runs the tutorial: three slow lessons from the north edge, no lives lost, and a lesson that reaches the hero restarts. Practice → REPLAY TUTORIAL repeats it. Practice holds its tier and includes the Warden on Warden tiers.
+- The lock-on hint (GDD 13.2) fires once, when two non-decoy enemies come within 2.4 m. It is checked twice a second, not every frame.
+- Sliders get a visible track and fill (`UiStyle.CreateSlider`), which also fixes the Settings sliders.
+- Not built: Zen mode (GDD 10 stretch) and Practice combo-type toggles. The tier picker defines the types.
 
 ## Open design questions
 

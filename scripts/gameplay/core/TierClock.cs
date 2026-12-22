@@ -9,8 +9,14 @@ public sealed class TierClock
     private readonly double _tierDurationSeconds;
     private double _elapsedSeconds;
 
-    public TierClock(double tierDurationSeconds = DefaultTierDurationSeconds)
+    public TierClock(double tierDurationSeconds = DefaultTierDurationSeconds, int startTier = 1)
     {
+        if (startTier < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startTier));
+        }
+
+        CurrentTier = startTier;
         if (!double.IsFinite(tierDurationSeconds) || tierDurationSeconds <= 0d)
         {
             throw new ArgumentOutOfRangeException(nameof(tierDurationSeconds));
@@ -21,7 +27,7 @@ public sealed class TierClock
 
     public event Action<int>? TierChanged;
 
-    public int CurrentTier { get; private set; } = 1;
+    public int CurrentTier { get; private set; }
     public double Progress => _elapsedSeconds / _tierDurationSeconds;
 
     public void Advance(double deltaSeconds)

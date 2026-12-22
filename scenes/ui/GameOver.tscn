@@ -130,12 +130,17 @@ theme_override_font_sizes/font_size = 18
 text = "FINAL SCORE  0"
 horizontal_alignment = 1
 
-[node name="NameLabel" type="Label" parent="CenterContainer/Panel/Content"]
+[node name="NameRow" type="VBoxContainer" parent="CenterContainer/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="CenterContainer/Panel/Content/NameRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.84, 0.92, 1)
 text = "YOUR NAME (3-10 CHARACTERS)"
 
-[node name="NameInput" type="LineEdit" parent="CenterContainer/Panel/Content"]
+[node name="NameInput" type="LineEdit" parent="CenterContainer/Panel/Content/NameRow"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)

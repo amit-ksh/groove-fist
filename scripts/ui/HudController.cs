@@ -11,6 +11,7 @@ public partial class HudController : Control
     private Label _tierLabel = null!;
     private ProgressBar _tierProgress = null!;
     private Label _tierBanner = null!;
+    private Label _hintLabel = null!;
     private ProgressBar _overdriveBar = null!;
     private Label _overdriveLabel = null!;
     private StyleBoxFlat _overdriveFill = null!;
@@ -80,6 +81,20 @@ public partial class HudController : Control
         }
     }
 
+    /// <summary>Tutorial instructions and one-off hints, below the tier banner and clear of the hero's ring.</summary>
+    public void ShowHint(string text)
+    {
+        EnsureControls();
+        _hintLabel.Text = text;
+        _hintLabel.Show();
+    }
+
+    public void HideHint()
+    {
+        EnsureControls();
+        _hintLabel.Hide();
+    }
+
     public void ShowTierBanner(string text)
     {
         EnsureControls();
@@ -106,6 +121,7 @@ public partial class HudController : Control
         _tierLabel = GetNode<Label>("%TierLabel");
         _tierProgress = GetNode<ProgressBar>("%TierProgress");
         _tierBanner = GetNode<Label>("%TierBanner");
+        _hintLabel = GetNode<Label>("%HintLabel");
         _overdriveBar = GetNode<ProgressBar>("%OverdriveBar");
         _overdriveLabel = GetNode<Label>("%OverdriveLabel");
         _overdriveFill = (StyleBoxFlat)_overdriveBar.GetThemeStylebox("fill").Duplicate();

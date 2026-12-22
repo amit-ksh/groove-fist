@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using PulseRonin.Core;
+using PulseRonin.Gameplay.Core;
 
 namespace PulseRonin.Ui;
 
@@ -40,7 +41,10 @@ public partial class MainMenuController : Control
         content.AddChild(UiStyle.CreateLabel("PULSE RONIN", 42, UiStyle.Accent, HorizontalAlignment.Center));
         content.AddChild(UiStyle.CreateLabel("TYPE. STRIKE. SURVIVE.", 17, UiStyle.MutedText, HorizontalAlignment.Center));
 
+        var save = GetNode<SaveSystem>("/root/SaveSystem");
         var playButton = AddButton(content, "PLAY", StartGame);
+        AddButton(content, save.AttemptedDaily(SaveSystem.UtcToday) ? "DAILY SEED  (RETRY, UNRANKED)" : "DAILY SEED", StartDaily);
+        AddButton(content, "PRACTICE", OpenPractice);
         AddButton(content, "LEADERBOARD", OpenLeaderboard);
         AddButton(content, "SETTINGS", OpenSettings);
         AddButton(content, "QUIT", () => GetNode<GameState>("/root/GameState").Quit());
@@ -75,10 +79,35 @@ public partial class MainMenuController : Control
         return button;
     }
 
-    private void StartGame()
+    /// <summary>The first Play of a fresh install goes through the tutorial, which then starts Endless.</summary>
+    private void StartGame() => Launch(GetNode<SaveSystem>("/root/SaveSystem").TutorialDone ? RunSetup.Endless() : RunSetup.Tutorial());
+
+    /// <summary>GDD 10: the first Daily attempt of the UTC day is ranked; it is used up as soon as it starts.</summary>
+    private void StartDaily()
     {
+        var save = GetNode<SaveSystem>("/root/SaveSystem");
+        var today = SaveSystem.UtcToday;
+        var first = !save.AttemptedDaily(today);
+        if (first)
+        {
+            save.MarkDailyAttempt(today);
+        }
+
+        Launch(RunSetup.Daily(today, first));
+    }
+
+    private void Launch(RunSetup setup)
+    {
+        GetNode<GameState>("/root/GameState").Setup = setup;
         GetTree().Paused = false;
         GetTree().ChangeSceneToFile("res://scenes/game/Game.tscn");
+    }
+
+    private void OpenPractice()
+    {
+        var panel = new PracticePanel { Name = "PracticePanel" };
+        panel.Closed += ClosePanel;
+        ShowPanel(panel);
     }
 
     private void OpenLeaderboard()

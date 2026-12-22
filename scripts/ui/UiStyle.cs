@@ -73,6 +73,31 @@ public static class UiStyle
         Input.IsActionPressed("ui_left") || Input.IsActionPressed("ui_right") ||
         Input.IsActionPressed("ui_focus_next") || Input.IsActionPressed("ui_focus_prev");
 
+    /// <summary>A slider whose track and fill read on the dark panels (the default theme's track is near-invisible).</summary>
+    public static HSlider CreateSlider(double min, double max, double step, double value)
+    {
+        var slider = new HSlider
+        {
+            MinValue = min, MaxValue = max, Step = step, Value = value,
+            CustomMinimumSize = new Vector2(0, 28), FocusMode = Control.FocusModeEnum.All
+        };
+        slider.AddThemeStyleboxOverride("slider", Track(new Color(0.2f, 0.1f, 0.22f)));
+        slider.AddThemeStyleboxOverride("grabber_area", Track(new Color(0.72f, 0.25f, 0.53f)));
+        slider.AddThemeStyleboxOverride("grabber_area_highlight", Track(Accent));
+        return slider;
+    }
+
+    private static StyleBoxFlat Track(Color color) => new()
+    {
+        BgColor = color,
+        ContentMarginTop = 3,
+        ContentMarginBottom = 3,
+        CornerRadiusTopLeft = 3,
+        CornerRadiusTopRight = 3,
+        CornerRadiusBottomLeft = 3,
+        CornerRadiusBottomRight = 3
+    };
+
     public static Label CreateLabel(string text, int fontSize, Color color, HorizontalAlignment alignment = HorizontalAlignment.Left)
     {
         var label = new Label

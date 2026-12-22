@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://scripts/fx/ColorGradeController.cs" id="30_grade"]
 [ext_resource type="Resource" path="res://data/enemies/warden.tres" id="31_warden"]
 [ext_resource type="Shader" path="res://assets/shaders/finisher.gdshader" id="32_finisher"]
+[ext_resource type="Script" path="res://scripts/gameplay/TutorialDirector.cs" id="33_tutorial"]
+[ext_resource type="Script" path="res://scripts/ui/HintDirector.cs" id="34_hints"]
+[ext_resource type="Script" path="res://scripts/ui/CountdownOverlay.cs" id="35_countdown"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
 [ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
@@ -92,6 +95,13 @@ script = ExtResource("29_overdrive")
 [node name="ColorGrade" type="Node" parent="."]
 script = ExtResource("30_grade")
 
+[node name="Tutorial" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("33_tutorial")
+
+[node name="Hints" type="Node" parent="."]
+script = ExtResource("34_hints")
+
 [node name="CombatFeedback" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("19_combat")
@@ -137,6 +147,17 @@ bbcode_enabled = false
 scroll_active = false
 fit_content = true
 script = ExtResource("8_key_legend")
+
+[node name="CountdownLayer" type="CanvasLayer" parent="."]
+
+[node name="Countdown" type="Control" parent="CountdownLayer"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("35_countdown")
 
 [node name="GameOverLayer" type="CanvasLayer" parent="."]
 

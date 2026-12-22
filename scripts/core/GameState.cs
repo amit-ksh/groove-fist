@@ -9,6 +9,9 @@ public partial class GameState : Node
     public long Seed { get; private set; }
     public bool IsPaused { get; set; }
 
+    /// <summary>Chosen by the menu (or Retry) before Game.tscn loads; read by the run's systems on start.</summary>
+    public RunSetup Setup { get; set; } = RunSetup.Default;
+
     private const ulong AudioReleaseMsec = 150;
 
     public override void _Ready() => GetTree().AutoAcceptQuit = false;
@@ -47,7 +50,7 @@ public partial class GameState : Node
     {
         Seed = seed;
         IsPaused = false;
-        CurrentRun = new RunState();
+        CurrentRun = new RunState(Setup.StartTier);
         return CurrentRun;
     }
 }

@@ -1,0 +1,81 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using PulseRonin.Core;
+using PulseRonin.Gameplay.Core;
+
+namespace PulseRonin.Tests;
+
+/// <summary>
+/// Windowed screenshots of the menus and run openings for visual review:
+/// Godot --path . tests/Godot/benchmark/MenuCapture.tscn -- out=C:/path/prefix save=user://capture-save.json
+/// </summary>
+public partial class MenuCapture : Node
+{
+    private string _prefix = "user://menu";
+
+    public override async void _Ready()
+    {
+        try
+        {
+            foreach (var argument in OS.GetCmdlineUserArgs().Where(a => a.StartsWith("out=", StringComparison.Ordinal)))
+            {
+                _prefix = argument[4..];
+            }
+
+            DisplayServer.WindowSetSize(new Vector2I(1280, 720));
+            var main = GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate();
+            AddChild(main);
+            await Wait(0.8);
+            await Save("menu");
+            await Open(main, "PRACTICE", "practice");
+            await Open(main, "LEADERBOARD", "leaderboard");
+            main.QueueFree();
+
+            var state = GetNode<GameState>("/root/GameState");
+            state.Setup = RunSetup.Tutorial();
+            var tutorial = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
+            AddChild(tutorial);
+            await Wait(2.5);
+            await Save("tutorial");
+            tutorial.QueueFree();
+            await Wait(0.1);
+
+            state.Setup = RunSetup.Endless();
+            var run = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
+            AddChild(run);
+            await Wait(0.4);
+            await Save("countdown");
+            run.QueueFree();
+            state.Setup = RunSetup.Default;
+            state.Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetNode<GameState>("/root/GameState").Quit(1);
+        }
+    }
+
+    private async Task Open(Node main, string button, string name)
+    {
+        var target = main.FindChildren("*", nameof(Button), true, false).Cast<Button>().First(b => b.Text == button);
+        target.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(0.3);
+        await Save(name);
+        var back = main.FindChildren("*", nameof(Button), true, false).Cast<Button>().Last(b => b.Text == "BACK");
+        back.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(0.2);
+    }
+
+    private async Task Save(string name)
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng($"{_prefix}-{name}.png");
+        GD.Print($"CAPTURE {_prefix}-{name}.png");
+    }
+
+    private SignalAwaiter Wait(double seconds) =>
+        ToSignal(GetTree().CreateTimer(seconds, true, false, true), SceneTreeTimer.SignalName.Timeout);
+}

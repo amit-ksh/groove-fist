@@ -15,6 +15,9 @@ public partial class LivesManager : Node
     private RunState _runState = null!;
     private double _invulnerableUntil;
 
+    /// <summary>The tutorial never costs lives: a lesson that reaches the hero simply restarts.</summary>
+    public bool Enabled { get; set; } = true;
+
     public override void _Ready()
     {
         _enemySpawner = GetNode<EnemySpawner>("%EnemySpawner");
@@ -45,7 +48,7 @@ public partial class LivesManager : Node
     private void OnEnemyContacted(EnemyController enemy)
     {
         // Decoys walk through the hero harmlessly; ScoreManager pays the restraint bonus.
-        if (_runState is null || _runState.IsGameOver || enemy.IsDecoy)
+        if (_runState is null || _runState.IsGameOver || enemy.IsDecoy || !Enabled)
         {
             return;
         }

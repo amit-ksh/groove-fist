@@ -18,12 +18,23 @@ public sealed class RunState
     /// <summary>A wrong key or a struck decoy. Overdrive ends on either.</summary>
     public event Action? MistakeMade;
 
+    /// <summary>Practice can start above tier 1; tier bonuses then count from the starting tier.</summary>
+    public RunState(int startTier = 1)
+    {
+        if (startTier < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startTier));
+        }
+
+        TierReached = startTier;
+    }
+
     public long Score { get; private set; }
     public int Lives { get; private set; } = StartingLives;
     public int CleanKills { get; private set; }
     public int BestStreak { get; private set; }
     public int Kills { get; private set; }
-    public int TierReached { get; private set; } = 1;
+    public int TierReached { get; private set; }
     public int InputAttempts { get; private set; }
     public int CorrectInputs { get; private set; }
     public bool IsGameOver => Lives == 0;
