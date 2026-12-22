@@ -11,11 +11,13 @@ public partial class EnemyController : CharacterBody3D
 {
     private const float ContactDistance = 0.95f;
 
+    private static readonly StringName Tint = new("tint");
+
     private ComboTagView _tag = null!;
-    private MeshInstance3D _attireLeft = null!;
-    private MeshInstance3D _attireRight = null!;
-    private StandardMaterial3D _attireLeftMaterial = null!;
-    private StandardMaterial3D _attireRightMaterial = null!;
+    private ShaderMaterial _attireLeftMaterial = null!;
+    private ShaderMaterial _attireRightMaterial = null!;
+    private uint _activeCollisionLayer;
+    private uint _activeCollisionMask;
     private Node3D? _target;
     private ComboMatcher? _matcher;
     private IReadOnlyList<ComboPhase> _expectedPhases = Array.Empty<ComboPhase>();
@@ -38,12 +40,10 @@ public partial class EnemyController : CharacterBody3D
     public override void _Ready()
     {
         _tag = GetNode<ComboTagView>("ComboTagView");
-        _attireLeft = GetNode<MeshInstance3D>("AttireLeft");
-        _attireRight = GetNode<MeshInstance3D>("AttireRight");
-        _attireLeftMaterial = CreateAttireMaterial();
-        _attireRightMaterial = CreateAttireMaterial();
-        _attireLeft.MaterialOverride = _attireLeftMaterial;
-        _attireRight.MaterialOverride = _attireRightMaterial;
+        _attireLeftMaterial = (ShaderMaterial)GetNode<MeshInstance3D>("AttireLeft").GetSurfaceOverrideMaterial(0);
+        _attireRightMaterial = (ShaderMaterial)GetNode<MeshInstance3D>("AttireRight").GetSurfaceOverrideMaterial(0);
+        _activeCollisionLayer = CollisionLayer;
+        _activeCollisionMask = CollisionMask;
     }
 
     public void Deactivate()
@@ -53,6 +53,8 @@ public partial class EnemyController : CharacterBody3D
         _target = null;
         _matcher = null;
         Velocity = Vector3.Zero;
+        CollisionLayer = 0;
+        CollisionMask = 0;
         _tag?.SetTargeted(false);
         Hide();
         SetProcess(false);
@@ -119,6 +121,8 @@ public partial class EnemyController : CharacterBody3D
         FirstKey = GetFirstKey(_expectedPhases);
         _target = target;
         Position = spawnPosition;
+        CollisionLayer = _activeCollisionLayer;
+        CollisionMask = _activeCollisionMask;
         _matcher = new ComboMatcher(combo);
         _elapsedApproachSeconds = 0d;
         EffectiveApproachTimeSeconds = approachTimeSeconds / definition.SpeedMultiplier;
@@ -207,19 +211,11 @@ public partial class EnemyController : CharacterBody3D
         SetAttireColor(_attireRightMaterial, keys.Length > 1 ? keys[1] : keys[0]);
     }
 
-    private static StandardMaterial3D CreateAttireMaterial() => new()
-    {
-        Roughness = 0.42f,
-        EmissionEnabled = true,
-        EmissionEnergyMultiplier = 0.18f
-    };
-
-    private static void SetAttireColor(StandardMaterial3D material, GameKey key)
+    private static void SetAttireColor(ShaderMaterial material, GameKey key)
     {
         var appearance = KeyPalette.Get(key);
         var color = new Color(appearance.Red, appearance.Green, appearance.Blue);
-        material.AlbedoColor = color;
-        material.Emission = color;
+        material.SetShaderParameter(Tint, color);
     }
 
     private static GameKey GetFirstKey(IReadOnlyList<ComboPhase> phases)

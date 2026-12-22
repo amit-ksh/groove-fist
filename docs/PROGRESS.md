@@ -8,13 +8,17 @@
 | 4. Enemy, combo tag, contact | Done | `322de50` | Playable enemies, target selection, approach/contact lives, and input completion; visual cues now use colored attire and icon pips. |
 | 5. ComboGenerator and DifficultyDirector | Done | `78c7f56` | Seeded generator, six configured tiers, tier clock and banner, 8-way spawning, and a reusable 16-enemy pool. |
 | 6. Score, streak, lives, game over | Done | `5c111bd` | Pure score/run-state/leaderboard rules, HUD, persistent top 10, game-over stats, score entry, and retry. |
-| 7. Main menu, pause, settings | Done | This commit | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
+| 7. Main menu, pause, settings | Done | `6972de6` | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
+| 8. Shaders and environment | Done | This commit | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
 
 ## Visual direction decisions
 
 - The user-selected Syncblade video is the palette and combat-effects target: charcoal tiles and dark grout, magenta city edges, a large pink-white hero ring, broad pink-white slashes, yellow impacts, and red/green shard accents.
 - Enemy attire shows the next key's color. A row of arrow/geometric pips shows the full combo without keyboard letters; chord attire splits across two colors, and the HUD legend maps symbols to physical key labels.
-- The current arena uses a flat charcoal floor placeholder. The tile shader is still Step 8, and slash, impact, shards, and manga-style hit lettering remain Step 9 work.
+- Step 8 keeps the -55° pitch, 40° FOV and 50 m camera distance: the full plaza and all approach lanes fit, unlike the approximate 18 m shot. The ring and open center follow still 02; the perspective grout and raised boundary follow 06 and the video.
+- Only Game listens to `EnemySpawner.EnemySpawned` (key-colored ripple from the edge) and `EnemyDefeated` (pulse from the hero), not removal or contact. There is no global `EnemyKilled` event. The menu stays idle. Pre-spawn wall cues, slashes and impacts remain Step 9 work.
+- Eight-lane review: separate rows read at play scale, but long billboard rows can overlap other actors as they converge. This is a tag-layout limitation, not shading.
+- The Step 8 contact check exposed hidden pooled bodies blocking approaches at 1.12 m. Inactive enemies now clear both collision filters and restore their scene settings on spawn. With no input, contact inside the unchanged 0.95 m radius costs one life, not a kill pulse. After a Debug build, run Godot .NET with `--headless --path . --fixed-fps 60 tests/Godot/EnemyContactTest.tscn` to check contact and reuse.
 
 ## Open design questions
 

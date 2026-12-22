@@ -9,5 +9,6 @@
 
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
+    <Compile Include="tests\Godot\*.cs" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
 </Project>

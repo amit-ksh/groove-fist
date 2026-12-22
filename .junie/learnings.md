@@ -19,3 +19,5 @@
 - **Rule:** Validate deserialized leaderboard entries before reading their fields. **Why:** Syntactically valid but incomplete save data can otherwise crash startup. **Found:** Step 6.
 - **Rule:** Explicitly bind gamepad accept/cancel as well as UI navigation actions. **Why:** A controller can move focus while having no action that activates the focused control. **Found:** Step 7.
 - **Rule:** Route every settings-panel exit through the same save path. **Why:** Keyboard cancel can bypass a Back-button-only persistence handler. **Found:** Step 7.
+- **Rule:** Keep each mutable attire shader material local to its enemy scene and side, and refresh both tints on activation. **Why:** The same pooled instance can return with a different key, and simultaneous chords must retain independent colors. **Found:** Step 8.
+- **Rule:** Disable collision when pooling a physics body and restore its scene-configured layer and mask on reuse. **Why:** Hiding a body and stopping its scripts leaves it solid. An inactive enemy at the origin blocked a live one at 1.12 m before the 0.95 m contact check. **Found:** Step 8.

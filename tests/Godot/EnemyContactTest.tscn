@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/Godot/EnemyContactTest.cs" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/game/Game.tscn" id="2_game"]
+
+[node name="EnemyContactTest" type="Node"]
+script = ExtResource("1_test")
+
+[node name="Game" parent="." instance=ExtResource("2_game")]

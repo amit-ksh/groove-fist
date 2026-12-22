@@ -1,47 +1,89 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/grid_floor.gdshader" id="1_grid"]
+[ext_resource type="PackedScene" path="res://scenes/game/CityBlock.tscn" id="2_block"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
-background_color = Color(0.09, 0.043, 0.09, 1)
+background_color = Color(0.095, 0.055, 0.135, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.56, 0.5, 0.66, 1)
+ambient_light_energy = 0.65
 tonemap_mode = 3
+ssao_enabled = true
+ssao_radius = 0.8
+ssao_intensity = 0.8
 glow_enabled = true
 glow_intensity = 0.8
 glow_bloom = 0.1
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.22, 0.11, 0.24, 1)
+fog_light_energy = 0.22
+fog_density = 0.002
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
 size = Vector2(30, 30)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.13, 0.105, 0.14, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Grid"]
+resource_local_to_scene = true
+shader = ExtResource("1_grid")
+
+[sub_resource type="StandardMaterial3D" id="Trim"]
+albedo_color = Color(0.105, 0.065, 0.12, 1)
+roughness = 0.86
+
+[sub_resource type="BoxMesh" id="Foundation"]
+material = SubResource("Trim")
+size = Vector3(32, 3, 32)
+
+[sub_resource type="BoxMesh" id="Coping"]
+material = SubResource("Trim")
+size = Vector3(31, 0.12, 0.18)
 
 [sub_resource type="BoxMesh" id="BoxMesh_wall"]
-size = Vector3(30.5, 0.6, 0.5)
+size = Vector3(30, 0.6, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_color = Color(0.72, 0.19, 0.43, 1)
+albedo_color = Color(0.721569, 0.247059, 0.533333, 1)
 emission_enabled = true
-emission = Color(0.52, 0.08, 0.27, 1)
-emission_energy_multiplier = 0.42
+emission = Color(0.721569, 0.247059, 0.533333, 1)
+emission_energy_multiplier = 0.12
 roughness = 0.8
 
 [node name="Arena" type="Node3D"]
 
 [node name="Floor" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_floor")
-surface_material_override/0 = SubResource("StandardMaterial3D_floor")
+surface_material_override/0 = SubResource("Grid")
+
+[node name="Foundation" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1.54, 0)
+mesh = SubResource("Foundation")
 
 [node name="Walls" type="Node3D" parent="."]
 
 [node name="North" type="MeshInstance3D" parent="Walls"]
 position = Vector3(0, 0.3, -15.25)
+scale = Vector3(1.033333, 1, 1)
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("StandardMaterial3D_wall")
 
+[node name="Trim" type="MeshInstance3D" parent="Walls/North"]
+position = Vector3(0, 0.32, -0.18)
+scale = Vector3(0.967742, 1, 1)
+mesh = SubResource("Coping")
+
 [node name="South" type="MeshInstance3D" parent="Walls"]
 position = Vector3(0, 0.3, 15.25)
+scale = Vector3(1.033333, 1, 1)
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="Trim" type="MeshInstance3D" parent="Walls/South"]
+position = Vector3(0, 0.32, 0.18)
+scale = Vector3(0.967742, 1, 1)
+mesh = SubResource("Coping")
 
 [node name="East" type="MeshInstance3D" parent="Walls"]
 position = Vector3(15.25, 0.3, 0)
@@ -49,11 +91,92 @@ rotation_degrees = Vector3(0, 90, 0)
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("StandardMaterial3D_wall")
 
+[node name="Trim" type="MeshInstance3D" parent="Walls/East"]
+position = Vector3(0, 0.32, 0.18)
+scale = Vector3(0.98, 1, 1)
+mesh = SubResource("Coping")
+
 [node name="West" type="MeshInstance3D" parent="Walls"]
 position = Vector3(-15.25, 0.3, 0)
 rotation_degrees = Vector3(0, 90, 0)
 mesh = SubResource("BoxMesh_wall")
 surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="Trim" type="MeshInstance3D" parent="Walls/West"]
+position = Vector3(0, 0.32, -0.18)
+scale = Vector3(0.98, 1, 1)
+mesh = SubResource("Coping")
+
+[node name="Skyline" type="Node3D" parent="."]
+
+[node name="NorthWest" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-16, 2, -24)
+scale = Vector3(1.4, 1, 1.2)
+
+[node name="NorthWestLow" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-8.5, -2.5, -23)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="North" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-1, -3, -28)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1.65, 1, 1.3)
+
+[node name="NorthEastLow" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(7, -3, -24)
+scale = Vector3(0.7, 1, 1.3)
+
+[node name="NorthEast" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(14.5, 3, -25)
+scale = Vector3(1.45, 1, 1)
+
+[node name="WestFar" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-25, -0.5, -17)
+scale = Vector3(1.6, 1, 1.4)
+
+[node name="WestMid" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-22, -2, -6)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(1.7, 1, 1)
+
+[node name="WestHigh" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-29, 2, 0)
+scale = Vector3(1, 1, 1.3)
+
+[node name="WestNear" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-22.5, 0, 6)
+scale = Vector3(1.1, 1, 1.6)
+
+[node name="SouthWest" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(-23, -5, 16)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="EastFar" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(24, 1.5, -16)
+rotation_degrees = Vector3(0, -90, 0)
+scale = Vector3(1.4, 1, 1.6)
+
+[node name="EastLow" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(22, -3, -7.5)
+scale = Vector3(1, 1, 1.1)
+
+[node name="EastHigh" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(30, 1, -4)
+scale = Vector3(1.25, 1, 1.4)
+
+[node name="EastMid" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(24, -0.5, 1)
+rotation_degrees = Vector3(0, -90, 0)
+scale = Vector3(1.2, 1, 1.65)
+
+[node name="EastNear" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(22, -2, 9)
+scale = Vector3(1.15, 1, 1.15)
+
+[node name="SouthEast" parent="Skyline" instance=ExtResource("2_block")]
+position = Vector3(24, -1, 17)
+rotation_degrees = Vector3(0, -90, 0)
+scale = Vector3(0.9, 1, 1.45)
 
 [node name="CameraPivot" type="Node3D" parent="."]
 rotation_degrees = Vector3(-55, 0, 0)
@@ -65,10 +188,37 @@ fov = 40.0
 far = 200.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-45, -30, 0)
-light_color = Color(1, 0.76, 0.86, 1)
-light_energy = 1.1
+rotation_degrees = Vector3(-48, -62, 0)
+light_cull_mask = 1
+light_color = Color(1, 0.915, 0.94, 1)
+light_energy = 1.15
+light_angular_distance = 1.4
 shadow_enabled = true
+directional_shadow_max_distance = 75.0
+
+[node name="NorthWestLight" type="OmniLight3D" parent="."]
+position = Vector3(-14, 3, -14)
+light_color = Color(1, 0.309804, 0.847059, 1)
+light_energy = 5.0
+omni_range = 9.0
+
+[node name="NorthEastLight" type="OmniLight3D" parent="."]
+position = Vector3(14, 3, -14)
+light_color = Color(1, 0.756863, 0.301961, 1)
+light_energy = 4.0
+omni_range = 9.0
+
+[node name="SouthEastLight" type="OmniLight3D" parent="."]
+position = Vector3(14, 3, 14)
+light_color = Color(1, 0.309804, 0.847059, 1)
+light_energy = 5.0
+omni_range = 9.0
+
+[node name="SouthWestLight" type="OmniLight3D" parent="."]
+position = Vector3(-14, 3, 14)
+light_color = Color(1, 0.756863, 0.301961, 1)
+light_energy = 4.0
+omni_range = 9.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_arena")
