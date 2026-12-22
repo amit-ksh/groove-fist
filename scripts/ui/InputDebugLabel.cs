@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 /// <summary>
-/// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, tier, seed, render scale, held keys and
+/// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, wave, seed, render scale, held keys and
 /// recent input frames. F3 toggles god mode (no life loss). Release builds remove it entirely.
 /// </summary>
 public partial class InputDebugLabel : Label
@@ -67,7 +67,7 @@ public partial class InputDebugLabel : Label
         }
         else if (key.Keycode == Key.F3)
         {
-            var lives = GetNode<PulseRonin.Gameplay.LivesManager>("%LivesManager");
+            var lives = GetNode<RoninRumble.Gameplay.LivesManager>("%LivesManager");
             lives.Enabled = !lives.Enabled;
             GetNode<HudController>("%Hud").ShowHint(lives.Enabled ? "GOD MODE OFF" : "GOD MODE ON (debug)");
             GetViewport().SetInputAsHandled();
@@ -79,9 +79,9 @@ public partial class InputDebugLabel : Label
         if ((_untilHeader -= delta) <= 0d)
         {
             _untilHeader = HeaderSeconds;
-            var director = GetNode<PulseRonin.Gameplay.DifficultyDirector>("%DifficultyDirector");
-            var state = GetNode<PulseRonin.Core.GameState>("/root/GameState");
-            _header = $"FPS {Engine.GetFramesPerSecond():0}  TIER {director.CurrentTier}  SEED {state.Seed}  " +
+            var director = GetNode<RoninRumble.Gameplay.DifficultyDirector>("%DifficultyDirector");
+            var state = GetNode<RoninRumble.Core.GameState>("/root/GameState");
+            _header = $"FPS {Engine.GetFramesPerSecond():0}  WAVE {director.CurrentWave}  SEED {state.Seed}  " +
                       $"3D {GetViewport().Scaling3DScale:0.0}  {state.Setup.Mode}";
             UpdateText();
         }

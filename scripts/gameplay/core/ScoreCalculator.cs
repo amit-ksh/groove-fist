@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 public static class ScoreCalculator
 {

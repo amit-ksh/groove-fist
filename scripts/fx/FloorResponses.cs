@@ -1,17 +1,17 @@
 using Godot;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Fx;
+namespace RoninRumble.Fx;
 
 public partial class FloorResponses : Node
 {
-    private static readonly StringName WaveTime = new("wave_time");
-    private static readonly StringName SpawnWave = new("spawn_wave");
+    private static readonly StringName RippleTime = new("ripple_time");
+    private static readonly StringName SpawnRipple = new("spawn_ripple");
     private static readonly StringName SpawnColor = new("spawn_color");
-    private static readonly StringName KillWaves = new("kill_waves");
+    private static readonly StringName KillRipples = new("kill_ripples");
 
-    private readonly Vector4[] _killWaves = new Vector4[8];
+    private readonly Vector4[] _KillRipples = new Vector4[8];
     private EnemySpawner _spawner = null!;
     private Node3D _player = null!;
     private MeshInstance3D _floor = null!;
@@ -49,7 +49,7 @@ public partial class FloorResponses : Node
     {
         _time += delta;
         var active = _time < _expiry;
-        _grid.SetShaderParameter(WaveTime, active ? (float)_time : -1f);
+        _grid.SetShaderParameter(RippleTime, active ? (float)_time : -1f);
         if (!active)
         {
             SetProcess(false);
@@ -69,18 +69,18 @@ public partial class FloorResponses : Node
         var edge = direction * (_halfExtent / extent);
         var key = KeyPalette.Get(enemy.FirstKey);
         _grid.SetShaderParameter(SpawnColor, new Color(key.Red, key.Green, key.Blue));
-        _grid.SetShaderParameter(SpawnWave, StartWave(edge, SpawnDurationSeconds));
+        _grid.SetShaderParameter(SpawnRipple, StartRipple(edge, SpawnDurationSeconds));
     }
 
     private void OnEnemyDefeated(EnemyController enemy)
     {
         var hero = _floor.ToLocal(_player.GlobalPosition);
-        _killWaves[_nextKill] = StartWave(new Vector2(hero.X, hero.Z), KillDurationSeconds);
-        _nextKill = (_nextKill + 1) % _killWaves.Length;
-        _grid.SetShaderParameter(KillWaves, _killWaves);
+        _KillRipples[_nextKill] = StartRipple(new Vector2(hero.X, hero.Z), KillDurationSeconds);
+        _nextKill = (_nextKill + 1) % _KillRipples.Length;
+        _grid.SetShaderParameter(KillRipples, _KillRipples);
     }
 
-    private Vector4 StartWave(Vector2 origin, float duration)
+    private Vector4 StartRipple(Vector2 origin, float duration)
     {
         var end = (float)_time + duration;
         _expiry = Mathf.Max(_expiry, end);

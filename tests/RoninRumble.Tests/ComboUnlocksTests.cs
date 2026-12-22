@@ -1,7 +1,7 @@
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class ComboUnlocksTests
 {

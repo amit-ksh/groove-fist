@@ -1,8 +1,8 @@
-namespace PulseRonin.Audio;
+namespace RoninRumble.Audio;
 
 public enum Stinger
 {
-    TierUp,
+    WaveUp,
     Milestone,
     NewHighScore,
     Warden

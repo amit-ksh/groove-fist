@@ -1,4 +1,4 @@
-namespace PulseRonin.Combos;
+namespace RoninRumble.Combos;
 
 public static class MasteredUnlocks
 {

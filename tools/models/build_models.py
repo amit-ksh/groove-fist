@@ -1,4 +1,4 @@
-"""Builds every Pulse Ronin character as a rigged, animated .glb.
+"""Builds every Ronin Rumble character as a rigged, animated .glb.
 
 Run headless from the repo root:
 

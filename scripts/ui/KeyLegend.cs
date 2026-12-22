@@ -1,11 +1,11 @@
 using System;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Inputs;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Inputs;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public partial class KeyLegend : RichTextLabel
 {

@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 public static class TargetSelector
 {

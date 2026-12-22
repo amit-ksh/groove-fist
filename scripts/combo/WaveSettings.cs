@@ -1,14 +1,14 @@
 using System;
 
-namespace PulseRonin.Combos;
+namespace RoninRumble.Combos;
 
-public readonly record struct TierSettings
+public readonly record struct WaveSettings
 {
     private const ComboUnlocks AllUnlocks = ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold |
         ComboUnlocks.Mash | ComboUnlocks.Reverse | ComboUnlocks.Mirror | ComboUnlocks.Decoy;
 
-    public TierSettings(
-        int tier,
+    public WaveSettings(
+        int wave,
         float budgetMin,
         float budgetMax,
         int maxOnScreen,
@@ -17,9 +17,9 @@ public readonly record struct TierSettings
         ComboUnlocks unlocks,
         float modifierChance)
     {
-        if (tier < 1)
+        if (wave < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(tier));
+            throw new ArgumentOutOfRangeException(nameof(wave));
         }
 
         if (!float.IsFinite(budgetMin) || !float.IsFinite(budgetMax) || budgetMin <= 0f || budgetMax < budgetMin)
@@ -52,7 +52,7 @@ public readonly record struct TierSettings
             throw new ArgumentOutOfRangeException(nameof(modifierChance));
         }
 
-        Tier = tier;
+        Wave = wave;
         BudgetMin = budgetMin;
         BudgetMax = budgetMax;
         MaxOnScreen = maxOnScreen;
@@ -62,7 +62,7 @@ public readonly record struct TierSettings
         ModifierChance = modifierChance;
     }
 
-    public int Tier { get; }
+    public int Wave { get; }
     public float BudgetMin { get; }
     public float BudgetMax { get; }
     public int MaxOnScreen { get; }

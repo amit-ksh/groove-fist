@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 using Xunit;
-using ComboType = PulseRonin.Combos.Combo;
+using ComboType = RoninRumble.Combos.Combo;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class ComboGeneratorTests
 {
@@ -40,7 +40,7 @@ public sealed class ComboGeneratorTests
     }
 
     [Fact]
-    public void GeneratedComboCostNeverExceedsTheTierBudget()
+    public void GeneratedComboCostNeverExceedsTheWaveBudget()
     {
         var settings = Settings(6, 6f, 8f, AllUnlocked, 0.4f);
 
@@ -214,13 +214,13 @@ public sealed class ComboGeneratorTests
     private const ComboUnlocks AllUnlocked = ComboUnlocks.Tap | ComboUnlocks.Chord |
         ComboUnlocks.Hold | ComboUnlocks.Mash | ComboUnlocks.Reverse | ComboUnlocks.Mirror | ComboUnlocks.Decoy;
 
-    private static TierSettings Settings(
-        int tier,
+    private static WaveSettings Settings(
+        int wave,
         float budgetMin,
         float budgetMax,
         ComboUnlocks unlocks,
         float modifierChance) =>
-        new(tier, budgetMin, budgetMax, 8, 1f, 6f, unlocks, modifierChance);
+        new(wave, budgetMin, budgetMax, 8, 1f, 6f, unlocks, modifierChance);
 
     private static void AssertAllowed(ComboType combo, ComboUnlocks unlocks)
     {

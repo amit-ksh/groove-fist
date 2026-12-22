@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
-using PulseRonin.Ui;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
+using RoninRumble.Ui;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class GameController : Node
 {
@@ -61,7 +61,7 @@ public partial class GameController : Node
         _events.StreakMilestoneReached += OnStreakMilestoneReached;
         _events.GameOver += OnGameOver;
         _hud.UpdateRunState(_runState);
-        _hud.SetTier(_difficultyDirector.CurrentTier, (int)(_difficultyDirector.TierProgress * 100d));
+        _hud.SetWave(_difficultyDirector.CurrentWave, (int)(_difficultyDirector.WaveProgress * 100d));
     }
 
     public override void _ExitTree()

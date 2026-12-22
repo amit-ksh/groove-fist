@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Audio.Core;
+using RoninRumble.Audio.Core;
 
-namespace PulseRonin.Audio;
+namespace RoninRumble.Audio;
 
 /// <summary>Autoload for music: menu and game-over loops, layered run stems, stingers and the low-life heartbeat.</summary>
 public partial class MusicDirector : Node
@@ -22,7 +22,7 @@ public partial class MusicDirector : Node
     private const string StingerFolder = "res://assets/audio/stingers/";
 
     private static readonly string[] StingerFiles =
-        { "stinger_tier_up", "stinger_milestone", "stinger_newhighscore", "stinger_warden" };
+        { "stinger_wave_up", "stinger_milestone", "stinger_newhighscore", "stinger_warden" };
 
     private readonly AudioStream[] _stingers = new AudioStream[StingerFiles.Length];
     private readonly Tween?[] _layerTweens = new Tween?[6];
@@ -107,14 +107,14 @@ public partial class MusicDirector : Node
         _runA.Play();
     }
 
-    public void SetState(int tier, int lives, bool overdrive)
+    public void SetState(int wave, int lives, bool overdrive)
     {
         if (!_inRun)
         {
             return;
         }
 
-        var next = MusicMix.For(tier, lives, overdrive);
+        var next = MusicMix.For(wave, lives, overdrive);
         if (next.IntenseTrack != _layers.IntenseTrack)
         {
             Crossfade(next.IntenseTrack ? _runA : _runB, next.IntenseTrack ? _runB : _runA);

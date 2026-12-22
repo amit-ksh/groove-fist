@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class RunStateTests
 {
@@ -69,18 +69,18 @@ public sealed class RunStateTests
     }
 
     [Fact]
-    public void TierAdvanceAwardsClearAndNoHitBonusesAndResetsTierDamage()
+    public void WaveAdvanceAwardsClearAndNoHitBonusesAndResetsWaveDamage()
     {
         var state = new RunState();
 
-        state.AdvanceTier();
-        Assert.Equal(2, state.TierReached);
+        state.AdvanceWave();
+        Assert.Equal(2, state.WaveReached);
         Assert.Equal(3_000, state.Score);
 
         state.LoseLife();
-        state.AdvanceTier();
+        state.AdvanceWave();
 
-        Assert.Equal(3, state.TierReached);
+        Assert.Equal(3, state.WaveReached);
         Assert.Equal(6_000, state.Score);
     }
 
@@ -151,13 +151,13 @@ public sealed class RunStateTests
         state.AddPoints(1_000);
         state.RecordKill(1_000);
         state.RecordInput(true);
-        state.AdvanceTier();
+        state.AdvanceWave();
 
         Assert.True(state.IsGameOver);
         Assert.Equal(0, state.Lives);
         Assert.Equal(49_000, state.Score);
         Assert.Equal(0, state.Kills);
-        Assert.Equal(1, state.TierReached);
+        Assert.Equal(1, state.WaveReached);
         Assert.Equal(0, state.InputAttempts);
     }
 }

@@ -5,11 +5,11 @@ $ErrorActionPreference = 'Continue'
 if (-not $Godot) { $Godot = 'C:\Godot_v4.3-stable_mono_win64\Godot_v4.3-stable_mono_win64_console.exe' }
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    dotnet build PulseRonin.csproj --nologo -v q
+    dotnet build RoninRumble.csproj --nologo -v q
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $failed = 0
     # Every scene starts from an empty save and default settings of its own, never the player's files.
-    $saveDir = Join-Path ([IO.Path]::GetTempPath()) 'pulse-ronin-tests'
+    $saveDir = Join-Path ([IO.Path]::GetTempPath()) 'ronin-rumble-tests'
     New-Item -ItemType Directory -Force $saveDir | Out-Null
     foreach ($scene in Get-ChildItem tests/Godot -Filter '*Test.tscn') {
         $save = Join-Path $saveDir "$($scene.BaseName).json"

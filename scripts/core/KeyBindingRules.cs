@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public static class KeyBindingRules
 {

@@ -1,8 +1,8 @@
 using System;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public class GameModeTests
 {
@@ -26,10 +26,10 @@ public class GameModeTests
         Assert.False(RunSetup.Daily(Today, false).Ranked);
         Assert.True(RunSetup.Endless().Ranked);
         Assert.False(RunSetup.Practice(4).Ranked);
-        Assert.Equal(4, RunSetup.Practice(4).StartTier);
-        Assert.Equal(RunSetup.MaxPracticeTier, RunSetup.Practice(99).StartTier);
-        Assert.Equal(1, RunSetup.Practice(-3).StartTier);
-        Assert.True(RunSetup.Practice(2).HoldsTier && RunSetup.Tutorial().HoldsTier && !RunSetup.Endless().HoldsTier);
+        Assert.Equal(4, RunSetup.Practice(4).StartWave);
+        Assert.Equal(RunSetup.MaxPracticeWave, RunSetup.Practice(99).StartWave);
+        Assert.Equal(1, RunSetup.Practice(-3).StartWave);
+        Assert.True(RunSetup.Practice(2).HoldsWave && RunSetup.Tutorial().HoldsWave && !RunSetup.Endless().HoldsWave);
     }
 
     [Fact]
@@ -58,12 +58,12 @@ public class GameModeTests
     }
 
     [Fact]
-    public void RunsAndClocksCanStartAboveTierOne()
+    public void RunsAndClocksCanStartAboveWaveOne()
     {
-        Assert.Equal(6, new RunState(6).TierReached);
-        Assert.Equal(6, new TierClock(45d, 6).CurrentTier);
+        Assert.Equal(6, new RunState(6).WaveReached);
+        Assert.Equal(6, new WaveClock(45d, 6).CurrentWave);
         Assert.Throws<ArgumentOutOfRangeException>(() => new RunState(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TierClock(45d, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new WaveClock(45d, 0));
     }
 
     [Fact]
@@ -108,6 +108,8 @@ public class GameModeTests
         var loaded = SaveData.FromJson(legacy);
 
         Assert.Equal(123450, loaded.HighScores.Entries[0].Score);
+        Assert.Equal(9, loaded.HighScores.Entries[0].Wave);
+        Assert.Contains("\"tier\": 9", loaded.ToJson());
         Assert.False(loaded.TutorialDone);
         Assert.Equal(0, loaded.Runs);
     }

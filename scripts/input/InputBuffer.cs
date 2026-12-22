@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 
-namespace PulseRonin.Inputs;
+namespace RoninRumble.Inputs;
 
 public partial class InputBuffer : Node
 {

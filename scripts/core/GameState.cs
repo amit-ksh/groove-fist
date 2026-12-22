@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public partial class GameState : Node
 {
@@ -15,7 +15,7 @@ public partial class GameState : Node
 
     private const ulong AudioReleaseMsec = 150;
 
-    // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its tiers) must outlive
+    // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its waves) must outlive
     // every C# reference to it. If the GC finalises such a graph in one collection, Godot 4.3 frees the children
     // natively before their own finalisers run and aborts with "gchandle.is_released()". Only that graph is pinned:
     // EnemyDefinition has no scripted children, and keeping its model scenes resident crashed release builds on exit.
@@ -26,11 +26,37 @@ public partial class GameState : Node
     public override void _Ready()
     {
         GetTree().AutoAcceptQuit = false;
-        // config/name stays "PulseRonin": it names the user:// folder, and renaming it would orphan existing saves.
-        DisplayServer.WindowSetTitle("Pulse Ronin");
+        CopyLegacyUserFiles();
         foreach (var path in PinnedResources)
         {
             _pinned.Add(GD.Load<Resource>(path));
+        }
+    }
+
+    /// <summary>
+    /// The game was called PulseRonin until v1.1, and config/name names the user:// folder. Copies the old folder's
+    /// save and settings once, before SaveSystem and Settings (later autoloads) read them. Never overwrites.
+    /// </summary>
+    private static void CopyLegacyUserFiles()
+    {
+        var current = OS.GetUserDataDir();
+        var legacy = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(current) ?? current, "PulseRonin");
+        foreach (var file in new[] { "save.json", "settings.json" })
+        {
+            var from = System.IO.Path.Combine(legacy, file);
+            var to = System.IO.Path.Combine(current, file);
+            try
+            {
+                if (System.IO.File.Exists(from) && !System.IO.File.Exists(to))
+                {
+                    System.IO.Directory.CreateDirectory(current);
+                    System.IO.File.Copy(from, to);
+                }
+            }
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+            {
+                GD.PushWarning($"Could not copy {from}: {error.Message}");
+            }
         }
     }
 
@@ -97,7 +123,7 @@ public partial class GameState : Node
     {
         Seed = seed;
         IsPaused = false;
-        CurrentRun = new RunState(Setup.StartTier);
+        CurrentRun = new RunState(Setup.StartWave);
         return CurrentRun;
     }
 }

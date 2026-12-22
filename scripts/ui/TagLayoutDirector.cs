@@ -1,8 +1,8 @@
 using Godot;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 /// <summary>
 /// Runs the GDD 6 tag layout every frame: projects each enemy's tag to the screen, compacts all but the

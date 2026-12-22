@@ -1,13 +1,13 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class ModelsTest : Node
 {

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Godot;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public partial class SaveSystem : Node
 {
@@ -42,12 +42,12 @@ public partial class SaveSystem : Node
     public bool TrySubmitScore(
         string name,
         long score,
-        int tier,
+        int wave,
         int bestStreak,
         long seed,
         bool assisted = false)
     {
-        var entry = new LeaderboardEntry(name, score, tier, bestStreak, DateTimeOffset.UtcNow, seed, assisted);
+        var entry = new LeaderboardEntry(name, score, wave, bestStreak, DateTimeOffset.UtcNow, seed, assisted);
         return TrySubmitScore(entry);
     }
 

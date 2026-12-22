@@ -2,14 +2,14 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Fx;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
-using PulseRonin.Ui;
+using RoninRumble.Core;
+using RoninRumble.Fx;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
+using RoninRumble.Ui;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class SettingsTest : Node
 {
@@ -109,7 +109,7 @@ public partial class SettingsTest : Node
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         await Until(() => spawner.ActiveEnemies.Count > 0);
         var enemy = spawner.ActiveEnemies[0];
-        Check(enemy.EffectiveApproachTimeSeconds > 7.7f, $"Assist should slow tier 1 to 7.8 s, got {enemy.EffectiveApproachTimeSeconds:0.00}.");
+        Check(enemy.EffectiveApproachTimeSeconds > 7.7f, $"Assist should slow wave 1 to 7.8 s, got {enemy.EffectiveApproachTimeSeconds:0.00}.");
         var run = _state.CurrentRun;
         while (!run.IsGameOver)
         {

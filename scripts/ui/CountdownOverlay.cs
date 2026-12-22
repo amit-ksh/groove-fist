@@ -1,13 +1,13 @@
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 /// <summary>
-/// GDD 12: runs started from the menu open with 3-2-1-GO. Spawning and the tier clock wait for it;
+/// GDD 12: runs started from the menu open with 3-2-1-GO. Spawning and the wave clock wait for it;
 /// Retry skips it so a restart stays under a second. sfx_countdown beeps at 0, 1 and 2 s and gongs at 3 s.
 /// </summary>
 public partial class CountdownOverlay : Control

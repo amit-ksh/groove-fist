@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Combos;
+namespace RoninRumble.Combos;
 
 public sealed record Mash : ComboElement
 {

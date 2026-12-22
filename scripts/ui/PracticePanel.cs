@@ -1,18 +1,18 @@
 using System;
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
-/// <summary>GDD 10 Practice: pick a tier (held, never advancing), no score saved. Also replays the tutorial.</summary>
+/// <summary>GDD 10 Practice: pick a wave (held, never advancing), no score saved. Also replays the tutorial.</summary>
 public partial class PracticePanel : Control
 {
     // The cached instance GameState pins for the app lifetime (see GameState.PinnedResources).
     private DifficultyConfig _config = null!;
     private Label _description = null!;
-    private HSlider _tier = null!;
+    private HSlider _wave = null!;
 
     public event Action? Closed;
 
@@ -40,20 +40,20 @@ public partial class PracticePanel : Control
         content.AddThemeConstantOverride("separation", 14);
         margin.AddChild(content);
         content.AddChild(UiStyle.CreateLabel("PRACTICE", 32, UiStyle.Accent, HorizontalAlignment.Center));
-        content.AddChild(UiStyle.CreateLabel("Pick a tier to drill. It never advances, and scores are not saved.", 16,
+        content.AddChild(UiStyle.CreateLabel("Pick a wave to drill. It never advances, and scores are not saved.", 16,
             UiStyle.MutedText, HorizontalAlignment.Center));
 
-        _tier = UiStyle.CreateSlider(1, RunSetup.MaxPracticeTier, 1, 1);
-        _tier.Name = "TierSlider";
+        _wave = UiStyle.CreateSlider(1, RunSetup.MaxPracticeWave, 1, 1);
+        _wave.Name = "WaveSlider";
         _description = UiStyle.CreateLabel(string.Empty, 17, UiStyle.Text, HorizontalAlignment.Center);
         _description.CustomMinimumSize = new Vector2(0, 52);
-        _tier.ValueChanged += _ => Describe();
-        content.AddChild(_tier);
+        _wave.ValueChanged += _ => Describe();
+        content.AddChild(_wave);
         content.AddChild(_description);
         Describe();
 
         var start = UiStyle.CreateButton("START PRACTICE");
-        start.Pressed += () => Launch(RunSetup.Practice((int)_tier.Value));
+        start.Pressed += () => Launch(RunSetup.Practice((int)_wave.Value));
         content.AddChild(start);
         var tutorial = UiStyle.CreateButton("REPLAY TUTORIAL");
         tutorial.Pressed += () => Launch(RunSetup.Tutorial());
@@ -61,17 +61,17 @@ public partial class PracticePanel : Control
         var back = UiStyle.CreateButton("BACK");
         back.Pressed += () => Closed?.Invoke();
         content.AddChild(back);
-        _tier.GrabFocus();
+        _wave.GrabFocus();
     }
 
     private void Describe()
     {
-        var tier = (int)_tier.Value;
-        var data = _config.Tiers[Math.Min(tier, _config.Tiers.Count) - 1];
+        var wave = (int)_wave.Value;
+        var data = _config.Waves[Math.Min(wave, _config.Waves.Count) - 1];
         var types = string.Join(", ", data.Unlocks);
         var enemies = string.Join(", ", data.EnemyTypes);
-        var warden = _config.WardenEveryTiers > 0 && tier % _config.WardenEveryTiers == 0 ? " + the Warden" : string.Empty;
-        _description.Text = $"TIER {tier}\n{types}  ·  {enemies}{warden}";
+        var warden = _config.WardenEveryWaves > 0 && wave % _config.WardenEveryWaves == 0 ? " + the Warden" : string.Empty;
+        _description.Text = $"WAVE {wave}\n{types}  ·  {enemies}{warden}";
     }
 
     private void Launch(RunSetup setup)

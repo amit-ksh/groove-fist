@@ -2,10 +2,10 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 /// <summary>
 /// Windowed screenshots of the menus and run openings for visual review:

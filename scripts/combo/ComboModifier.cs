@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Combos;
+namespace RoninRumble.Combos;
 
 [Flags]
 public enum ComboModifier

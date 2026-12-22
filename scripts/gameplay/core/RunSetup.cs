@@ -1,11 +1,11 @@
 using System;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>How the next run starts. The menu chooses it; Retry repeats it without the countdown.</summary>
 /// <param name="Seed">0 picks a random seed.</param>
 /// <param name="Ranked">Whether the score can enter a leaderboard (Endless, or the first Daily attempt of the day).</param>
-public sealed record RunSetup(GameMode Mode, long Seed, int StartTier, bool Countdown, bool Ranked)
+public sealed record RunSetup(GameMode Mode, long Seed, int StartWave, bool Countdown, bool Ranked)
 {
     public const float AssistApproachFactor = 1.3f;
 
@@ -18,8 +18,8 @@ public sealed record RunSetup(GameMode Mode, long Seed, int StartTier, bool Coun
 
     public static readonly RunSetup Default = new(GameMode.Endless, 0, 1, false, true);
 
-    /// <summary>Practice and the tutorial hold their tier instead of advancing every 45 s.</summary>
-    public bool HoldsTier => Mode is GameMode.Practice or GameMode.Tutorial;
+    /// <summary>Practice and the tutorial hold their wave instead of advancing every 45 s.</summary>
+    public bool HoldsWave => Mode is GameMode.Practice or GameMode.Tutorial;
 
     public RunSetup ForRetry() => this with { Countdown = false, Ranked = Mode == GameMode.Endless && !Assisted };
 
@@ -28,10 +28,10 @@ public sealed record RunSetup(GameMode Mode, long Seed, int StartTier, bool Coun
     public static RunSetup Daily(DateOnly utcDate, bool firstAttemptToday) =>
         new(GameMode.Daily, DailySeed.For(utcDate), 1, true, firstAttemptToday);
 
-    public static RunSetup Practice(int tier) =>
-        new(GameMode.Practice, 0, Math.Clamp(tier, 1, MaxPracticeTier), true, false);
+    public static RunSetup Practice(int wave) =>
+        new(GameMode.Practice, 0, Math.Clamp(wave, 1, MaxPracticeWave), true, false);
 
     public static RunSetup Tutorial() => new(GameMode.Tutorial, 0, 1, false, false);
 
-    public const int MaxPracticeTier = 15;
+    public const int MaxPracticeWave = 15;
 }

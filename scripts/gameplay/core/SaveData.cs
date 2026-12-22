@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>
 /// Everything in user://save.json (TECH_DESIGN section 10). Sections are read independently, so a damaged

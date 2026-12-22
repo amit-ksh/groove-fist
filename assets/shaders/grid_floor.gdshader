@@ -8,9 +8,9 @@ uniform float grout_width : hint_range(0.05, 0.2) = 0.105;
 uniform vec4 spawn_color : source_color;
 uniform vec4 kill_color : source_color = vec4(1.0, 0.514, 0.784, 1.0);
 // xy: floor-local origin, z: expiry on the pausable clock, w: duration.
-uniform vec4 spawn_wave;
-uniform vec4 kill_waves[8];
-uniform float wave_time = -1.0;
+uniform vec4 spawn_ripple;
+uniform vec4 kill_ripples[8];
+uniform float ripple_time = -1.0;
 // Corner light pools: Godot's omni falloff and Lambert term for lights 3 m above the corners, evaluated here
 // instead of as four clustered OmniLight3Ds (about 4 ms of GPU time on integrated graphics at 1080p).
 uniform vec4 pool_pink : source_color = vec4(1.0, 0.309804, 0.847059, 1.0);
@@ -24,11 +24,11 @@ void vertex() {
     floor_position = VERTEX.xz;
 }
 
-float wave(vec4 pulse, float reach) {
-    if (wave_time >= pulse.z) {
+float ripple(vec4 pulse, float reach) {
+    if (ripple_time >= pulse.z) {
         return 0.0;
     }
-    float remaining = (pulse.z - wave_time) / pulse.w;
+    float remaining = (pulse.z - ripple_time) / pulse.w;
     float radius = (1.0 - remaining) * reach;
     float offset = abs(length(floor_position - pulse.xy) - radius);
     return (1.0 - smoothstep(0.0, 0.65, offset)) * remaining;
@@ -60,10 +60,10 @@ void fragment() {
         + pool(vec2(c, c), pool_pink.rgb, 5.8) + pool(vec2(-c, c), pool_amber.rgb, 4.6);
     EMISSION = ALBEDO * pools;
 
-    if (wave_time >= 0.0) {
-        vec3 response = spawn_color.rgb * wave(spawn_wave, 9.0) * 0.14;
-        for (int i = 0; i < kill_waves.length(); i++) {
-            response = max(response, kill_color.rgb * wave(kill_waves[i], 15.0) * 0.16);
+    if (ripple_time >= 0.0) {
+        vec3 response = spawn_color.rgb * ripple(spawn_ripple, 9.0) * 0.14;
+        for (int i = 0; i < kill_ripples.length(); i++) {
+            response = max(response, kill_color.rgb * ripple(kill_ripples[i], 15.0) * 0.16);
         }
         EMISSION += response * tile;
     }

@@ -1,31 +1,31 @@
-# Audio Design — Pulse Ronin
+# Audio Design — Ronin Rumble
 
 The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **not** synced to or generated from music. The music only reacts to game state through intensity layers.
 
 ## 1. Music direction
 - **Genre:** dark synthwave / electro-trap with Japanese percussion (taiko, shakuhachi-like lead, koto plucks). Think "neon dojo at midnight".
 - **Tempo:** 120–140 BPM, 4/4. Tracks must loop seamlessly.
-- **Mood:** focused and driving, getting aggressive at high tiers.
+- **Mood:** focused and driving, getting aggressive at high waves.
 
 ## 2. Track list
 | ID | Use | Length | Structure |
 |---|---|---|---|
 | `mus_menu` | main menu, leaderboard | 1:30 loop | calm pads, light koto, slow beat |
-| `mus_run_a` | in-game, tiers 1–6 | 2:00–3:00 loop | 3 stems (see section 3) |
-| `mus_run_b` | in-game, tiers 7+ (crossfade) | 2:00–3:00 loop | 3 stems, harder, faster feel |
+| `mus_run_a` | in-game, waves 1–6 | 2:00–3:00 loop | 3 stems (see section 3) |
+| `mus_run_b` | in-game, waves 7+ (crossfade) | 2:00–3:00 loop | 3 stems, harder, faster feel |
 | `mus_gameover` | game-over screen | 0:20 loop | slow, filtered version of the run theme |
-| `stinger_tier_up` | new tier | 2 s | rising riser and hit |
+| `stinger_wave_up` | new wave | 2 s | rising riser and hit |
 | `stinger_milestone` | streak 10/25/50/100 | 1.5 s | short heroic brass/synth stab |
 | `stinger_newhighscore` | new high score | 3 s | triumphant |
 | `stinger_warden` | Warden appears | 3 s | taiko and low horn |
 
-**MVP:** `mus_menu`, `mus_run_a` (at least 2 stems), and `stinger_tier_up`.
+**MVP:** `mus_menu`, `mus_run_a` (at least 2 stems), and `stinger_wave_up`.
 
 ## 3. Adaptive layering (no music analysis)
 In-game tracks are made of **stems that share the exact same length and tempo**:
 1. **Base:** pads, bass, light percussion (always playing)
-2. **Drive:** full drums and arps (fade in at tier 3)
-3. **Peak:** lead melody and extra percussion (fade in at tier 5, or during Overdrive)
+2. **Drive:** full drums and arps (fade in at wave 3)
+3. **Peak:** lead melody and extra percussion (fade in at wave 5, or during Overdrive)
 
 Implementation: Godot 4.3 `AudioStreamSynchronized` plays all stems in sync, and `MusicDirector.cs` changes per-stem volume with tweens (0.8 s fade). Overdrive adds a low-pass on the **Music** bus (cutoff to 900 Hz) plus pitch 0.95 for a slow-mo feel. At 1 life, the Peak layer drops and a heartbeat SFX loop fades in.
 

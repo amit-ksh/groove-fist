@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class ScoreManager : Node
 {

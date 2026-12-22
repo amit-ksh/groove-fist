@@ -2,15 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Fx;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
+using RoninRumble.Audio;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Fx;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class OverdriveTest : Node
 {
@@ -49,11 +49,11 @@ public partial class OverdriveTest : Node
         _spawner.Seed = 9;
         _game.GetNode<DifficultyDirector>("DifficultyDirector").Config = new DifficultyConfig
         {
-            Tiers = new Godot.Collections.Array<DifficultyTierData>
+            Waves = new Godot.Collections.Array<DifficultyWaveData>
             {
                 new()
                 {
-                    Tier = 1, BudgetMin = 2, BudgetMax = 3, MaxOnScreen = 2, SpawnInterval = 0.4f, ApproachTime = 30f,
+                    Wave = 1, BudgetMin = 2, BudgetMax = 3, MaxOnScreen = 2, SpawnInterval = 0.4f, ApproachTime = 30f,
                     Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord", "Reverse" }, ModifierChance = 1f
                 }
             }
@@ -160,7 +160,7 @@ public partial class OverdriveTest : Node
             _overdrive.Meter.RecordKill(OverdriveMeter.BigComboGlyphs);
         }
 
-        _game.GetNode<PulseRonin.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1d, true, false);
+        _game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1d, true, false);
     }
 
     private async Task Kill()

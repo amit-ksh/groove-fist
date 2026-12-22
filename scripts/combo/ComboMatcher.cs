@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using PulseRonin.Inputs;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Combos;
+namespace RoninRumble.Combos;
 
 public sealed class ComboMatcher
 {

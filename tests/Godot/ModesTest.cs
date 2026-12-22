@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class ModesTest : Node
 {
@@ -27,7 +27,7 @@ public partial class ModesTest : Node
             await CheckPractice();
             await CheckDaily();
             _state.Setup = RunSetup.Default;
-            GD.Print("PASS: tutorial lessons and handover, countdown, held practice tier, daily seed and boards.");
+            GD.Print("PASS: tutorial lessons and handover, countdown, held practice wave, daily seed and boards.");
             _state.Quit();
         }
         catch (Exception error)
@@ -71,7 +71,7 @@ public partial class ModesTest : Node
         var (game, spawner) = await Start(RunSetup.Endless());
         var label = game.GetNode("CountdownLayer/Countdown").GetChild<Label>(0);
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        Check(label.Text == "3" && director.Held, "The countdown must open on 3 and hold the tier clock.");
+        Check(label.Text == "3" && director.Held, "The countdown must open on 3 and hold the wave clock.");
         await Wait(2.9);
         Check(spawner.ActiveEnemies.Count == 0, "Nothing may spawn during the countdown.");
         await Wait(0.3);
@@ -86,9 +86,9 @@ public partial class ModesTest : Node
         var (game, _) = await Start(RunSetup.Practice(4) with { Countdown = false });
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
         var run = _state.CurrentRun;
-        Check(director.CurrentTier == 4 && run.TierReached == 4 && director.Held, "Practice must start held at the chosen tier.");
+        Check(director.CurrentWave == 4 && run.WaveReached == 4 && director.Held, "Practice must start held at the chosen wave.");
         await Wait(50);
-        Check(director.CurrentTier == 4, "Practice must never advance the tier.");
+        Check(director.CurrentWave == 4, "Practice must never advance the wave.");
         while (!run.IsGameOver)
         {
             run.LoseLife();

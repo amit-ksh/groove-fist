@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>GDD section 10: everyone gets the same seed for the same UTC day.</summary>
 public static class DailySeed
@@ -9,7 +9,7 @@ public static class DailySeed
     public static long For(DateOnly utcDate)
     {
         // FNV-1a over a stable date string: identical on every platform and runtime, never zero.
-        var text = "PULSE-RONIN-" + utcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var text = "RONIN-RUMBLE-" + utcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var hash = 14695981039346656037UL;
         foreach (var character in text)
         {

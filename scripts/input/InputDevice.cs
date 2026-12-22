@@ -1,4 +1,4 @@
-namespace PulseRonin.Inputs;
+namespace RoninRumble.Inputs;
 
 public enum InputDevice
 {

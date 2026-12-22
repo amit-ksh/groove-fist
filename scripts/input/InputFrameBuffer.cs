@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 
-namespace PulseRonin.Inputs;
+namespace RoninRumble.Inputs;
 
 public sealed class InputFrameBuffer
 {

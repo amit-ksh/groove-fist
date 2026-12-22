@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>GDD 9.3: fills per clean kill, triggers when full, lasts eight seconds of real time.</summary>
 public sealed class OverdriveMeter

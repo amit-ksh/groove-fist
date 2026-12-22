@@ -1,8 +1,8 @@
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 using Xunit;
-using ComboType = PulseRonin.Combos.Combo;
+using ComboType = RoninRumble.Combos.Combo;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class ComboModelTests
 {

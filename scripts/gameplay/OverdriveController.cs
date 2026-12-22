@@ -1,13 +1,13 @@
 using System;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
-using PulseRonin.Core;
-using PulseRonin.Fx;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Ui;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
+using RoninRumble.Core;
+using RoninRumble.Fx;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Ui;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 /// <summary>
 /// GDD 9.3 Overdrive: owns the meter and the game's base time scale (hit-stop returns to it), and turns

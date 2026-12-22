@@ -1,62 +1,62 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using PulseRonin.Combos;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Ui;
+using RoninRumble.Combos;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Ui;
 using Godot;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class DifficultyDirector : Node
 {
-    private TierClock _clock = null!;
-    private TierTable _tierTable = null!;
+    private WaveClock _clock = null!;
+    private WaveTable _waveTable = null!;
     private HudController _hud = null!;
     private double _bannerSecondsRemaining;
     private int _lastProgressPercent = -1;
     private string[][] _enemyTypes = Array.Empty<string[]>();
-    private int _wardenEveryTiers;
+    private int _wardenEveryWaves;
 
     [Export] public DifficultyConfig Config { get; set; } = null!;
 
-    public event Action<TierSettings>? TierChanged;
+    public event Action<WaveSettings>? WaveChanged;
 
-    public TierSettings CurrentSettings { get; private set; }
+    public WaveSettings CurrentSettings { get; private set; }
 
-    /// <summary>While held the tier clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
+    /// <summary>While held the wave clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
     public bool Held { get; set; }
-    public int CurrentTier => _clock.CurrentTier;
+    public int CurrentWave => _clock.CurrentWave;
 
-    /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
-    public bool IsWardenTier(int tier) => _wardenEveryTiers > 0 && tier % _wardenEveryTiers == 0;
+    /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
+    public bool IsWardenWave(int wave) => _wardenEveryWaves > 0 && wave % _wardenEveryWaves == 0;
 
-    /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
-    public IReadOnlyList<string> CurrentEnemyTypes => _enemyTypes[Math.Min(CurrentTier, _enemyTypes.Length) - 1];
+    /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
+    public IReadOnlyList<string> CurrentEnemyTypes => _enemyTypes[Math.Min(CurrentWave, _enemyTypes.Length) - 1];
 
-    /// <summary>Every tier's enemy names, copied out of the resource once (no Godot collections at run time).</summary>
+    /// <summary>Every wave's enemy names, copied out of the resource once (no Godot collections at run time).</summary>
     public IReadOnlyList<IReadOnlyList<string>> AllEnemyTypes => _enemyTypes;
-    public double TierProgress => _clock.Progress;
+    public double WaveProgress => _clock.Progress;
 
     public override void _Ready()
     {
         ArgumentNullException.ThrowIfNull(Config);
-        if (Config.Tiers.Count == 0)
+        if (Config.Waves.Count == 0)
         {
-            throw new InvalidOperationException("DifficultyConfig must contain at least one tier.");
+            throw new InvalidOperationException("DifficultyConfig must contain at least one wave.");
         }
 
-        var tierData = Config.Tiers;
-        var tiers = new TierSettings[tierData.Count];
-        _enemyTypes = new string[tierData.Count][];
-        _wardenEveryTiers = Config.WardenEveryTiers;
-        for (var index = 0; index < tiers.Length; index++)
+        var waveData = Config.Waves;
+        var waves = new WaveSettings[waveData.Count];
+        _enemyTypes = new string[waveData.Count][];
+        _wardenEveryWaves = Config.WardenEveryWaves;
+        for (var index = 0; index < waves.Length; index++)
         {
-            var data = tierData[index] ?? throw new InvalidOperationException($"Difficulty tier {index + 1} is missing.");
+            var data = waveData[index] ?? throw new InvalidOperationException($"Difficulty wave {index + 1} is missing.");
             _enemyTypes[index] = data.EnemyTypes.ToArray();
             var unlocks = ComboUnlockParser.Parse(string.Join(",", data.Unlocks));
-            tiers[index] = new TierSettings(
-                data.Tier,
+            waves[index] = new WaveSettings(
+                data.Wave,
                 data.BudgetMin,
                 data.BudgetMax,
                 data.MaxOnScreen,
@@ -66,14 +66,14 @@ public partial class DifficultyDirector : Node
                 data.ModifierChance);
         }
 
-        _tierTable = new TierTable(tiers);
-        var setup = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup;
-        _clock = new TierClock(TierClock.DefaultTierDurationSeconds, setup.StartTier);
-        Held = setup.HoldsTier;
-        _clock.TierChanged += OnTierChanged;
+        _waveTable = new WaveTable(waves);
+        var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
+        _clock = new WaveClock(WaveClock.DefaultWaveDurationSeconds, setup.StartWave);
+        Held = setup.HoldsWave;
+        _clock.WaveChanged += OnWaveChanged;
         _hud = GetNode<HudController>("%Hud");
-        CurrentSettings = _tierTable.Get(_clock.CurrentTier);
-        UpdateTierHud();
+        CurrentSettings = _waveTable.Get(_clock.CurrentWave);
+        UpdateWaveHud();
     }
 
     public override void _Process(double delta)
@@ -83,14 +83,14 @@ public partial class DifficultyDirector : Node
             _clock.Advance(delta);
         }
 
-        UpdateTierHud();
+        UpdateWaveHud();
 
         if (_bannerSecondsRemaining > 0d)
         {
             _bannerSecondsRemaining -= delta;
             if (_bannerSecondsRemaining <= 0d)
             {
-                _hud.HideTierBanner();
+                _hud.HideWaveBanner();
             }
         }
     }
@@ -100,26 +100,26 @@ public partial class DifficultyDirector : Node
 #if DEBUG
         if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F2 })
         {
-            _clock.SkipTier();
+            _clock.SkipWave();
             GetViewport().SetInputAsHandled();
         }
 #endif
     }
 
-    private void OnTierChanged(int tier)
+    private void OnWaveChanged(int wave)
     {
         var previousUnlocks = CurrentSettings.Unlocks;
-        CurrentSettings = _tierTable.Get(tier);
+        CurrentSettings = _waveTable.Get(wave);
         var newlyUnlocked = CurrentSettings.Unlocks & ~previousUnlocks;
-        var bannerText = IsWardenTier(tier) ? "THE WARDEN APPROACHES" : GetUnlockBanner(newlyUnlocked);
-        _hud.ShowTierBanner(bannerText.Length == 0 ? $"TIER {tier}" : $"TIER {tier} - {bannerText}");
+        var bannerText = IsWardenWave(wave) ? "THE WARDEN APPROACHES" : GetUnlockBanner(newlyUnlocked);
+        _hud.ShowWaveBanner(bannerText.Length == 0 ? $"WAVE {wave}" : $"WAVE {wave} - {bannerText}");
         _bannerSecondsRemaining = 2.5d;
         _lastProgressPercent = -1;
-        UpdateTierHud();
-        TierChanged?.Invoke(CurrentSettings);
+        UpdateWaveHud();
+        WaveChanged?.Invoke(CurrentSettings);
     }
 
-    private void UpdateTierHud()
+    private void UpdateWaveHud()
     {
         var progressPercent = (int)Math.Floor(_clock.Progress * 100d);
         if (_lastProgressPercent == progressPercent)
@@ -128,7 +128,7 @@ public partial class DifficultyDirector : Node
         }
 
         _lastProgressPercent = progressPercent;
-        _hud.SetTier(CurrentTier, progressPercent);
+        _hud.SetWave(CurrentWave, progressPercent);
     }
 
     private static string GetUnlockBanner(ComboUnlocks unlocks)

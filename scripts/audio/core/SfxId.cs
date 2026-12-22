@@ -1,4 +1,4 @@
-namespace PulseRonin.Audio.Core;
+namespace RoninRumble.Audio.Core;
 
 public enum SfxId
 {

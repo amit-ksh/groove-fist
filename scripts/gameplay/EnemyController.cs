@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Fx;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Fx;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class EnemyController : CharacterBody3D
 {

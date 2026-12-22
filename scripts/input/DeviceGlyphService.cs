@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Core;
+using RoninRumble.Core;
 
-namespace PulseRonin.Inputs;
+namespace RoninRumble.Inputs;
 
 /// <summary>
 /// Autoload that follows the device the player last used and names each action's control on it, so the legend

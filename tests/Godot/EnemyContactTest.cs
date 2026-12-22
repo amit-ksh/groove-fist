@@ -1,14 +1,14 @@
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class EnemyContactTest : Node
 {
-    // Tier 1: spawn at 2.5 s, contact after 6 s / 0.85 (the targeted enemy walks at 85%), respawn 2.5 s later.
+    // Wave 1: spawn at 2.5 s, contact after 6 s / 0.85 (the targeted enemy walks at 85%), respawn 2.5 s later.
     private const double TimeoutSeconds = 16d;
     private const float ContactRadius = 0.95f;
     private bool _finished;
@@ -23,7 +23,7 @@ public partial class EnemyContactTest : Node
         EnemyController? contacted = null;
         EnemyController? returned = null;
 
-        GetTree().CreateTimer(TimeoutSeconds).Timeout += () => Fail("No contact and reuse in tier one.");
+        GetTree().CreateTimer(TimeoutSeconds).Timeout += () => Fail("No contact and reuse in wave one.");
         spawner.EnemyDefeated += _ => Fail("Contact must not count as a defeat.");
         spawner.EnemyContacted += enemy =>
         {

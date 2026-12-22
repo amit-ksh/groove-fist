@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Inputs;
+using RoninRumble.Audio;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class WardenTest : Node
 {
@@ -33,17 +33,17 @@ public partial class WardenTest : Node
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         spawner.Seed = 21;
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        // One slot on the boss tier: anything that appears beside the Warden is a summon, not a normal spawn.
-        director.Config = new DifficultyConfig { WardenEveryTiers = 2, Tiers = new Godot.Collections.Array<DifficultyTierData> { Tier(1, 3), Tier(2, 1) } };
+        // One slot on the boss wave: anything that appears beside the Warden is a summon, not a normal spawn.
+        director.Config = new DifficultyConfig { WardenEveryWaves = 2, Waves = new Godot.Collections.Array<DifficultyWaveData> { Wave(1, 3), Wave(2, 1) } };
         AddChild(game);
         await Frame();
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = false });
         await Frame();
-        Check(director.CurrentTier == 2, "F2 did not advance the tier.");
-        Check(game.GetNode<Label>("DebugOverlay/Hud/TierBanner").Text.Contains("WARDEN"), "No Warden banner.");
+        Check(director.CurrentWave == 2, "F2 did not advance the wave.");
+        Check(game.GetNode<Label>("DebugOverlay/Hud/WaveBanner").Text.Contains("WARDEN"), "No Warden banner.");
 
-        // Clear the tier-1 Gremlins so the Warden can take the single slot.
+        // Clear the wave-1 Gremlins so the Warden can take the single slot.
         foreach (var enemy in spawner.ActiveEnemies.ToArray())
         {
             foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
@@ -92,9 +92,9 @@ public partial class WardenTest : Node
         await Frame();
     }
 
-    private static DifficultyTierData Tier(int tier, int maxOnScreen) => new()
+    private static DifficultyWaveData Wave(int wave, int maxOnScreen) => new()
     {
-        Tier = tier, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.5f, ApproachTime = 6f,
+        Wave = wave, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.5f, ApproachTime = 6f,
         Unlocks = new Godot.Collections.Array<string> { "Tap" }, EnemyTypes = new Godot.Collections.Array<string> { "Gremlin" }
     };
 

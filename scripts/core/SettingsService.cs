@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Godot;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public partial class SettingsService : Node
 {

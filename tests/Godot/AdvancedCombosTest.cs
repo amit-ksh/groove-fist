@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class AdvancedCombosTest : Node
 {
@@ -183,11 +183,11 @@ public partial class AdvancedCombosTest : Node
         spawner.Seed = 5;
         game.GetNode<DifficultyDirector>("DifficultyDirector").Config = new DifficultyConfig
         {
-            Tiers = new Godot.Collections.Array<DifficultyTierData>
+            Waves = new Godot.Collections.Array<DifficultyWaveData>
             {
                 new()
                 {
-                    Tier = 1, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.6f,
+                    Wave = 1, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.6f,
                     ApproachTime = 4f, Unlocks = new Godot.Collections.Array<string> { "Tap" },
                     EnemyTypes = new Godot.Collections.Array<string> { type }
                 }
@@ -247,7 +247,7 @@ public partial class AdvancedCombosTest : Node
 
                     break;
                 default:
-                    throw new InvalidOperationException($"Test tiers only unlock taps, got {element}.");
+                    throw new InvalidOperationException($"Test waves only unlock taps, got {element}.");
             }
         }
     }

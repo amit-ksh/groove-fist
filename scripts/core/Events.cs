@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public partial class Events : Node
 {

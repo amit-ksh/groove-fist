@@ -1,10 +1,10 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 /// <summary>
 /// Windowed benchmark for BUILD_PLAN Step 11 ("stays at 60 FPS with 8 enemies"). Not part of the headless suite:
@@ -79,15 +79,15 @@ public partial class EightEnemyBenchmark : Node
         return (frames / elapsed, cpu / frames, gpu / frames, worst);
     }
 
-    /// <summary>One tier that keeps eight slow enemies on screen so none reaches the hero during the sample.</summary>
+    /// <summary>One wave that keeps eight slow enemies on screen so none reaches the hero during the sample.</summary>
     private static DifficultyConfig BenchmarkConfig()
     {
-        var tier = new DifficultyTierData
+        var wave = new DifficultyWaveData
         {
-            Tier = 1, BudgetMin = 4, BudgetMax = 6, MaxOnScreen = Enemies, SpawnInterval = 0.6f, ApproachTime = 60f,
+            Wave = 1, BudgetMin = 4, BudgetMax = 6, MaxOnScreen = Enemies, SpawnInterval = 0.6f, ApproachTime = 60f,
             Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord" }
         };
-        return new DifficultyConfig { Tiers = new Godot.Collections.Array<DifficultyTierData> { tier } };
+        return new DifficultyConfig { Waves = new Godot.Collections.Array<DifficultyWaveData> { wave } };
     }
 
     private static Vector2I ParseSize()

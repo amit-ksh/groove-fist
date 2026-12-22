@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Fx.Core;
+namespace RoninRumble.Fx.Core;
 
 /// <summary>
 /// Chooses the 3D render scale from measured GPU frame times so the game holds 60 FPS on weak GPUs

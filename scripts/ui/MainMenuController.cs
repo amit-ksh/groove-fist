@@ -1,9 +1,9 @@
 using System;
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public partial class MainMenuController : Control
 {
@@ -38,7 +38,7 @@ public partial class MainMenuController : Control
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 14);
         margin.AddChild(content);
-        content.AddChild(UiStyle.CreateLabel("PULSE RONIN", 42, UiStyle.Accent, HorizontalAlignment.Center));
+        content.AddChild(UiStyle.CreateLabel("RONIN RUMBLE", 42, UiStyle.Accent, HorizontalAlignment.Center));
         content.AddChild(UiStyle.CreateLabel("TYPE. STRIKE. SURVIVE.", 17, UiStyle.MutedText, HorizontalAlignment.Center));
 
         var save = GetNode<SaveSystem>("/root/SaveSystem");

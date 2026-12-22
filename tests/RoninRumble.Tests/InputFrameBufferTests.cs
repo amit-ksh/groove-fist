@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using PulseRonin.Combos;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Inputs;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class InputFrameBufferTests
 {

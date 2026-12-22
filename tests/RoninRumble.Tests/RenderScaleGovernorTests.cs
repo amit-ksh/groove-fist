@@ -1,7 +1,7 @@
-using PulseRonin.Fx.Core;
+using RoninRumble.Fx.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public class RenderScaleGovernorTests
 {

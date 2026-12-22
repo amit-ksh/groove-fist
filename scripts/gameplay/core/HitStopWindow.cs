@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>
 /// Real-time hit-stop deadline: 40 ms, plus 4 ms per extra glyph, with overlapping kills extending one window

@@ -1,8 +1,8 @@
 using System;
-using PulseRonin.Core;
+using RoninRumble.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class GameSettingsTests
 {

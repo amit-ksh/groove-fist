@@ -1,10 +1,10 @@
 using System;
-using PulseRonin.Combos;
-using PulseRonin.Inputs;
+using RoninRumble.Combos;
+using RoninRumble.Inputs;
 using Xunit;
-using ComboType = PulseRonin.Combos.Combo;
+using ComboType = RoninRumble.Combos.Combo;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class ComboMatcherTests
 {

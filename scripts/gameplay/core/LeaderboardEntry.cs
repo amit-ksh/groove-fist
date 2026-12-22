@@ -1,13 +1,14 @@
 using System;
+using System.Text.Json.Serialization;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 public sealed record LeaderboardEntry
 {
     public LeaderboardEntry(
         string name,
         long score,
-        int tier,
+        int wave,
         int bestStreak,
         DateTimeOffset achievedAt,
         long seed,
@@ -25,9 +26,9 @@ public sealed record LeaderboardEntry
             throw new ArgumentOutOfRangeException(nameof(score));
         }
 
-        if (tier < 1)
+        if (wave < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(tier));
+            throw new ArgumentOutOfRangeException(nameof(wave));
         }
 
         if (bestStreak < 0)
@@ -37,7 +38,7 @@ public sealed record LeaderboardEntry
 
         Name = normalizedName;
         Score = score;
-        Tier = tier;
+        Wave = wave;
         BestStreak = bestStreak;
         AchievedAt = achievedAt;
         Seed = seed;
@@ -46,7 +47,9 @@ public sealed record LeaderboardEntry
 
     public string Name { get; }
     public long Score { get; }
-    public int Tier { get; }
+    // Waves were called tiers before v1.1; the save file keeps the old key so existing boards still load.
+    [JsonPropertyName("tier")]
+    public int Wave { get; }
     public int BestStreak { get; }
     public DateTimeOffset AchievedAt { get; }
     public long Seed { get; }

@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Audio.Core;
+namespace RoninRumble.Audio.Core;
 
 public static class SoundRules
 {

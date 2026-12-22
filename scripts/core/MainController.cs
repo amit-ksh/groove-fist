@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PulseRonin.Core;
+namespace RoninRumble.Core;
 
 public partial class MainController : Node3D
 {

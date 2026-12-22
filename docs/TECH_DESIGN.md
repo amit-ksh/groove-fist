@@ -1,15 +1,15 @@
-# Technical Design — Pulse Ronin
+# Technical Design — Ronin Rumble
 
 ## 1. Stack
 - **Godot 4.3+ .NET** (C# 12, .NET 8). The project lives at the repo root (`project.godot`).
 - **IDE:** JetBrains Rider with Godot support (bundled in recent versions; otherwise install the "Godot Support" plugin).
-- **Tests:** a separate **xUnit** project (`tests/PulseRonin.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
+- **Tests:** a separate **xUnit** project (`tests/RoninRumble.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
 - **VCS:** git with Git LFS (already set up). `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`. PNG/JPG textures stay in normal git because they're small.
 
 ## 2. Folder structure
 ```
 project.godot
-PulseRonin.csproj / PulseRonin.sln
+RoninRumble.csproj / RoninRumble.sln
 .junie/guidelines.md
 docs/
 assets/
@@ -32,13 +32,13 @@ scripts/
   fx/        HitStop.cs, CameraShake.cs, ColorGradeController.cs
   audio/     MusicDirector.cs, SfxPlayer.cs
   ui/        HudController.cs, ComboTagView.cs, GameOverController.cs, MenuController.cs
-tests/PulseRonin.Tests/
+tests/RoninRumble.Tests/
 ```
 
 ## 3. Autoloads (singletons)
 | Name | Script | Responsibility |
 |---|---|---|
-| `Events` | `core/Events.cs` | global signals (EnemyKilled, LifeLost, TierChanged, StreakChanged, OverdriveChanged, GameOver) |
+| `Events` | `core/Events.cs` | global signals (EnemyKilled, LifeLost, WaveChanged, StreakChanged, OverdriveChanged, GameOver) |
 | `GameState` | `core/GameState.cs` | current run state, seed, pause |
 | `SaveSystem` | `core/SaveSystem.cs` | high scores and unlocks (`user://save.json`) |
 | `Settings` | `core/SettingsService.cs` | bindings, volumes, accessibility |
@@ -80,7 +80,7 @@ Godot _UnhandledInput → InputBuffer (timestamps in ms via Time.GetTicksMsec)
 ## 6. ComboGenerator
 ```csharp
 public sealed class ComboGenerator {
-    public ComboGenerator(ulong seed, DifficultyTierData tier, bool keyboardMode);
+    public ComboGenerator(ulong seed, DifficultyWaveData wave, bool keyboardMode);
     public Combo Next(EnemyDefinition enemy);
 }
 ```
@@ -90,18 +90,18 @@ public sealed class ComboGenerator {
 
 ## 7. DifficultyConfig (Godot Resource)
 ```csharp
-[GlobalClass] public partial class DifficultyTierData : Resource {
-  [Export] public int Tier; [Export] public Vector2I BudgetRange; [Export] public int MaxOnScreen;
+[GlobalClass] public partial class DifficultyWaveData : Resource {
+  [Export] public int Wave; [Export] public Vector2I BudgetRange; [Export] public int MaxOnScreen;
   [Export] public float SpawnInterval; [Export] public float ApproachTime;
   [Export] public Godot.Collections.Array<string> UnlockedTypes; [Export] public float ModifierChance;
 }
 [GlobalClass] public partial class DifficultyConfig : Resource {
-  [Export] public float TierDurationSeconds = 45f;
-  [Export] public Godot.Collections.Array<DifficultyTierData> Tiers;
-  [Export] public float BudgetGrowthPerTierAfterLast = 0.75f; // tier 7+ extrapolation
+  [Export] public float WaveDurationSeconds = 45f;
+  [Export] public Godot.Collections.Array<DifficultyWaveData> Waves;
+  [Export] public float BudgetGrowthPerWaveAfterLast = 0.75f; // wave 7+ extrapolation
 }
 ```
-- The **DifficultyDirector** advances tiers on a timer, extrapolates past the last defined tier, and emits `Events.TierChanged`.
+- The **DifficultyDirector** advances waves on a timer, extrapolates past the last defined wave, and emits `Events.WaveChanged`.
 
 ## 8. Enemies
 - `EnemyDefinition` resource: Name, Model PackedScene, Speed multiplier, Phases count, IsDecoy, Splits, ScoreValue.
@@ -114,7 +114,7 @@ public sealed class ComboGenerator {
 ## 10. Save data
 ```json
 { "version": 1,
-  "highScores": [{ "name": "AMI", "score": 123450, "tier": 9, "streak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
+  "highScores": [{ "name": "AMI", "score": 123450, "wave": 9, "streak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
   "unlocks": ["trail_cyan", "trail_gold"],
   "stats": { "runs": 42, "totalKills": 3100 } }
 ```
@@ -127,7 +127,7 @@ Written atomically: write `save.tmp`, then rename.
 
 ## 12. Testing strategy
 - **Unit (xUnit):** ComboMatcher (every element type, wrong keys, chord window edges, hold early release, reverse/mirror), ComboGenerator (determinism with a seed, budget respected, validation), ScoreCalculator.
-- **In-engine debug:** an F1 overlay shows the tier, seed, current target combo, input log and FPS. F2 skips a tier and F3 toggles god mode (debug builds only).
+- **In-engine debug:** an F1 overlay shows the wave, seed, current target combo, input log and FPS. F2 skips a wave and F3 toggles god mode (debug builds only).
 - **Playtest log:** CSV of each run (`user://runs.csv`) for balancing.
 
 ## 13. Build & export

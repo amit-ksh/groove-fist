@@ -1,14 +1,14 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Inputs;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class AudioTest : Node
 {
@@ -83,8 +83,8 @@ public partial class AudioTest : Node
         await Wait(0.3);
         Check(_music.RunA.Playing && !_music.Menu.Playing, "Run music did not replace the menu loop.");
         Check(_music.LayerVolumeDb(false, 0) == 0f && _music.LayerVolumeDb(false, 1) <= -59f &&
-              _music.LayerVolumeDb(false, 2) <= -59f, "Tier 1 must play the Base layer only.");
-        var tierOne = await Energy(1.875);
+              _music.LayerVolumeDb(false, 2) <= -59f, "Wave 1 must play the Base layer only.");
+        var waveOne = await Energy(1.875);
 
         while (spawner.ActiveEnemies.Count == 0)
         {
@@ -92,7 +92,7 @@ public partial class AudioTest : Node
         }
 
         spawner.SetSpawningEnabled(false);
-        Check(director.CurrentTier == 1, $"Game time raced ahead of real time to tier {director.CurrentTier}.");
+        Check(director.CurrentWave == 1, $"Game time raced ahead of real time to wave {director.CurrentWave}.");
         var enemy = spawner.ActiveEnemies[0];
         Press(enemy, enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up);
         Check(_sfx.CountPlaying(SfxId.KeyWrong) == 1, "Wrong key had no buzzer.");
@@ -114,22 +114,22 @@ public partial class AudioTest : Node
 
         Check(_sfx.CountPlaying(SfxId.EnemyPop) == SoundRules.PopMaxVoices, "Pop polyphony is not capped at four voices.");
 
-        await SkipTiers(director, 2);
+        await SkipWaves(director, 2);
         await Wait(0.15);
-        Check(_music.StingerPlayer.Playing && _music.StingerPlayer.Bus == "Stingers", "Tier up had no stinger.");
+        Check(_music.StingerPlayer.Playing && _music.StingerPlayer.Bus == "Stingers", "Wave up had no stinger.");
         Check(_music.DuckVolumeDb < -5f, "Stinger did not duck the music.");
         await Wait(0.85);
-        Check(_music.LayerVolumeDb(false, 1) == 0f && _music.LayerVolumeDb(false, 2) <= -59f, "Tier 3 must add the Drive layer only.");
+        Check(_music.LayerVolumeDb(false, 1) == 0f && _music.LayerVolumeDb(false, 2) <= -59f, "Wave 3 must add the Drive layer only.");
         await Wait(2.2);
         Check(_music.DuckVolumeDb > -0.1f, "Music stayed ducked after the stinger.");
-        var tierThree = await Energy(1.875);
-        GD.Print($"Music RMS: tier 1 {tierOne:0.0000}, tier 3 {tierThree:0.0000} ({tierThree / tierOne:0.00}x).");
+        var waveThree = await Energy(1.875);
+        GD.Print($"Music RMS: wave 1 {waveOne:0.0000}, wave 3 {waveThree:0.0000} ({waveThree / waveOne:0.00}x).");
         // Drive adds about 1.8 dB of power (an amplitude ratio near 1.23).
-        Check(tierThree > tierOne * 1.1f, $"Drive layer did not intensify the music ({tierOne} -> {tierThree}).");
+        Check(waveThree > waveOne * 1.1f, $"Drive layer did not intensify the music ({waveOne} -> {waveThree}).");
 
-        await SkipTiers(director, 2);
+        await SkipWaves(director, 2);
         await Wait(1.0);
-        Check(_music.LayerVolumeDb(false, 2) == 0f, "Tier 5 must add the Peak layer.");
+        Check(_music.LayerVolumeDb(false, 2) == 0f, "Wave 5 must add the Peak layer.");
 
         run.LoseLife();
         run.LoseLife();
@@ -145,9 +145,9 @@ public partial class AudioTest : Node
         audio.SetOverdrive(false);
         Check(!_music.IsLowPassEnabled && _music.RunA.PitchScale == 1f, "Overdrive filter leaked.");
 
-        await SkipTiers(director, 2);
+        await SkipWaves(director, 2);
         await Wait(2.3);
-        Check(_music.RunB.Playing && !_music.RunA.Playing, "Tier 7 did not crossfade to the intense track.");
+        Check(_music.RunB.Playing && !_music.RunA.Playing, "Wave 7 did not crossfade to the intense track.");
 
         run.LoseLife();
         await Wait(0.3);
@@ -179,9 +179,9 @@ public partial class AudioTest : Node
         return (float)Math.Sqrt(sum / Math.Max(count, 1));
     }
 
-    private async Task SkipTiers(DifficultyDirector director, int count)
+    private async Task SkipWaves(DifficultyDirector director, int count)
     {
-        var target = director.CurrentTier + count;
+        var target = director.CurrentWave + count;
         for (var i = 0; i < count; i++)
         {
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
@@ -190,7 +190,7 @@ public partial class AudioTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
-        Check(director.CurrentTier == target, $"Expected tier {target}, got {director.CurrentTier}.");
+        Check(director.CurrentWave == target, $"Expected wave {target}, got {director.CurrentWave}.");
     }
 
     private static void Press(EnemyController enemy, GameKey key) =>

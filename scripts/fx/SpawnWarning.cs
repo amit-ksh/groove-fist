@@ -1,7 +1,7 @@
 using Godot;
-using PulseRonin.Gameplay;
+using RoninRumble.Gameplay;
 
-namespace PulseRonin.Fx;
+namespace RoninRumble.Fx;
 
 public partial class SpawnWarning : Node3D
 {

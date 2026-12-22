@@ -1,7 +1,7 @@
 # Credits
 
-Pulse Ronin is built with [Godot Engine](https://godotengine.org) 4.3 (MIT licence) and ships the
-[.NET 8 runtime](https://dotnet.microsoft.com) (MIT licence) in its `data_PulseRonin_windows_x86_64` folder.
+Ronin Rumble is built with [Godot Engine](https://godotengine.org) 4.3 (MIT licence) and ships the
+[.NET 8 runtime](https://dotnet.microsoft.com) (MIT licence) in its `data_RoninRumble_windows_x86_64` folder.
 No third-party art, audio or fonts are bundled.
 
 ## Fonts

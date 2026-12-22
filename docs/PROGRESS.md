@@ -6,18 +6,19 @@
 | 2. Core combo model and matcher | Done | `9420f59` | Pure C# matcher, model, and xUnit coverage. |
 | 3. InputBuffer to matcher bridge | Done | `7afd57b` | Pure frame buffer, Godot input bridge, and live debug label verified. |
 | 4. Enemy, combo tag, contact | Done | `322de50` | Playable enemies, target selection, approach/contact lives, and input completion; visual cues now use colored attire and icon pips. |
-| 5. ComboGenerator and DifficultyDirector | Done | `78c7f56` | Seeded generator, six configured tiers, tier clock and banner, 8-way spawning, and a reusable 16-enemy pool. |
+| 5. ComboGenerator and DifficultyDirector | Done | `78c7f56` | Seeded generator, six configured waves, wave clock and banner, 8-way spawning, and a reusable 16-enemy pool. |
 | 6. Score, streak, lives, game over | Done | `5c111bd` | Pure score/run-state/leaderboard rules, HUD, persistent top 10, game-over stats, score entry, and retry. |
 | 7. Main menu, pause, settings | Done | `6972de6` | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
 | 8. Shaders and environment | Done | `c69dc01` | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
 | 9. Juice | Done | `66616cf` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
-| 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
+| 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at wave 3, Peak at wave 5, crossfade to the harder track at wave 7, wave-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
 | 11. Real models and animations | Done | `bf88ea1` | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
-| 12. Advanced combos | Done | `f2ec889` | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
+| 12. Advanced combos | Done | `f2ec889` | Reverse (wave 5) and Mirror/Decoy (wave 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-wave weighted enemy types from `difficulty_config.tres`. |
 | 13. Overdrive and crimson grade | Done | `e90cc82` | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
-| 14. Warden mini-boss | Done | `4aee98c` | Hooded Warden (1,232 tris) arrives on every 5th tier (`DifficultyConfig.WardenEveryTiers`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
-| 15. Daily seed, practice mode, tutorial | Done | `8f63698` | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held tier 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
+| 14. Warden mini-boss | Done | `4aee98c` | Hooded Warden (1,232 tris) arrives on every 5th wave (`DifficultyConfig.WardenEveryWaves`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
+| 15. Daily seed, practice mode, tutorial | Done | `8f63698` | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held wave 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
 | 16. Polish and ship | Done | `b7b3c7f` | Accessibility (shake 0–100%, reduce flashes, glyph size S/M/L, high-contrast tags, Assist mode +30% approach and dynamic easing, unranked), keyboard rebinding with swap-on-conflict, device glyph switching (keyboard or Xbox-style pad labels), F1 debug overlay and F3 god mode in debug builds only, GDD §6 tag layout pass (overlap avoidance, leader lines, compact tags beyond the 4 nearest), version label, game icon, Windows export preset and a verified release export, CREDITS check. |
+| 17. Rename and waves | Done | (this commit) | The game is Ronin Rumble (window, menu, export, `RoninRumble` namespace and projects, docs, v1.1.0) and difficulty levels are waves everywhere: UI, code (`WaveClock`, `WaveTable`, `DifficultyWaveData`…), `difficulty_config.tres`, `stinger_wave_up` and the docs. Floor ripples, which already said "wave", now say "ripple". |
 
 ## Visual direction decisions
 
@@ -31,12 +32,12 @@
 ## Step 9 decisions and known limits
 
 - Kill feedback listens to `EnemyDefeated`, which fires before pool removal, so the position is captured synchronously. Contact and invulnerable contacts produce no slash, slow time or kill sound.
-- The edge warning reserves one direction at 0.5 s before the existing spawn deadline (`EnemySpawner.WarningSeconds`). The spawn cadence is unchanged, and the warning clears on spawn or when spawning is disabled. A tier jump or long frame can shorten it. Because the direction is drawn earlier from the single seeded stream, historical seed sequences change; identical runs remain reproducible.
+- The edge warning reserves one direction at 0.5 s before the existing spawn deadline (`EnemySpawner.WarningSeconds`). The spawn cadence is unchanged, and the warning clears on spawn or when spawning is disabled. A wave jump or long frame can shorten it. Because the direction is drawn earlier from the single seeded stream, historical seed sequences change; identical runs remain reproducible.
 - Hit-stop uses a real-time deadline (`HitStopWindow`): 40 ms, plus 4 ms per extra glyph, capped at 80 ms. It saves the original time scale once and restores it on expiry, pause, Game Over, and scene exit.
 - The vignette appears only when the integer life count drops (`HudController`), so invulnerable contacts cannot trigger it. On the final life it sits above the Game Over dimmer and keeps animating while paused.
 - The kill sound is a short procedural placeholder on the SFX bus with no pooling. Step 10 replaces it with `SfxPlayer` and the real catalogue.
 - Known limits: pre-existing tag overlap where long billboard rows converge at tight range is not fixed; it is a layout limitation, not a shading one. Eight-actor coverage came from a temporary probe, and the capture reported about 20.9 ms GPU time on Intel UHD. 60 FPS with eight enemies is not established and belongs to Step 11.
-- Verification at this step: `dotnet build PulseRonin.sln` (0 warnings), `tests\run-tests.ps1` (118/118 passed), headless `CombatFeedbackTest` and `EnemyContactTest` passed, and Forward+ `CombatFeedbackTest` at 1280x720 passed with no shader errors.
+- Verification at this step: `dotnet build RoninRumble.sln` (0 warnings), `tests\run-tests.ps1` (118/118 passed), headless `CombatFeedbackTest` and `EnemyContactTest` passed, and Forward+ `CombatFeedbackTest` at 1280x720 passed with no shader errors.
 
 ## Step 10 decisions and known limits
 
@@ -68,9 +69,9 @@
 
 - **ASSUMPTION:** GDD §6 describes Reverse as a "reversed pip row… enter the displayed marks in order", which would make it cosmetic. Reverse and Mirror tags therefore show the combo as written and the player reverses or mirrors it, like the Mirror row. Each pip tracks the input position it answers, so progress dims from the right on a Reverse.
 - Attire follows the written pip, so a Mirror's colours never give the answer away. `FirstKey` (smart targeting) stays the key to press.
-- Decoys (Ghost, tier 6) are never auto-targeted or cycled by lock-on. Pressing a decoy's first key can still select it, which is the trap. Striking one plays the slash and the buzzer, scores nothing and resets the streak (`RunState.RecordDecoyStruck`). Letting it reach the hero costs no life and pays +250.
-- The targeted enemy now walks at 85% (GDD §5, previously unimplemented). `EnemyContactTest` allows for the longer tier-1 approach.
-- Enemy types come from `DifficultyTierData.EnemyTypes`, weighted by `EnemyDefinition.SpawnWeight` on the run's seeded stream. Each newly unlocked type arrives first as one slow (1.5×) teacher. A tier with one type draws nothing, so tier-1 seed sequences are unchanged.
+- Decoys (Ghost, wave 6) are never auto-targeted or cycled by lock-on. Pressing a decoy's first key can still select it, which is the trap. Striking one plays the slash and the buzzer, scores nothing and resets the streak (`RunState.RecordDecoyStruck`). Letting it reach the hero costs no life and pays +250.
+- The targeted enemy now walks at 85% (GDD §5, previously unimplemented). `EnemyContactTest` allows for the longer wave-1 approach.
+- Enemy types come from `DifficultyWaveData.EnemyTypes`, weighted by `EnemyDefinition.SpawnWeight` on the run's seeded stream. Each newly unlocked type arrives first as one slow (1.5×) teacher. A wave with one type draws nothing, so wave-1 seed sequences are unchanged.
 - The Brute's armour is a separate mesh (`BruteArmor`) on the same rig, hidden when phase 1 clears, with a burst and medium shake. Splitter children appear either side of the corpse, at least 2.5 m from the hero, moving at Gremlin speed.
 - The fallback font draws □ and ◇ smaller than ○ and △. `KeyAppearance.SymbolScale` evens them out on tags and in the legend.
 
@@ -78,14 +79,14 @@
 
 - `OverdriveController` owns the base time scale. Hit-stop now returns to it, not to the scale it saved, so an Overdrive that ends during a hit-stop cannot leave the run stuck at 0.6×. Leaving the scene always restores 1.0, so slow motion never reaches the menu. `HitStopWindow` now only tracks the deadline.
 - Duration is real time: the controller divides game delta by the current time scale. The crimson cross-fade is scaled by the time scale at its start, because Godot 4.3 tweens cannot ignore time scale.
-- "Already-mastered types" (GDD 9.3) means the tier's unlocks minus its newest element type, with no Reverse or Mirror (`MasteredUnlocks`). Teaching combos wait until Overdrive ends. Decoys still spawn.
+- "Already-mastered types" (GDD 9.3) means the wave's unlocks minus its newest element type, with no Reverse or Mirror (`MasteredUnlocks`). Teaching combos wait until Overdrive ends. Decoys still spawn.
 - **ASSUMPTION:** a struck decoy ends Overdrive, like a wrong key (both are `RunState.MistakeMade`). A life loss does not.
 - The crimson grade recolours the directional light, ambient light, background and fog of a private copy of the arena Environment. The toon shader ignores light colour, so characters and tags keep their key colours, and the effect adds no GPU cost.
 - Not built: "slow-mo streaks" (ART_STYLE §7) and the Overdrive full-circle finisher (§2.5).
 
 ## Step 14 decisions and known limits
 
-- The Warden is queued on each Warden tier and takes the next free spawn slot. It never teaches, and its spawn weight is 0, so it appears only on boss tiers unless a tier names it explicitly. The phase count rolls in [3, 4] on the seeded stream.
+- The Warden is queued on each Warden wave and takes the next free spawn slot. It never teaches, and its spawn weight is 0, so it appears only on boss waves unless a wave names it explicitly. The phase count rolls in [3, 4] on the seeded stream.
 - Combos with three or more phases stack one row per phase, with the current phase on top (GDD §6: "a row of marks for every phase"). Modifier frames span all rows. Tags rise above tall models using the mesh bounds; `EnemyDefinition.ModelScale` sets the Warden to 1.4× and the Brute to 1.15×.
 - The finisher's 0.5 s slow motion runs after the kill's hit-stop, then returns to the Overdrive base scale. `CombatFeedback.IsSlowingTime` covers both, so Overdrive never overrides either. The ribbon centres on the hero's spot at the moment of the kill, before the dash.
 - Still open from Step 8: overlapping tags when enemies cluster. GDD §6 asks for a screen-space layout pass and compact tags beyond the four closest. Planned for Step 16.
@@ -93,12 +94,12 @@
 ## Step 15 decisions and known limits
 
 - **ASSUMPTION:** the Daily day is the UTC date, so every timezone shares the seed. The attempt is used up when the run starts, so quitting the first attempt does not reset it. Only today's Daily board is kept and shown.
-- `RunSetup`, held in `GameState`, carries mode, seed, start tier, countdown and ranked status from the menu to the run. Retry repeats it without the countdown, and a Daily retry is never ranked. An explicit `EnemySpawner.Seed` (tests, tools) still beats the setup seed.
+- `RunSetup`, held in `GameState`, carries mode, seed, start wave, countdown and ranked status from the menu to the run. Retry repeats it without the countdown, and a Daily retry is never ranked. An explicit `EnemySpawner.Seed` (tests, tools) still beats the setup seed.
 - `save.json` stays version 1 and gains optional `daily`, `lastDailyAttempt`, `tutorialDone`, `targetHintShown` and `stats` sections. Each section is read separately, and older files load unchanged. `SaveSystem` accepts `save=<path>` after `--`. The scene-test runner gives each scene a fresh save, so tests never touch the player's file.
-- The first PLAY of an install runs the tutorial: three slow lessons from the north edge, no lives lost, and a lesson that reaches the hero restarts. Practice → REPLAY TUTORIAL repeats it. Practice holds its tier and includes the Warden on Warden tiers.
+- The first PLAY of an install runs the tutorial: three slow lessons from the north edge, no lives lost, and a lesson that reaches the hero restarts. Practice → REPLAY TUTORIAL repeats it. Practice holds its wave and includes the Warden on Warden waves.
 - The lock-on hint (GDD 13.2) fires once, when two non-decoy enemies come within 2.4 m. It is checked twice a second, not every frame.
 - Sliders get a visible track and fill (`UiStyle.CreateSlider`), which also fixes the Settings sliders.
-- Not built: Zen mode (GDD 10 stretch) and Practice combo-type toggles. The tier picker defines the types.
+- Not built: Zen mode (GDD 10 stretch) and Practice combo-type toggles. The wave picker defines the types.
 
 ## Step 16 decisions and known limits
 
@@ -106,17 +107,22 @@
 - Assist mode (GDD 8.3 and 14) applies to Endless and Practice, never Daily or the tutorial. It adds 30% approach time, eases the next three enemies after two lives are lost within 20 s (`AssistTracker`), and is never ranked.
 - `DeviceGlyphService` follows the last device used. The legend, the Overdrive prompt, the lock-on hint, the Retry button, the tutorial and the Controls panel all name keys for the player's layout or use Xbox-style pad names.
 - The tag layout (`TagLayout`, unit-tested; `TagLayoutDirector`) runs every frame on fixed arrays. The targeted tag never moves, sits on top and scales 1.2×. Other tags take the smallest vertical shift up to 48 px, displaced tags get a leader line, tags beyond the four nearest go compact, and everything stays 24 px inside the screen.
-- Windows export: `export_presets.cfg` "Windows Desktop", PCK embedded, .NET runtime in `data_PulseRonin_windows_x86_64`. The output goes to `build/windows/` (ignored). Export templates are the official 4.3 .NET set in `%APPDATA%/Godot/export_templates/4.3.stable.mono`. Command: `Godot_v4.3-stable_mono_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/PulseRonin.exe`.
+- Windows export: `export_presets.cfg` "Windows Desktop", PCK embedded, .NET runtime in `data_RoninRumble_windows_x86_64`. The output goes to `build/windows/` (ignored). Export templates are the official 4.3 .NET set in `%APPDATA%/Godot/export_templates/4.3.stable.mono`. Command: `Godot_v4.3-stable_mono_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/RoninRumble.exe`.
 - **Known engine issue, worked around:** the Godot 4.3 release template intermittently faults (0xC0000005, fixed offset) inside its own teardown once gameplay has run. Debug templates and release C# on the debug template exit cleanly.
   - Bisection: it first appears at Step 12. Model warm-up, glyph font sizes, render-time measurement and Godot collection wrappers were each ruled out.
   - Workaround: release builds end the process inside `GameState.Quit` after audio stops. All saves are synchronous, so nothing is lost. Verified 8/8 clean exits from menu and live runs.
-- **Engine bug avoided:** a C#-scripted Resource with C#-scripted sub-resources (`DifficultyConfig` and its tiers) crashed with `gchandle.is_released()` when the GC finalised the graph (Practice panel, then other menus: 4/4). `GameState` pins only that config, since pinning the enemy definitions too kept every model scene resident and made release exits crash 2/2. It is unpinned when the app exits. `ButtonGroup` was replaced by explicit toggling while bisecting; it was not the cause, but the replacement is simpler.
-- `config/name` stays `PulseRonin` because it names the `user://` folder, and renaming it would orphan existing saves. The window title is set to "Pulse Ronin" in code.
+- **Engine bug avoided:** a C#-scripted Resource with C#-scripted sub-resources (`DifficultyConfig` and its waves) crashed with `gchandle.is_released()` when the GC finalised the graph (Practice panel, then other menus: 4/4). `GameState` pins only that config, since pinning the enemy definitions too kept every model scene resident and made release exits crash 2/2. It is unpinned when the app exits. `ButtonGroup` was replaced by explicit toggling while bisecting; it was not the cause, but the replacement is simpler.
 - Not built: ART_STYLE §8 fonts (Chakra Petch, Inter) and parallelogram panels, which need bundled font files. No exe icon is embedded, because `rcedit` is not installed; the window icon uses `icon.svg`.
+
+## Step 17 decisions and known limits
+
+- `config/name` names the `user://` folder, so the rename moves it. On start, `GameState` copies `save.json` and `settings.json` from the old `PulseRonin` folder when the new folder has none, and never overwrites.
+- Leaderboard entries keep the on-disk key `tier` (`[JsonPropertyName]`), so old boards load and old builds can still read new saves.
+- The Daily seed salt changed with the name, so today's daily seed differs from v1.0.
 
 ## Verification of the finished build
 
-- `dotnet build PulseRonin.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.
+- `dotnet build RoninRumble.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.
 - `tests\run-godot-tests.ps1` runs 9 headless scene checks: Audio, CombatFeedback, EnemyContact, Models, AdvancedCombos, Overdrive, Warden, Modes, Settings. All pass, and each starts from its own empty save and default settings.
 - Eight-enemy benchmark on Intel UHD (`tests/Godot/benchmark/EightEnemyBenchmark.tscn`):
   - 1280×720 at native resolution: 103 FPS.
@@ -130,13 +136,13 @@
 - Should release frames appear in the debug history? **ASSUMPTION for Step 3:** no; they remain available to the matcher and only press frames are listed.
 - Is allocating a press array when a frame is emitted acceptable? **ASSUMPTION for Step 3:** yes; allocation occurs only when an input frame is flushed, not every frame.
 - Should a repeated down event for a key that is still held flush the pending group? **ASSUMPTION for Step 3:** yes, without adding another press; key echo is filtered by the Godot node.
-- Tier progress uses gameplay delta and therefore slows during time-scale effects. **ASSUMPTION for Step 5:** the 45 s tier timer follows the game clock; input-buffer timing remains real time.
-- `TECH_DESIGN.md` describes an integer budget range while GDD tiers 7+ add 0.75 per tier. **ASSUMPTION for Step 5:** configured tiers use inclusive integer endpoints, and extrapolated tiers retain fractional budget values.
-- Reverse, Mirror, and Decoy remain locked in tiers 1–6 until Step 12 adds their visual markers and gameplay behavior; modifier chances are configured but cannot apply while those flags are locked.
+- Wave progress uses gameplay delta and therefore slows during time-scale effects. **ASSUMPTION for Step 5:** the 45 s wave timer follows the game clock; input-buffer timing remains real time.
+- `TECH_DESIGN.md` describes an integer budget range while GDD waves 7+ add 0.75 per wave. **ASSUMPTION for Step 5:** configured waves use inclusive integer endpoints, and extrapolated waves retain fractional budget values.
+- Reverse, Mirror, and Decoy remain locked in waves 1–6 until Step 12 adds their visual markers and gameplay behavior; modifier chances are configured but cannot apply while those flags are locked.
 - The generator uses pure .NET types and one seeded `System.Random` stream for combo budgets, elements, and spawn directions. **ASSUMPTION for Step 5:** this keeps replay behavior independent of Godot resource types.
 - **ASSUMPTION for Step 6:** the current kill's streak multiplier uses the number of clean kills before that kill, so the first kill scores at ×1.0; integer score points round to nearest with midpoint away from zero.
 - **ASSUMPTION for Step 6:** speed bonuses include the 40% and 70% approach-time boundaries; accuracy is accepted input frames divided by all input frames, and an untouched run displays 100%.
-- **ASSUMPTION for Step 6:** tier bonuses are awarded on tier advancement, with the 50% no-life-loss bonus based on the tier just completed; post-game events cannot change a finished run.
+- **ASSUMPTION for Step 6:** wave bonuses are awarded on wave advancement, with the 50% no-life-loss bonus based on the wave just completed; post-game events cannot change a finished run.
 - **ASSUMPTION for Step 6:** leaderboard names are trimmed and must contain 3–10 characters; current runs are unassisted endless runs until mode and Assist settings arrive in later steps.
 - **ASSUMPTION for Step 7:** Master/Music/SFX sliders use linear 0–1 values and save atomically when the settings panel closes; missing audio buses are ignored and actual playback arrives in Step 10.
 - **ASSUMPTION for Step 7:** UI navigation uses keyboard WASD/arrows and Enter/Space/Escape, plus gamepad D-pad/left stick and A/B; cancel closes a subpanel before resuming a paused game.

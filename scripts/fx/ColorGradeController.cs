@@ -1,9 +1,9 @@
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Fx;
+namespace RoninRumble.Fx;
 
 /// <summary>
 /// ART_STYLE "Night" and "Crimson" grades, cross-faded over 0.4 s. Crimson shows during Overdrive and at

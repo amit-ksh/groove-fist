@@ -1,7 +1,7 @@
-using PulseRonin.Audio.Core;
+using RoninRumble.Audio.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public class AudioRulesTests
 {
@@ -16,9 +16,9 @@ public class AudioRulesTests
     [InlineData(5, 1, false, false, true, false, true)]
     [InlineData(5, 1, true, false, true, false, true)]
     [InlineData(9, 0, false, true, true, true, false)]
-    public void MusicMixFollowsTierLivesAndOverdrive(
-        int tier, int lives, bool overdrive, bool intense, bool drive, bool peak, bool heartbeat) =>
-        Assert.Equal(new MusicLayers(intense, drive, peak, heartbeat), MusicMix.For(tier, lives, overdrive));
+    public void MusicMixFollowsWaveLivesAndOverdrive(
+        int wave, int lives, bool overdrive, bool intense, bool drive, bool peak, bool heartbeat) =>
+        Assert.Equal(new MusicLayers(intense, drive, peak, heartbeat), MusicMix.For(wave, lives, overdrive));
 
     [Fact]
     public void GlyphPitchRisesOneSemitonePerGlyphAndCapsAtAnOctave()

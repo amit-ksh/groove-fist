@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Core;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Audio;
+using RoninRumble.Core;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public partial class GameOverController : Control
 {
@@ -111,7 +111,7 @@ public partial class GameOverController : Control
         _statsLabel.Text =
             $"FINAL SCORE  {runState.Score:N0}\n" +
             $"BEST STREAK  {runState.BestStreak}\n" +
-            $"TIER REACHED  {runState.TierReached}\n" +
+            $"WAVE REACHED  {runState.WaveReached}\n" +
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
             $"KILLS  {runState.Kills}\n" +
             $"TIME SURVIVED  {timeSurvived}";
@@ -122,7 +122,7 @@ public partial class GameOverController : Control
             GameMode.Daily => "First Daily attempt today: save it to the Daily board.",
             _ => "Save this score to the local top 10."
         };
-        _retryButton.Text = $"RETRY  ({GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("retry")})";
+        _retryButton.Text = $"RETRY  ({GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("retry")})";
         UpdateLeaderboard();
         Show();
         (_setup.Ranked ? _saveScoreButton : _retryButton).GrabFocus();
@@ -141,7 +141,7 @@ public partial class GameOverController : Control
 
         try
         {
-            var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _runState.TierReached, _runState.BestStreak,
+            var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _runState.WaveReached, _runState.BestStreak,
                 DateTimeOffset.UtcNow, _seed, false);
             var saved = _setup.Mode == GameMode.Daily ? _saveSystem.TrySubmitDaily(entry, _today) : _saveSystem.TrySubmitScore(entry);
             if (!saved)
@@ -186,7 +186,7 @@ public partial class GameOverController : Control
                 .Append("  ")
                 .Append(entry.Score.ToString("N0"))
                 .Append("  T")
-                .Append(entry.Tier)
+                .Append(entry.Wave)
                 .AppendLine();
         }
 

@@ -1,4 +1,4 @@
-# Build Plan — Pulse Ronin
+# Build Plan — Ronin Rumble
 
 Each step is sized as **one Junie task** (paste the "Junie prompt" line). After every step: run the game in Rider, check the acceptance criteria, run the tests, and **commit**.
 
@@ -7,7 +7,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 ---
 
 ## Phase 0 — Setup (you, about 30 min)
-- Create the Godot 4.3+ .NET project at the repo root, named `PulseRonin`, and open it once in Godot so it generates the `.csproj`/`.sln`.
+- Create the Godot 4.3+ .NET project at the repo root, named `RoninRumble`, and open it once in Godot so it generates the `.csproj`/`.sln`.
 - `git init`, add a Godot `.gitignore` (`.godot/`, `*.import` is kept, `/android/`, `.mono/`), and set up Git LFS. ✅ Done: `git lfs install --local`, and `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`.
 - Open the `.sln` in Rider and confirm that "Play" launches the game.
 
@@ -41,13 +41,13 @@ Legend: 🟢 MVP · 🟡 Stretch
 - **Accept:** a test scene spawns one enemy every 3 s with a random 2-key combo, and it's playable.
 
 ### Step 5. ComboGenerator and DifficultyDirector
-- Implement GDD section 8 and TECH_DESIGN sections 6–7, and create `data/difficulty_config.tres` with tiers 1–6.
+- Implement GDD section 8 and TECH_DESIGN sections 6–7, and create `data/difficulty_config.tres` with waves 1–6.
 - `EnemySpawner` with 8 spawn directions, max on-screen count, spawn interval, and a unique first key.
 - Tests: same seed gives the same combos, and the budget is respected.
-- **Accept:** surviving shows tiers increasing every 45 s (use F2 to skip) and visibly harder combos.
+- **Accept:** surviving shows waves increasing every 45 s (use F2 to skip) and visibly harder combos.
 
 ### Step 6. Score, streak, lives, game over
-- `ScoreCalculator` (tested), `ScoreManager`, `LivesManager`, HUD (hearts, score, streak, tier bar).
+- `ScoreCalculator` (tested), `ScoreManager`, `LivesManager`, HUD (hearts, score, streak, wave bar).
 - `GameOver.tscn` with stats, name entry, local top-10 via `SaveSystem`, and instant retry with R.
 - **Accept:** a full run → game over → the score appears in the leaderboard after a restart of the game.
 
@@ -66,8 +66,8 @@ Legend: 🟢 MVP · 🟡 Stretch
 - **Accept:** each kill has a flash, a shake and a sound, and each mistake is clearly felt.
 
 ### Step 10. Audio
-- AudioBusLayout, `SfxPlayer` (pooling, pitch randomisation), and `MusicDirector` with `AudioStreamSynchronized` layers and tier-based fades (AUDIO.md section 3).
-- **Accept:** the music intensifies at tiers 3 and 5, and a stinger plays on tier up.
+- AudioBusLayout, `SfxPlayer` (pooling, pitch randomisation), and `MusicDirector` with `AudioStreamSynchronized` layers and wave-based fades (AUDIO.md section 3).
+- **Accept:** the music intensifies at waves 3 and 5, and a stinger plays on wave up.
 
 ### Step 11. Real models and animations
 - Import the `.glb` hero and enemies, AnimationTree (idle/dash/slash/hit/death), and swap out the placeholders.
@@ -82,13 +82,41 @@ Legend: 🟢 MVP · 🟡 Stretch
 - Meter, slow-mo, ×2 score, red grade cross-fade, music low-pass.
 
 ### Step 14. Warden mini-boss
-- Every 5th tier, a multi-phase combo, summons, and the finisher VFX.
+- Every 5th wave, a multi-phase combo, summons, and the finisher VFX.
 
 ### Step 15. Daily seed, practice mode, tutorial
-- Seed from the date, a practice tier picker, and a 30 s tutorial on first launch.
+- Seed from the date, a practice wave picker, and a 30 s tutorial on first launch.
 
 ### Step 16. Polish and ship
 - Accessibility options, device glyph switching, debug overlay hidden in release, Windows export, and a `CREDITS.md` check.
+
+## Phase 5 — Retro redesign 🟡
+
+The game becomes **Ronin Rumble**: a 16-bit arcade look in the spirit of the street-brawl racers and run-and-gun games of the early 90s, with human characters. ART_STYLE §10 is the target.
+
+### Step 17. Rename and waves
+- The game is called Ronin Rumble everywhere (window, menu, export, code namespace, docs). Difficulty levels are called **waves** in the UI, the code, the data and the docs.
+- **Accept:** no "tier" or "Pulse Ronin" in the game or the docs; existing saves and settings still load.
+
+### Step 18. Retro render pipeline
+- A low-resolution pixel pass (about 240 lines, integer-sized pixels), a 16-bit palette with ordered dithering, nearest-filtered textures, and bundled OFL pixel fonts for every UI text.
+- **Accept:** a screenshot reads as pixel art at 720p and 1080p; UI text stays sharp and legible; 60 FPS with 8 enemies.
+
+### Step 19. Street arena
+- Pixel-textured asphalt plaza with painted lane markings, curbs and manholes, pixel building facades with lit windows and signs, and a sunset sky with a distant skyline. The camera comes lower and closer so people read as people.
+- **Accept:** every spawn lane and tag stays on screen; the arena reads at a glance; 60 FPS with 8 enemies.
+
+### Step 20. Human characters
+- The hero and every enemy rebuilt in Blender as low-poly humans (PS1-era proportions, flat colours, pixel faces) with the existing animation set: a ponytailed swordswoman hero and a street gang of punks, runners, bruisers, twins, phantoms and the Warden boss. Attire colours keep their key-colour role.
+- **Accept:** each type is recognisable at play scale; ModelsTest and the combat tests pass.
+
+### Step 21. Title screen and arcade UI
+- A first screen like an early-90s arcade title: chrome logo, pixel backdrop, blinking PRESS START, credit line; then the main menu with an arcade cursor. Menus, HUD, Game Over and pause reskinned to match.
+- **Accept:** keyboard-only and gamepad-only navigation still work; nothing overlaps at 720p and 1080p.
+
+### Step 22. Retro verification
+- Gameplay review of full runs, perf on the benchmark, release export, and the docs brought up to date.
+- **Accept:** all tests pass, 60 FPS with 8 enemies, release build launches, plays and quits cleanly.
 
 ---
 

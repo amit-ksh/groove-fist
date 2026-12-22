@@ -1,17 +1,17 @@
 using Godot;
-using PulseRonin.Inputs;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Inputs;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public partial class HudController : Control
 {
     private Label _livesLabel = null!;
     private Label _scoreLabel = null!;
     private Label _streakLabel = null!;
-    private Label _tierLabel = null!;
-    private ProgressBar _tierProgress = null!;
-    private Label _tierBanner = null!;
+    private Label _waveLabel = null!;
+    private ProgressBar _waveProgress = null!;
+    private Label _waveBanner = null!;
     private Label _hintLabel = null!;
     private DeviceGlyphService _glyphs = null!;
     private ProgressBar _overdriveBar = null!;
@@ -32,7 +32,7 @@ public partial class HudController : Control
     public override void _Ready()
     {
         EnsureControls();
-        _tierProgress.MaxValue = 100;
+        _waveProgress.MaxValue = 100;
     }
 
     public void UpdateRunState(RunState state)
@@ -51,11 +51,11 @@ public partial class HudController : Control
         _streakLabel.Text = $"×{multiplier:0.0}  STREAK {state.CleanKills}";
     }
 
-    public void SetTier(int tier, int progressPercent)
+    public void SetWave(int wave, int progressPercent)
     {
         EnsureControls();
-        _tierLabel.Text = $"TIER {tier}";
-        _tierProgress.Value = progressPercent;
+        _waveLabel.Text = $"WAVE {wave}";
+        _waveProgress.Value = progressPercent;
     }
 
     /// <summary>Charging fills teal; full pulses with the key prompt; while active the bar drains in crimson.</summary>
@@ -83,7 +83,7 @@ public partial class HudController : Control
         }
     }
 
-    /// <summary>Tutorial instructions and one-off hints, below the tier banner and clear of the hero's ring.</summary>
+    /// <summary>Tutorial instructions and one-off hints, below the wave banner and clear of the hero's ring.</summary>
     public void ShowHint(string text)
     {
         EnsureControls();
@@ -97,17 +97,17 @@ public partial class HudController : Control
         _hintLabel.Hide();
     }
 
-    public void ShowTierBanner(string text)
+    public void ShowWaveBanner(string text)
     {
         EnsureControls();
-        _tierBanner.Text = text;
-        _tierBanner.Show();
+        _waveBanner.Text = text;
+        _waveBanner.Show();
     }
 
-    public void HideTierBanner()
+    public void HideWaveBanner()
     {
         EnsureControls();
-        _tierBanner.Hide();
+        _waveBanner.Hide();
     }
 
     private void EnsureControls()
@@ -120,9 +120,9 @@ public partial class HudController : Control
         _livesLabel = GetNode<Label>("%LivesLabel");
         _scoreLabel = GetNode<Label>("%ScoreLabel");
         _streakLabel = GetNode<Label>("%StreakLabel");
-        _tierLabel = GetNode<Label>("%TierLabel");
-        _tierProgress = GetNode<ProgressBar>("%TierProgress");
-        _tierBanner = GetNode<Label>("%TierBanner");
+        _waveLabel = GetNode<Label>("%WaveLabel");
+        _waveProgress = GetNode<ProgressBar>("%WaveProgress");
+        _waveBanner = GetNode<Label>("%WaveBanner");
         _hintLabel = GetNode<Label>("%HintLabel");
         _glyphs = GetNode<DeviceGlyphService>("/root/DeviceGlyphs");
         _overdriveBar = GetNode<ProgressBar>("%OverdriveBar");
@@ -130,6 +130,6 @@ public partial class HudController : Control
         _overdriveFill = (StyleBoxFlat)_overdriveBar.GetThemeStylebox("fill").Duplicate();
         _overdriveBar.AddThemeStyleboxOverride("fill", _overdriveFill);
         _overdriveBar.MaxValue = 100;
-        _tierProgress.MaxValue = 100;
+        _waveProgress.MaxValue = 100;
     }
 }

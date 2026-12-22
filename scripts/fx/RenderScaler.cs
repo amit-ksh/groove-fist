@@ -1,7 +1,7 @@
 using Godot;
-using PulseRonin.Fx.Core;
+using RoninRumble.Fx.Core;
 
-namespace PulseRonin.Fx;
+namespace RoninRumble.Fx;
 
 /// <summary>
 /// Autoload that applies <see cref="RenderScaleGovernor"/> to the main viewport. Only the 3D scene is

@@ -1,9 +1,9 @@
 using Godot;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
-using PulseRonin.Ui;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
+using RoninRumble.Ui;
 
-namespace PulseRonin.Fx;
+namespace RoninRumble.Fx;
 
 public partial class CombatFeedback : Node3D
 {
@@ -46,7 +46,7 @@ public partial class CombatFeedback : Node3D
     private GameController _game = null!;
     private HudController _hud = null!;
     private OverdriveController _overdrive = null!;
-    private PulseRonin.Core.SettingsService _settings = null!;
+    private RoninRumble.Core.SettingsService _settings = null!;
     private float _shakeRemaining;
     private float _shakeDuration;
     private float _shakeStrength;
@@ -77,7 +77,7 @@ public partial class CombatFeedback : Node3D
         _game = GetNode<GameController>("%GameController");
         _hud = GetNode<HudController>("%Hud");
         _overdrive = GetNode<OverdriveController>("%Overdrive");
-        _settings = GetNode<PulseRonin.Core.SettingsService>("/root/Settings");
+        _settings = GetNode<RoninRumble.Core.SettingsService>("/root/Settings");
         _settings.Changed += ApplySettings;
         CreateEffects();
         ApplySettings(_settings.CurrentSettings);
@@ -106,7 +106,7 @@ public partial class CombatFeedback : Node3D
 
     /// <summary>Hit-stop or the boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
     /// <summary>GDD 14: shake slider 0-100% and the flash-reduction toggle.</summary>
-    private void ApplySettings(PulseRonin.Core.GameSettings settings)
+    private void ApplySettings(RoninRumble.Core.GameSettings settings)
     {
         ShakeScale = (float)settings.ShakeScale;
         ((ShaderMaterial)((PlaneMesh)_finisher.Mesh).Material).SetShaderParameter("intensity", settings.ReduceFlashes ? 0.35f : 1f);

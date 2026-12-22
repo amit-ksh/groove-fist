@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Combos;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class ComboTagView : Node3D
 {
@@ -47,7 +47,7 @@ public partial class ComboTagView : Node3D
     private bool _isDecoy;
     private float _glyphScale = 1f;
     private bool _highContrast;
-    private PulseRonin.Core.SettingsService _settings = null!;
+    private RoninRumble.Core.SettingsService _settings = null!;
     private int _currentPhaseIndex;
     private int _currentElementIndex;
     private int _mashCount;
@@ -65,7 +65,7 @@ public partial class ComboTagView : Node3D
         _compactCount.Modulate = new Color(1f, 0.91f, 0.94f);
         _compactCount.Visible = false;
         AddChild(_compactCount);
-        _settings = GetNode<PulseRonin.Core.SettingsService>("/root/Settings");
+        _settings = GetNode<RoninRumble.Core.SettingsService>("/root/Settings");
         _settings.Changed += ApplySettings;
         ApplySettings(_settings.CurrentSettings);
     }
@@ -73,7 +73,7 @@ public partial class ComboTagView : Node3D
     public override void _ExitTree() => _settings.Changed -= ApplySettings;
 
     /// <summary>GDD 14: glyph size applies at once; high contrast applies from the next combo bound.</summary>
-    private void ApplySettings(PulseRonin.Core.GameSettings settings)
+    private void ApplySettings(RoninRumble.Core.GameSettings settings)
     {
         _glyphScale = (float)settings.GlyphScale;
         _highContrast = settings.HighContrast;

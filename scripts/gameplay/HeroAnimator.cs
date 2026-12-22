@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Fx;
+using RoninRumble.Fx;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 /// <summary>Drives the hero model: palette, animation state machine and facing.</summary>
 public partial class HeroAnimator : Node3D

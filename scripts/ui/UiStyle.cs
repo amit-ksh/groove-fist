@@ -1,8 +1,8 @@
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public static class UiStyle
 {

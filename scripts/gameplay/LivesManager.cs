@@ -1,9 +1,9 @@
 using System;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Combos;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class LivesManager : Node
 {
@@ -29,7 +29,7 @@ public partial class LivesManager : Node
         ArgumentNullException.ThrowIfNull(runState);
         _runState = runState;
         _enemySpawner.EnemyContacted += OnEnemyContacted;
-        _difficultyDirector.TierChanged += OnTierChanged;
+        _difficultyDirector.WaveChanged += OnWaveChanged;
     }
 
     public override void _ExitTree()
@@ -41,7 +41,7 @@ public partial class LivesManager : Node
 
         if (_difficultyDirector is not null)
         {
-            _difficultyDirector.TierChanged -= OnTierChanged;
+            _difficultyDirector.WaveChanged -= OnWaveChanged;
         }
     }
 
@@ -64,11 +64,11 @@ public partial class LivesManager : Node
         _runState.LoseLife();
     }
 
-    private void OnTierChanged(TierSettings settings)
+    private void OnWaveChanged(WaveSettings settings)
     {
-        while (_runState.TierReached < settings.Tier)
+        while (_runState.WaveReached < settings.Wave)
         {
-            _runState.AdvanceTier();
+            _runState.AdvanceWave();
         }
     }
 }

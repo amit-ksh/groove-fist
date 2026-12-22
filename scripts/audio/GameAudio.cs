@@ -1,11 +1,11 @@
 using Godot;
-using PulseRonin.Audio.Core;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Audio.Core;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Audio;
+namespace RoninRumble.Audio;
 
 /// <summary>Turns gameplay events into sound effects and music state for one run.</summary>
 public partial class GameAudio : Node
@@ -25,7 +25,7 @@ public partial class GameAudio : Node
     private Tween? _holdTween;
     private int _clearedGlyphs;
     private int _lives = RunState.StartingLives;
-    private int _tier = 1;
+    private int _wave = 1;
     private bool _overdrive;
 
     public override void _Ready()
@@ -43,7 +43,7 @@ public partial class GameAudio : Node
         _spawner.EnemyDefeated += OnDefeated;
         _spawner.EnemyContacted += OnContacted;
         _game.MissedWithoutTarget += OnWrongKey;
-        _director.TierChanged += OnTierChanged;
+        _director.WaveChanged += OnWaveChanged;
         _events.RunStateChanged += OnRunStateChanged;
         _events.StreakMilestoneReached += OnMilestone;
         _music.StartRun();
@@ -57,7 +57,7 @@ public partial class GameAudio : Node
         _spawner.EnemyDefeated -= OnDefeated;
         _spawner.EnemyContacted -= OnContacted;
         _game.MissedWithoutTarget -= OnWrongKey;
-        _director.TierChanged -= OnTierChanged;
+        _director.WaveChanged -= OnWaveChanged;
         _events.RunStateChanged -= OnRunStateChanged;
         _events.StreakMilestoneReached -= OnMilestone;
         foreach (var enemy in _spawner.ActiveEnemies)
@@ -70,7 +70,7 @@ public partial class GameAudio : Node
     public void SetOverdrive(bool active)
     {
         _overdrive = active;
-        _music.SetState(_tier, _lives, _overdrive);
+        _music.SetState(_wave, _lives, _overdrive);
     }
 
     private void Attach(EnemyController enemy)
@@ -151,11 +151,11 @@ public partial class GameAudio : Node
         _holdCharge.Stop();
     }
 
-    private void OnTierChanged(TierSettings settings)
+    private void OnWaveChanged(WaveSettings settings)
     {
-        _tier = settings.Tier;
-        _music.SetState(_tier, _lives, _overdrive);
-        _music.PlayStinger(Stinger.TierUp);
+        _wave = settings.Wave;
+        _music.SetState(_wave, _lives, _overdrive);
+        _music.PlayStinger(Stinger.WaveUp);
     }
 
     private void OnRunStateChanged(RunState state)
@@ -168,7 +168,7 @@ public partial class GameAudio : Node
         if (state.Lives != _lives)
         {
             _lives = state.Lives;
-            _music.SetState(_tier, _lives, _overdrive);
+            _music.SetState(_wave, _lives, _overdrive);
         }
     }
 

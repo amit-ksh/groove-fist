@@ -1,9 +1,9 @@
 using Godot;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 /// <summary>
 /// GDD 13.2: the first time two enemies crowd together, explain lock-on once (remembered in the save).
@@ -43,7 +43,7 @@ public partial class HintDirector : Node
 
         SetProcess(false);
         _save.MarkTargetHintShown();
-        var key = GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("lock_on");
+        var key = GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("lock_on");
         _hud.ShowHint($"Enemies bunched up? Press {key} to cycle targets clockwise.");
         await ToSignal(GetTree().CreateTimer(HintSeconds), SceneTreeTimer.SignalName.Timeout);
         _hud.HideHint();

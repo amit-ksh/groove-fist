@@ -1,6 +1,6 @@
 using System;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>
 /// GDD 6 tag layout in screen space. Boxes are centred on their anchor. The targeted tag never moves; the others,

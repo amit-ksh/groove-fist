@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Core;
+using RoninRumble.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 /// <summary>
 /// GDD 4.1: rebind the keyboard. Choose an action, then press the new key. A key already in use swaps with it;
@@ -138,5 +138,5 @@ public partial class ControlsPanel : Control
 
     private static string Label(string action) => Array.Find(Rows, row => row.Action == action).Label;
 
-    private string KeyName(Key physical) => GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").KeyName(physical);
+    private string KeyName(Key physical) => GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").KeyName(physical);
 }

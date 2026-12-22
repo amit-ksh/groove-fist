@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PulseRonin.Combos;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Combos;
+using RoninRumble.Gameplay.Core;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 public partial class EnemySpawner : Node
 {
@@ -50,17 +50,17 @@ public partial class EnemySpawner : Node
     private bool _spawningEnabled = true;
     private bool _wardenQueued;
     private readonly AssistTracker _assist = new();
-    private PulseRonin.Core.Events _events = null!;
+    private RoninRumble.Core.Events _events = null!;
     private bool _assisted;
     private int _lives = RunState.StartingLives;
 
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
 
-    /// <summary>Every enemy type a tier can name in DifficultyTierData.EnemyTypes.</summary>
+    /// <summary>Every enemy type a wave can name in DifficultyWaveData.EnemyTypes.</summary>
     [Export] public Godot.Collections.Array<EnemyDefinition> Definitions { get; set; } = new();
 
-    /// <summary>The mini-boss that arrives on every DifficultyConfig.WardenEveryTiers tier.</summary>
+    /// <summary>The mini-boss that arrives on every DifficultyConfig.WardenEveryWaves wave.</summary>
     [Export] public EnemyDefinition? WardenDefinition { get; set; }
     [Export] public long Seed { get; set; }
     [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
@@ -82,9 +82,9 @@ public partial class EnemySpawner : Node
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
         // An explicit seed (tests, tools) wins, then the run setup (Daily Seed), then a random one.
-        var setup = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup;
+        var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
         _assisted = setup.Assisted;
-        _events = GetNode<PulseRonin.Core.Events>("/root/Events");
+        _events = GetNode<RoninRumble.Core.Events>("/root/Events");
         _events.RunStateChanged += OnRunStateChanged;
         if (Seed == 0)
         {
@@ -103,7 +103,7 @@ public partial class EnemySpawner : Node
         _spawnRandom = new System.Random(unchecked((int)(unsignedSeed ^ (unsignedSeed >> 32))));
         _generator = new ComboGenerator(_spawnRandom, true);
         _lastUnlocks = _difficultyDirector.CurrentSettings.Unlocks;
-        _difficultyDirector.TierChanged += OnTierChanged;
+        _difficultyDirector.WaveChanged += OnWaveChanged;
         foreach (var definition in Definitions)
         {
             _definitions[definition.EnemyName] = definition;
@@ -115,13 +115,13 @@ public partial class EnemySpawner : Node
             _definitions.TryAdd(WardenDefinition.EnemyName, WardenDefinition);
         }
         var allTypes = _difficultyDirector.AllEnemyTypes;
-        for (var tier = 0; tier < allTypes.Count; tier++)
+        for (var wave = 0; wave < allTypes.Count; wave++)
         {
-            foreach (var name in allTypes[tier])
+            foreach (var name in allTypes[wave])
             {
                 if (!_definitions.ContainsKey(name))
                 {
-                    throw new InvalidOperationException($"Tier {tier + 1} names unknown enemy type '{name}'.");
+                    throw new InvalidOperationException($"Wave {wave + 1} names unknown enemy type '{name}'.");
                 }
             }
         }
@@ -131,8 +131,8 @@ public partial class EnemySpawner : Node
             _lastTypes.Add(name);
         }
 
-        // Practising a Warden tier should include the Warden.
-        _wardenQueued = _difficultyDirector.CurrentTier > 1 && _difficultyDirector.IsWardenTier(_difficultyDirector.CurrentTier);
+        // Practising a Warden wave should include the Warden.
+        _wardenQueued = _difficultyDirector.CurrentWave > 1 && _difficultyDirector.IsWardenWave(_difficultyDirector.CurrentWave);
 
         for (var index = 0; index < PoolSize; index++)
         {
@@ -186,7 +186,7 @@ public partial class EnemySpawner : Node
     {
         if (_difficultyDirector is not null)
         {
-            _difficultyDirector.TierChanged -= OnTierChanged;
+            _difficultyDirector.WaveChanged -= OnWaveChanged;
         }
 
         if (_events is not null)
@@ -221,9 +221,9 @@ public partial class EnemySpawner : Node
         }
     }
 
-    private void SpawnEnemy(TierSettings settings, Vector3 direction)
+    private void SpawnEnemy(WaveSettings settings, Vector3 direction)
     {
-        var activeFirstKeys = GetActiveFirstKeys(settings.Tier);
+        var activeFirstKeys = GetActiveFirstKeys(settings.Wave);
         var isWarden = _wardenQueued && WardenDefinition is not null;
         _wardenQueued = false;
         EnemyDefinition? queued = null;
@@ -250,13 +250,13 @@ public partial class EnemySpawner : Node
     }
 
     /// <summary>GDD 9.3: Overdrive tags use only mastered types and no modifiers.</summary>
-    private static TierSettings Mastered(TierSettings settings) => new(
-        settings.Tier, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
+    private static WaveSettings Mastered(WaveSettings settings) => new(
+        settings.Wave, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
         settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
 
     /// <summary>Dynamic assist: one budget point cheaper, never below one input per phase.</summary>
-    private static TierSettings Eased(TierSettings settings, int reduction, int phases) => new(
-        settings.Tier, Math.Max(phases, settings.BudgetMin - reduction), Math.Max(phases, settings.BudgetMax - reduction),
+    private static WaveSettings Eased(WaveSettings settings, int reduction, int phases) => new(
+        settings.Wave, Math.Max(phases, settings.BudgetMin - reduction), Math.Max(phases, settings.BudgetMax - reduction),
         settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
 
     private void OnRunStateChanged(RunState state)
@@ -269,9 +269,9 @@ public partial class EnemySpawner : Node
         _lives = state.Lives;
     }
 
-    private static TierSettings Boosted(TierSettings settings, float multiplier) => multiplier <= 1f
+    private static WaveSettings Boosted(WaveSettings settings, float multiplier) => multiplier <= 1f
         ? settings
-        : new TierSettings(settings.Tier, settings.BudgetMin * multiplier, settings.BudgetMax * multiplier,
+        : new WaveSettings(settings.Wave, settings.BudgetMin * multiplier, settings.BudgetMax * multiplier,
             settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
 
     private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
@@ -299,7 +299,7 @@ public partial class EnemySpawner : Node
             _weights.Add(_definitions[name].SpawnWeight);
         }
 
-        // A single type needs no draw, which keeps tier 1 runs on the same seed sequence.
+        // A single type needs no draw, which keeps wave 1 runs on the same seed sequence.
         return _choices.Count == 1 ? _choices[0] : _choices[EnemyPicker.Pick(_weights, _spawnRandom.NextDouble())];
     }
 
@@ -329,15 +329,15 @@ public partial class EnemySpawner : Node
             offset.Y = 0f;
             var distance = Math.Max(offset.Length(), MinSplitDistance);
             var position = _player.GlobalPosition + offset.Normalized() * distance;
-            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys(settings.Tier));
+            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys(settings.Wave));
             var approach = settings.ApproachTime * Math.Clamp(distance / SpawnRadius, MinSplitApproachFraction, 1f);
             Spawn(GremlinDefinition, combo, position, approach);
         }
     }
 
-    private HashSet<GameKey>? GetActiveFirstKeys(int tier)
+    private HashSet<GameKey>? GetActiveFirstKeys(int wave)
     {
-        if (tier >= 8)
+        if (wave >= 8)
         {
             return null;
         }
@@ -362,7 +362,7 @@ public partial class EnemySpawner : Node
         return enemy;
     }
 
-    private void OnTierChanged(TierSettings settings)
+    private void OnWaveChanged(WaveSettings settings)
     {
         var newlyUnlocked = settings.Unlocks & ~_lastUnlocks;
         if ((newlyUnlocked & ComboUnlocks.Chord) != 0)
@@ -379,7 +379,7 @@ public partial class EnemySpawner : Node
         }
 
         _lastUnlocks = settings.Unlocks;
-        _wardenQueued |= _difficultyDirector.IsWardenTier(settings.Tier);
+        _wardenQueued |= _difficultyDirector.IsWardenWave(settings.Wave);
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
         {
             if (_lastTypes.Add(name))

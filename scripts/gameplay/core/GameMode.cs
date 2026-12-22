@@ -1,4 +1,4 @@
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <summary>GDD section 10.</summary>
 public enum GameMode

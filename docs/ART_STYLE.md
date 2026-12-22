@@ -1,4 +1,4 @@
-# Art Style & Look-and-Feel — Pulse Ronin
+# Art Style & Look-and-Feel — Ronin Rumble
 
 ## 1. Visual target in one sentence
 **Stylized low-poly 3D characters fight across a charcoal tiled plaza framed by magenta city edges, with a bright ring under the hero and broad pink-white slash arcs, viewed from a high 3/4 top-down camera.**
@@ -85,9 +85,9 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - **Colour grading:** two LUT/adjustment presets: "Night" (default) and "Crimson" (Overdrive/low-health), cross-faded over 0.4 s.
 
 ## 6. Camera
-- Perspective camera, **55° pitch**, FOV 40, distance about 18 m. The whole arena is visible at tier 1.
+- Perspective camera, **55° pitch**, FOV 40, distance about 18 m. The whole arena is visible at wave 1.
 - It follows the hero loosely (lerp 0.08) and stays centred because the hero stays in the middle.
-- **Zoom drift:** zooms out 3% per tier to fit more enemies (max −20%).
+- **Zoom drift:** zooms out 3% per wave to fit more enemies (max −20%).
 - **Shake:** on hit taken (strong, 0.25 s), Brute/Warden kill (medium), normal kill (tiny, 0.06 s). Scaled by the accessibility slider.
 
 ## 7. VFX list

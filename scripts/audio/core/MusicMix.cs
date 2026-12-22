@@ -1,20 +1,20 @@
-namespace PulseRonin.Audio.Core;
+namespace RoninRumble.Audio.Core;
 
-/// <summary>AUDIO.md section 3: Base always, Drive from tier 3, Peak from tier 5 or in Overdrive.</summary>
+/// <summary>AUDIO.md section 3: Base always, Drive from wave 3, Peak from wave 5 or in Overdrive.</summary>
 public static class MusicMix
 {
-    public const int DriveTier = 3;
-    public const int PeakTier = 5;
-    public const int IntenseTrackTier = 7;
+    public const int DriveWave = 3;
+    public const int PeakWave = 5;
+    public const int IntenseTrackWave = 7;
 
-    public static MusicLayers For(int tier, int lives, bool overdrive)
+    public static MusicLayers For(int wave, int lives, bool overdrive)
     {
         // At one life the Peak layer drops and the heartbeat takes its place.
         var lastLife = lives == 1;
         return new MusicLayers(
-            tier >= IntenseTrackTier,
-            tier >= DriveTier,
-            !lastLife && (tier >= PeakTier || overdrive),
+            wave >= IntenseTrackWave,
+            wave >= DriveWave,
+            !lastLife && (wave >= PeakWave || overdrive),
             lastLife);
     }
 }

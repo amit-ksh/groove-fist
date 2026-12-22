@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PulseRonin.Gameplay;
+namespace RoninRumble.Gameplay;
 
 [GlobalClass]
 public partial class EnemyDefinition : Resource
@@ -13,7 +13,7 @@ public partial class EnemyDefinition : Resource
     [Export] public bool Splits { get; set; }
     [Export] public int ScoreValue { get; set; } = 100;
 
-    /// <summary>Relative chance among the types a tier allows.</summary>
+    /// <summary>Relative chance among the types a wave allows.</summary>
     [Export(PropertyHint.Range, "0,10,0.1")] public float SpawnWeight { get; set; } = 1f;
 
     /// <summary>Dasher: stop this fraction of the way in, wait, then dash the rest at the dash multiplier.</summary>
@@ -25,7 +25,7 @@ public partial class EnemyDefinition : Resource
     /// <summary>When above Phases, each spawn rolls its phase count in [Phases, MaxPhases].</summary>
     [Export(PropertyHint.Range, "0,4,1")] public int MaxPhases { get; set; }
 
-    /// <summary>Scales the tier's combo budget, so multi-phase bosses still get several glyphs per phase.</summary>
+    /// <summary>Scales the wave's combo budget, so multi-phase bosses still get several glyphs per phase.</summary>
     [Export(PropertyHint.Range, "1,3,0.1")] public float BudgetMultiplier { get; set; } = 1f;
 
     /// <summary>Seconds between summons while alive (0 = never); each summon brings SummonCount Gremlins.</summary>

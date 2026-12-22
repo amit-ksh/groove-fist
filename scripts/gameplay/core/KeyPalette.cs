@@ -1,7 +1,7 @@
 using System;
-using PulseRonin.Combos;
+using RoninRumble.Combos;
 
-namespace PulseRonin.Gameplay.Core;
+namespace RoninRumble.Gameplay.Core;
 
 /// <param name="SymbolScale">Font-size factor that evens out glyph sizes: the fallback font draws □ much smaller than ○.</param>
 public readonly record struct KeyAppearance(float Red, float Green, float Blue, int ShapeId, string Symbol, float SymbolScale = 1f);

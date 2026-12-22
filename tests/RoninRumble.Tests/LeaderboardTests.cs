@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using PulseRonin.Gameplay.Core;
+using RoninRumble.Gameplay.Core;
 using Xunit;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public sealed class LeaderboardTests
 {

@@ -1,14 +1,14 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using PulseRonin.Audio;
-using PulseRonin.Audio.Core;
-using PulseRonin.Combos;
-using PulseRonin.Core;
-using PulseRonin.Gameplay;
-using PulseRonin.Inputs;
+using RoninRumble.Audio;
+using RoninRumble.Audio.Core;
+using RoninRumble.Combos;
+using RoninRumble.Core;
+using RoninRumble.Gameplay;
+using RoninRumble.Inputs;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 public partial class CombatFeedbackTest : Node
 {

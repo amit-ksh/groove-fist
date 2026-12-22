@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using PulseRonin.Core;
+using RoninRumble.Core;
 
-namespace PulseRonin.Ui;
+namespace RoninRumble.Ui;
 
 public partial class PauseMenuController : Control
 {

@@ -1,4 +1,4 @@
-"""Generates every Pulse Ronin music stem, stinger and sound effect.
+"""Generates every Ronin Rumble music stem, stinger and sound effect.
 
 All audio is synthesized from scratch (no samples), so the output is original work
 with no third-party licence. Run from the repo root:
@@ -366,7 +366,7 @@ def run_track(bpm, bars, progression, hard):
     base = reverb(base, 1.8, 0.22)
     drive = reverb(drive, 0.9, 0.12)
     peak = reverb(peak, 2.2, 0.3)
-    # Base must carry tiers 1-2 alone; the lead sits on top rather than dominating.
+    # Base must carry waves 1-2 alone; the lead sits on top rather than dominating.
     return master_stems([base * 1.7, drive, peak * 0.62])
 
 
@@ -421,7 +421,7 @@ def place(buffer, sound, at):
     buffer[start:end] += sound[: end - start]
 
 
-def stinger_tier_up():
+def stinger_wave_up():
     out = one_shot(2.6)
     place(out, riser(1.5, 0.8), 0.0)
     place(out, taiko(1.0), 1.5)
@@ -622,7 +622,7 @@ def main():
     write_ogg(os.path.join(music, "mus_gameover.ogg"), gameover_track())
 
     print("stingers")
-    write_ogg(os.path.join(stingers, "stinger_tier_up.ogg"), stinger_tier_up())
+    write_ogg(os.path.join(stingers, "stinger_wave_up.ogg"), stinger_wave_up())
     write_ogg(os.path.join(stingers, "stinger_milestone.ogg"), stinger_milestone())
     write_ogg(os.path.join(stingers, "stinger_newhighscore.ogg"), stinger_new_high_score())
     write_ogg(os.path.join(stingers, "stinger_warden.ogg"), stinger_warden())

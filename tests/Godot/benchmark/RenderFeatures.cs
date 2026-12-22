@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PulseRonin.Tests;
+namespace RoninRumble.Tests;
 
 /// <summary>Shared by the benchmark and capture tools to price or preview rendering features.</summary>
 public static class RenderFeatures
