@@ -68,7 +68,11 @@ public partial class SfxPlayer : Node
         voice.Player.Stream = stream;
         voice.Player.PitchScale = (float)scale;
         voice.Player.Play();
+        Played?.Invoke(id);
     }
+
+    /// <summary>Raised for every effect played; scene checks count these instead of racing short sounds.</summary>
+    public event Action<SfxId>? Played;
 
     /// <summary>Number of voices still sounding <paramref name="id"/>. Used by scene checks.</summary>
     public int CountPlaying(SfxId id)

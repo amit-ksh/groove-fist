@@ -124,22 +124,6 @@ def fade_edges(signal, seconds=0.004):
 
 # ---------------------------------------------------------------- instruments
 
-def kick(level=1.0, punch=1.0):
-    t = times(0.42)
-    freq = 48 + 110 * np.exp(-t * 32 * punch)
-    phase = 2 * np.pi * np.cumsum(freq) / SR
-    body = np.sin(phase) * np.exp(-t * 7.5)
-    click = highpass(RNG.standard_normal(len(t)), 2500) * np.exp(-t * 260) * 0.25
-    return np.tanh((body + click) * 1.6) * level
-
-
-def snare(level=1.0):
-    t = times(0.3)
-    noise = bandpass(RNG.standard_normal(len(t)), 900, 8000) * np.exp(-t * 18)
-    tone = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30)
-    return (noise * 0.75 + tone * 0.5) * level
-
-
 def clap(level=1.0):
     t = times(0.28)
     noise = bandpass(RNG.standard_normal(len(t)), 1000, 6000)
@@ -150,12 +134,6 @@ def clap(level=1.0):
     return noise * gate * 0.7 * level
 
 
-def hat(level=1.0, open_hat=False):
-    t = times(0.32 if open_hat else 0.06)
-    noise = highpass(RNG.standard_normal(len(t)), 7000)
-    return noise * np.exp(-t * (11 if open_hat else 75)) * 0.35 * level
-
-
 def taiko(level=1.0, pitch=1.0):
     t = times(0.9)
     freq = (72 + 55 * np.exp(-t * 24)) * pitch
@@ -163,76 +141,6 @@ def taiko(level=1.0, pitch=1.0):
     body = np.sin(phase) * np.exp(-t * 4.2) + 0.35 * np.sin(phase * 2.03) * np.exp(-t * 9)
     skin = lowpass(RNG.standard_normal(len(t)), 900) * np.exp(-t * 35) * 0.6
     return np.tanh((body + skin) * 1.4) * level
-
-
-def koto(note, seconds=1.6, level=1.0):
-    t = times(seconds)
-    f = midi(note)
-    out = np.zeros_like(t)
-    for k, (amp, decay) in enumerate([(1.0, 3.2), (0.55, 4.5), (0.35, 6.0), (0.22, 8.0), (0.12, 11.0)], start=1):
-        out += amp * np.sin(2 * np.pi * f * k * 1.0015 ** k * t) * np.exp(-t * decay)
-    pluck = highpass(RNG.standard_normal(len(t)), 2500) * np.exp(-t * 180) * 0.25
-    return (out * 0.45 + pluck) * np.minimum(1, t / 0.002) * level
-
-
-def pluck(note, seconds=0.22, level=1.0, cutoff=3200):
-    t = times(seconds)
-    tone = square(midi(note), t, 15) * 0.6 + saw(midi(note) * 1.004, t, 20) * 0.4
-    return lowpass(tone, cutoff) * env(t, 0.003, 0.07) * level
-
-
-def pad(notes, seconds, level=1.0, cutoff=1400, attack=0.5, release=0.6):
-    t = times(seconds + release)
-    tone = np.zeros_like(t)
-    for note in notes:
-        for detune in (-0.08, 0.0, 0.08):
-            tone += saw(midi(note + detune), t, 24)
-    tone = lowpass(tone / (len(notes) * 3), cutoff)
-    return tone * env(t, attack, 9.0, 1.0, seconds, release) * level
-
-
-def bass(note, seconds, level=1.0, cutoff=420, drive=1.0):
-    t = times(seconds + 0.03)
-    tone = saw(midi(note), t, 30) * 0.7 + np.sin(2 * np.pi * midi(note - 12) * t) * 0.6
-    tone = lowpass(tone, cutoff)
-    return np.tanh(tone * 1.5 * drive) * env(t, 0.004, 0.25, 0.55, seconds, 0.03) * level
-
-
-def bass_808(note, seconds, level=1.0):
-    t = times(seconds + 0.05)
-    freq = midi(note) * (1 + 0.6 * np.exp(-t * 40))
-    phase = 2 * np.pi * np.cumsum(freq) / SR
-    tone = np.tanh(np.sin(phase) * 2.2)
-    return tone * env(t, 0.002, 1.4, 0.4, seconds, 0.05) * level
-
-
-def flute(note, seconds, level=1.0, bend_from=None):
-    """Shakuhachi-like lead: breathy sine pair with delayed vibrato."""
-    t = times(seconds + 0.12)
-    target = midi(note)
-    start = midi(bend_from) if bend_from is not None else target
-    freq = target + (start - target) * np.exp(-t * 28)
-    vibrato = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.18) / 0.25, 0, 1)
-    phase = 2 * np.pi * np.cumsum(freq * vibrato) / SR
-    tone = np.sin(phase) + 0.28 * np.sin(2 * phase) + 0.08 * np.sin(3 * phase)
-    breath = bandpass(RNG.standard_normal(len(t)), target * 0.8, target * 3.5) * 0.22
-    breath *= np.exp(-t * 6) + 0.25
-    return (tone + breath) * env(t, 0.06, 2.0, 0.8, seconds, 0.12) * level
-
-
-def riser(seconds, level=1.0):
-    t = times(seconds)
-    sweep = np.zeros_like(t)
-    noise = RNG.standard_normal(len(t))
-    blocks = 24
-    for i in range(blocks):
-        a, b = i * len(t) // blocks, (i + 1) * len(t) // blocks
-        cutoff = 300 * (40 ** (i / blocks))
-        sweep[a:b] = lowpass(noise, cutoff)[a:b]
-    freq = 110 * (8 ** (t / seconds))
-    phase = 2 * np.pi * np.cumsum(freq) / SR
-    rise = np.sin(phase) * 0.35 + np.sin(phase * 1.5) * 0.15
-    return (sweep * 0.5 + rise) * (t / seconds) ** 2 * level
 
 
 # ---------------------------------------------------------------- sequencing
@@ -279,133 +187,210 @@ def master_stems(stems, target_peak_db=-1.0):
     return [stem * gain for stem in stems]
 
 
+# ---------------------------------------------------------------- chip instruments
+
+def pulse(freq, t, duty=0.25, max_harmonics=40):
+    """Band-limited pulse wave: the narrow, nasal tone of an arcade sound chip."""
+    out = np.zeros_like(t)
+    count = int(min(max_harmonics, (SR / 2.2) // max(freq, 1)))
+    for k in range(1, count + 1):
+        out += np.sin(np.pi * k * duty) / k * np.cos(2 * np.pi * k * freq * t)
+    return out * (4 / np.pi)
+
+
+def triangle(freq, t, max_harmonics=15):
+    out = np.zeros_like(t)
+    count = int(min(max_harmonics, (SR / 2.2) // max(freq, 1)))
+    for i, k in enumerate(range(1, count + 1, 2)):
+        out += (-1) ** i * np.sin(2 * np.pi * k * freq * t) / (k * k)
+    return out * (8 / np.pi ** 2)
+
+
+def chip_lead(note, seconds, level=1.0, duty=0.25, slide_from=None):
+    """Pulse lead with a short pitch slide in and delayed vibrato, gated like a chip channel."""
+    t = times(seconds + 0.04)
+    target = midi(note)
+    start = midi(slide_from) if slide_from is not None else target
+    freq = target + (start - target) * np.exp(-t * 60)
+    vibrato = 1 + 0.008 * np.sin(2 * np.pi * 6.0 * t) * np.clip((t - 0.15) / 0.15, 0, 1)
+    phase = np.cumsum(freq * vibrato) / SR
+    # Phase-driven pulse: sum harmonics on the running phase so the slide stays band-limited enough.
+    tone = np.zeros_like(t)
+    count = int(min(24, (SR / 2.2) // max(target * 1.1, 1)))
+    for k in range(1, count + 1):
+        tone += np.sin(np.pi * k * duty) / k * np.cos(2 * np.pi * k * phase)
+    return tone * (4 / np.pi) * 0.5 * env(t, 0.004, 0.35, 0.7, seconds, 0.04) * level
+
+
+def chip_arp(note, seconds, level=1.0, duty=0.125):
+    t = times(seconds)
+    return pulse(midi(note), t, duty, 30) * 0.5 * env(t, 0.002, 0.06, 0.25, seconds * 0.8, 0.02) * level
+
+
+def chip_bass(note, seconds, level=1.0):
+    """Triangle bass with a little pulse bite on the attack, so it speaks on small speakers."""
+    t = times(seconds + 0.01)
+    f = midi(note)
+    tone = triangle(f, t) + 0.25 * pulse(f, t, 0.5, 12) * np.exp(-t * 18)
+    return tone * env(t, 0.002, 0.2, 0.75, seconds, 0.01) * level
+
+
+def chip_noise(seconds, rate, level=1.0, decay=60.0):
+    """Sample-and-hold noise (an LFSR-style crunch); a higher rate sounds brighter."""
+    t = times(seconds)
+    hold = max(1, int(SR / rate))
+    steps = RNG.uniform(-1, 1, len(t) // hold + 1)
+    noise = np.repeat(steps, hold)[: len(t)]
+    return noise * np.exp(-t * decay) * level
+
+
+def chip_hat(level=1.0, open_hat=False):
+    return highpass(chip_noise(0.28 if open_hat else 0.05, 22000, 0.45, 10 if open_hat else 90), 5000) * level
+
+
+def chip_snare(level=1.0):
+    t = times(0.22)
+    tone = np.sin(2 * np.pi * (220 + 120 * np.exp(-t * 40)) * t) * np.exp(-t * 28)
+    return (chip_noise(0.22, 14000, 0.8, 16) + tone * 0.6) * level
+
+
+def disco_kick(level=1.0):
+    """A punchy dance kick: pitched sine drop plus a click."""
+    t = times(0.3)
+    freq = 50 + 140 * np.exp(-t * 38)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t * 9)
+    click = chip_noise(0.3, 18000, 0.3, 300)
+    return np.tanh((body + click) * 1.5) * level
+
+
 # ---------------------------------------------------------------- music
 
-D_MINOR_PROGRESSION = [  # i - VI - III - VII, two bars each
-    (50, [62, 65, 69]),  # Dm
-    (46, [58, 62, 65]),  # Bb
-    (53, [60, 65, 69]),  # F
-    (48, [60, 64, 67]),  # C
+# Original bright arcade material in the style the user asked for (an upbeat major-key arcade track), under a
+# four-on-the-floor disco beat for the disco arena: I - V - vi - IV, then I - V - IV - V, one bar per chord.
+F_MAJOR_BARS = [
+    (41, [65, 69, 72]),  # F
+    (36, [64, 67, 72]),  # C
+    (38, [62, 65, 69]),  # Dm
+    (34, [62, 65, 70]),  # Bb
+    (41, [65, 69, 72]),  # F
+    (36, [64, 67, 72]),  # C
+    (34, [62, 65, 70]),  # Bb
+    (36, [64, 67, 72]),  # C
 ]
 
-F_MINOR_PROGRESSION = [
-    (41, [65, 68, 72]),  # Fm
-    (49, [65, 68, 73]),  # Db
-    (44, [63, 68, 72]),  # Ab
-    (51, [63, 67, 70]),  # Eb
+# The hook: (bar, beat, note, beats). Eight bars over F_MAJOR_BARS.
+HOOK = [
+    (0, 0, 72, 0.5), (0, 0.5, 69, 0.5), (0, 1, 72, 0.5), (0, 1.5, 77, 1), (0, 2.5, 76, 0.5), (0, 3, 74, 0.5),
+    (0, 3.5, 72, 0.5),
+    (1, 0, 76, 1), (1, 1, 74, 0.5), (1, 1.5, 72, 0.5), (1, 2, 67, 2),
+    (2, 0, 69, 0.5), (2, 0.5, 72, 0.5), (2, 1, 74, 1), (2, 2, 77, 0.5), (2, 2.5, 76, 0.5), (2, 3, 74, 1),
+    (3, 0, 74, 1.5), (3, 1.5, 72, 0.5), (3, 2, 70, 1), (3, 3, 69, 1),
+    (4, 0, 72, 0.5), (4, 0.5, 69, 0.5), (4, 1, 72, 0.5), (4, 1.5, 77, 1), (4, 2.5, 79, 0.5), (4, 3, 81, 1),
+    (5, 0, 79, 1), (5, 1, 76, 0.5), (5, 1.5, 72, 0.5), (5, 2, 76, 1), (5, 3, 79, 1),
+    (6, 0, 77, 1), (6, 1, 74, 1), (6, 2, 70, 0.5), (6, 2.5, 74, 0.5), (6, 3, 77, 1),
+    (7, 0, 76, 1.5), (7, 1.5, 74, 0.5), (7, 2, 76, 0.5), (7, 2.5, 79, 0.5), (7, 3, 72, 1),
 ]
 
 
-def chord_at(progression, bar, bars_per_chord=2):
-    return progression[(bar // bars_per_chord) % len(progression)]
+def disco_beat(buffer, track, bar, hard):
+    """Kick on every beat, snare (and claps when hard) on 2 and 4, open hats on the off-beats."""
+    for beat in range(4):
+        add(buffer, disco_kick(0.5), track.at(bar, beat))
+        add(buffer, chip_hat(0.55, open_hat=True), track.at(bar, beat + 0.5))
+    for beat in (1, 3):
+        add(buffer, chip_snare(0.35), track.at(bar, beat))
+        if hard:
+            add(buffer, clap(0.5), track.at(bar, beat))
+    for sixteenth in range(16 if hard else 8):
+        step = sixteenth / (4 if hard else 2)
+        if step % 0.5:
+            add(buffer, chip_hat(0.3), track.at(bar, step))
+    if bar % 8 == 7:  # A snare fill into the loop point.
+        for sixteenth in range(12, 16):
+            add(buffer, chip_snare(0.2 + 0.05 * (sixteenth - 12)), track.at(bar, sixteenth / 4))
 
 
-def run_track(bpm, bars, progression, hard):
+def run_track(bpm, bars, shift, hard):
+    """Three stems of one loop. Base carries a quiet run alone; Drive adds the beat and arps; Peak adds the hook."""
     track = Track(bpm, bars)
     base, drive, peak = track.buffer(), track.buffer(), track.buffer()
-    bar_seconds = 4 * track.beat
-
     for bar in range(bars):
-        root, triad = chord_at(progression, bar)
-        if bar % 2 == 0:
-            add(base, pad(triad, bar_seconds * 2, 0.55, 1100 if not hard else 1500), track.at(bar))
+        root, triad = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
+        root, triad = root + shift, [n + shift for n in triad]
+        # Base: octave-bouncing disco bass and off-beat chord stabs.
         for eighth in range(8):
-            start = track.at(bar, eighth / 2)
-            if hard:
-                if eighth in (0, 3, 6):
-                    add(base, bass_808(root - 12, track.beat * (1.4 if eighth == 6 else 1.2), 0.75), start)
-            else:
-                accent = 1.0 if eighth % 2 == 0 else 0.7
-                add(base, bass(root - 12, track.beat / 2 * 0.85, 0.55 * accent), start)
-            if eighth % 2 == 1:
-                add(base, hat(0.35), start)
+            note = root + (12 if eighth % 2 else 0)
+            add(base, chip_bass(note, track.beat / 2 * 0.8, 0.5), track.at(bar, eighth / 2))
+        for beat in range(4):
+            for note in triad:
+                add(base, chip_arp(note, track.beat * 0.3, 0.2, 0.5), track.at(bar, beat + 0.5))
+        add(base, chip_hat(0.25), track.at(bar, 1))
+        add(base, chip_hat(0.25), track.at(bar, 3))
 
-        # Drive: drums and arps.
-        if hard:
-            for step in (0, 1.5, 2.75):
-                add(drive, kick(0.95), track.at(bar, step))
-            add(drive, clap(0.8), track.at(bar, 1))
-            add(drive, clap(0.8), track.at(bar, 3))
-            for sixteenth in range(16):
-                roll = bar % 4 == 3 and sixteenth >= 12
-                add(drive, hat(0.5 if sixteenth % 2 == 0 else 0.3), track.at(bar, sixteenth / 4))
-                if roll:
-                    add(drive, hat(0.35), track.at(bar, sixteenth / 4 + 0.125))
-        else:
-            for beat in range(4):
-                add(drive, kick(0.9), track.at(bar, beat))
-            add(drive, snare(0.55), track.at(bar, 1))
-            add(drive, snare(0.55), track.at(bar, 3))
-            add(drive, hat(0.4, open_hat=True), track.at(bar, 1.5))
-            add(drive, hat(0.4, open_hat=True), track.at(bar, 3.5))
-        arp_notes = triad + [n + 12 for n in triad]
-        for sixteenth in range(16):
-            note = arp_notes[(sixteenth * (3 if hard else 1)) % len(arp_notes)]
-            add(drive, pluck(note, 0.16, 0.22 if not hard else 0.26, 2800 if not hard else 4200),
-                track.at(bar, sixteenth / 4))
-        if bar % 2 == 0:
-            add(drive, taiko(0.7), track.at(bar))
+        # Drive: the disco beat and a rippling arpeggio (32nds when hard, 16ths otherwise).
+        disco_beat(drive, track, bar, hard)
+        arp = triad + [n + 12 for n in triad]
+        steps = 32 if hard else 16
+        order = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1] if hard else [0, 1, 2, 3, 2, 1]
+        for step in range(steps):
+            add(drive, chip_arp(arp[order[step % len(order)]] + 12, track.beat * 4 / steps * 0.9, 0.22),
+                track.at(bar, step * 4 / steps))
 
-        # Peak: lead melody and extra percussion.
-        for beat in (0, 2.5) if not hard else (0, 1.5, 2.5, 3.5):
-            add(peak, taiko(0.55, 1.25), track.at(bar, beat))
-
-    melody = (
-        [(0, 0, 74, 1.5), (0, 1.5, 72, 0.5), (0, 2, 69, 2), (1, 0, 70, 1), (1, 1, 69, 1), (1, 2, 65, 2),
-         (2, 0, 67, 1.5), (2, 1.5, 69, 0.5), (2, 2, 72, 2), (3, 0, 70, 1), (3, 1, 69, 1), (3, 2, 67, 2),
-         (4, 0, 65, 1.5), (4, 1.5, 67, 0.5), (4, 2, 69, 2), (5, 0, 72, 2), (5, 2, 74, 2),
-         (6, 0, 76, 1), (6, 1, 74, 1), (6, 2, 72, 2), (7, 0, 69, 3)]
-    )
-    shift = 0 if progression is D_MINOR_PROGRESSION else 3
+    # Peak: the hook, then (second eight bars) the hook again with a third-below harmony; an octave up when hard.
+    lift = 12 if hard else 0
     for repeat in range(bars // 8):
-        for bar, beat, note, length in melody:
-            add(peak, flute(note + shift, length * track.beat * 0.95, 0.42,
-                            bend_from=note + shift - 2 if beat == 0 else None),
-                track.at(repeat * 8 + bar, beat))
+        for bar, beat, note, length in HOOK:
+            at = track.at(repeat * 8 + bar, beat)
+            add(peak, chip_lead(note + shift + lift, length * track.beat * 0.92, 0.5,
+                                slide_from=note + shift + lift - 1 if length >= 1 else None), at)
+            if repeat % 2 == 1:
+                harmony = note + shift + lift - (4 if note % 12 in (5, 0, 7) else 3)
+                add(peak, chip_lead(harmony, length * track.beat * 0.92, 0.25, duty=0.5), at)
+            # A quiet echo an eighth later, the classic chip "delay".
+            add(peak, chip_lead(note + shift + lift, length * track.beat * 0.6, 0.12, duty=0.125), at + track.beat / 2)
 
-    base = reverb(base, 1.8, 0.22)
-    drive = reverb(drive, 0.9, 0.12)
-    peak = reverb(peak, 2.2, 0.3)
-    # Base must carry waves 1-2 alone; the lead sits on top rather than dominating.
-    return master_stems([base * 1.7, drive, peak * 0.62])
+    base = reverb(base, 0.8, 0.12, 5000)
+    drive = reverb(drive, 0.6, 0.08, 6000)
+    peak = reverb(peak, 1.2, 0.18, 6000)
+    # Mastered at -2 dB: the Music bus compressor (-6 dB, 2:1) only catches the loudest peaks, so the four-on-the-floor
+    # kick never pumps the mix down and each added layer makes the music louder.
+    return master_stems([base * 1.4, drive * 1.5, peak * 0.95], -2.0)
 
 
 def menu_track():
-    track = Track(120, 16)
+    """Title loop: the same chords at a relaxed 112 BPM, a soft arp, bass and a light disco pulse; no hook."""
+    track = Track(112, 16)
     out = track.buffer()
-    bar_seconds = 4 * track.beat
     for bar in range(track.bars):
-        root, triad = chord_at(D_MINOR_PROGRESSION, bar)
-        if bar % 2 == 0:
-            add(out, pad(triad, bar_seconds * 2, 0.5, 900, attack=1.2, release=1.2), track.at(bar))
-            add(out, bass(root - 12, bar_seconds * 2 * 0.95, 0.25, 220), track.at(bar))
-        pattern = [triad[0], triad[2], triad[1] + 12, triad[2], triad[0] + 12, triad[2], triad[1] + 12, triad[2]]
-        for eighth, note in enumerate(pattern):
-            if (bar + eighth) % 3 != 2:
-                add(out, koto(note, 1.4, 0.35 if eighth % 2 == 0 else 0.22), track.at(bar, eighth / 2))
-        add(out, kick(0.35, 0.6), track.at(bar, 0))
-        add(out, kick(0.25, 0.6), track.at(bar, 2.5))
-        add(out, hat(0.18), track.at(bar, 1))
-        add(out, hat(0.18), track.at(bar, 3))
-        if bar % 4 == 3:
-            add(out, taiko(0.4), track.at(bar, 3))
-    out = reverb(out, 2.6, 0.35, 3000)
+        root, triad = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
+        for beat in range(4):
+            add(out, chip_bass(root + (12 if beat % 2 else 0), track.beat * 0.85, 0.45), track.at(bar, beat))
+            add(out, disco_kick(0.35), track.at(bar, beat))
+            add(out, chip_hat(0.25, open_hat=True), track.at(bar, beat + 0.5))
+        pattern = [triad[0], triad[1], triad[2], triad[0] + 12, triad[2], triad[1]]
+        for eighth in range(8):
+            add(out, chip_arp(pattern[eighth % len(pattern)] + 12, track.beat * 0.45, 0.25, 0.25),
+                track.at(bar, eighth / 2))
+        if bar % 4 == 0:
+            add(out, chip_lead(triad[2] + 12, track.beat * 3.5, 0.18, duty=0.5), track.at(bar))
+    out = reverb(out, 1.6, 0.25, 4500)
     return master_stems([out], -2.0)[0]
 
 
 def gameover_track():
-    track = Track(70, 6)
+    """A slow, wistful chip loop in D minor (the relative minor): vi - IV - I - V."""
+    track = Track(80, 8)
     out = track.buffer()
-    bar_seconds = 4 * track.beat
-    chords = [(50, [62, 65, 69]), (46, [58, 62, 65]), (45, [57, 61, 64])]
+    chords = [(38, [62, 65, 69]), (34, [62, 65, 70]), (41, [65, 69, 72]), (36, [64, 67, 72])]
     for bar in range(track.bars):
         root, triad = chords[(bar // 2) % len(chords)]
         if bar % 2 == 0:
-            add(out, pad(triad, bar_seconds * 2, 0.6, 650, attack=1.5, release=1.5), track.at(bar))
-            add(out, bass(root - 12, bar_seconds * 1.9, 0.22, 180), track.at(bar))
-        for beat, note in ((0, triad[0] + 12), (1.5, triad[2]), (2.5, triad[1] + 12)):
-            add(out, koto(note, 2.4, 0.22), track.at(bar, beat))
-    out = lowpass(reverb(out, 3.2, 0.45, 2200), 2400)
+            add(out, chip_bass(root, track.beat * 7.6, 0.4), track.at(bar))
+        for eighth in range(8):
+            add(out, chip_arp(triad[eighth % 3] + 12, track.beat * 0.9, 0.18, 0.5), track.at(bar, eighth / 2))
+        add(out, chip_lead(triad[2] + 12, track.beat * 3.6, 0.2, duty=0.5, slide_from=triad[2] + 10),
+            track.at(bar, 0))
+    out = lowpass(reverb(out, 2.4, 0.35, 3500), 5000)
     return master_stems([out], -3.0)[0]
 
 
@@ -421,57 +406,56 @@ def place(buffer, sound, at):
     buffer[start:end] += sound[: end - start]
 
 
+def jingle(notes, step, hold, level=1.0, duty=0.25):
+    """A rising chip run (notes `step` seconds apart) ending on a held chord of the last three notes."""
+    out = one_shot(len(notes) * step + hold + 0.6)
+    for i, note in enumerate(notes):
+        place(out, chip_lead(note, step * 0.9, 0.5 * level, duty), i * step)
+    end = len(notes) * step
+    for note in notes[-3:]:
+        place(out, chip_lead(note, hold, 0.32 * level, 0.5, slide_from=note - 2), end)
+    return out, end
+
+
 def stinger_unlock():
-    out = one_shot(2.6)
-    place(out, riser(1.5, 0.8), 0.0)
-    place(out, taiko(1.0), 1.5)
-    place(out, kick(0.8), 1.5)
-    place(out, pad([62, 65, 69, 74], 0.6, 0.9, 3500, attack=0.005, release=0.5), 1.5)
-    place(out, clap(0.6), 1.5)
-    return normalize_peak(reverb(out, 1.5, 0.25), -3.0)
-
-
-def brass(notes, seconds, level=1.0):
-    t = times(seconds + 0.2)
-    tone = np.zeros_like(t)
-    for note in notes:
-        tone += saw(midi(note), t, 30) + saw(midi(note) * 1.003, t, 30)
-    cutoff_env = 600 + 3500 * np.exp(-t * 6)
-    filtered = np.zeros_like(t)
-    blocks = 16
-    for i in range(blocks):
-        a, b = i * len(t) // blocks, (i + 1) * len(t) // blocks
-        filtered[a:b] = lowpass(tone, cutoff_env[a])[a:b]
-    return filtered / len(notes) * env(t, 0.015, 0.6, 0.5, seconds, 0.2) * level
+    """A new combo kind: a quick up-run in F and a held F major chord over a kick and crash."""
+    out, end = jingle([65, 69, 72, 77, 81, 84], 0.07, 0.9)
+    place(out, disco_kick(1.0), end)
+    place(out, chip_hat(0.9, open_hat=True), end)
+    place(out, chip_bass(41, 0.9, 0.8), end)
+    return normalize_peak(reverb(out, 1.0, 0.2, 6000), -3.0)
 
 
 def stinger_milestone():
-    out = one_shot(1.7)
-    place(out, brass([62, 69, 74], 0.18, 0.9), 0.0)
-    place(out, brass([65, 72, 77], 0.7, 1.0), 0.2)
-    place(out, taiko(0.8), 0.2)
-    return normalize_peak(reverb(out, 1.2, 0.25), -1.0)
+    """Streak milestone: two quick stabs, the arcade 'level up'."""
+    out = one_shot(1.4)
+    for at, notes in ((0.0, [72, 76, 79]), (0.16, [77, 81, 84])):
+        for note in notes:
+            place(out, chip_lead(note, 0.12 if at == 0 else 0.6, 0.4, 0.5), at)
+    place(out, disco_kick(0.8), 0.16)
+    return normalize_peak(reverb(out, 0.9, 0.2, 6000), -1.0)
 
 
 def stinger_new_high_score():
-    out = one_shot(3.3)
-    for i, note in enumerate([62, 65, 69, 74, 77, 81]):
-        place(out, pluck(note, 0.3, 0.7, 5000), i * 0.12)
-    place(out, brass([62, 69, 74, 78], 1.8, 1.0), 0.75)
-    place(out, taiko(0.9), 0.75)
-    place(out, hat(0.6, True), 0.75)
-    for i, note in enumerate([86, 90, 93]):
-        place(out, koto(note, 1.5, 0.4), 1.0 + i * 0.1)
-    return normalize_peak(reverb(out, 2.0, 0.3), -1.0)
+    """New high score: a full two-octave fanfare run, a held I chord and sparkle arps."""
+    out, end = jingle([65, 67, 69, 72, 74, 77, 79, 81, 84], 0.075, 1.6)
+    place(out, disco_kick(1.0), end)
+    place(out, chip_hat(0.8, open_hat=True), end)
+    for i, note in enumerate([89, 93, 96, 101] * 2):
+        place(out, chip_arp(note, 0.1, 0.25), end + 0.1 + i * 0.09)
+    return normalize_peak(reverb(out, 1.4, 0.25, 6500), -1.0)
 
 
 def stinger_warden():
-    out = one_shot(3.3)
-    for at, pitch in ((0.0, 0.8), (0.35, 0.8), (0.7, 1.0), (1.2, 0.7)):
-        place(out, taiko(1.0, pitch), at)
-    horn = brass([38, 45], 2.0, 1.2)
-    place(out, lowpass(horn, 700), 1.2)
-    return normalize_peak(reverb(out, 2.4, 0.35, 2500), -1.0)
+    """The boss arrives: a low, descending minor siren over heavy kicks."""
+    out = one_shot(2.8)
+    for i, note in enumerate([50, 49, 48, 47]):
+        place(out, chip_lead(note, 0.45, 0.7, 0.5, slide_from=note + 1), i * 0.4)
+        place(out, disco_kick(1.0), i * 0.4)
+    for note in (38, 45, 50):
+        place(out, chip_lead(note, 1.1, 0.4, 0.5), 1.6)
+    place(out, chip_snare(0.8), 1.6)
+    return normalize_peak(reverb(out, 1.6, 0.3, 4000), -1.0)
 
 
 # ---------------------------------------------------------------- sfx
@@ -604,22 +588,27 @@ def main():
     stingers = os.path.join(OUT, "stingers")
     sfx = os.path.join(OUT, "sfx")
 
-    print("music: run A (128 BPM, D minor, 3 stems)")
-    for name, stem in zip(("base", "drive", "peak"), run_track(128, 16, D_MINOR_PROGRESSION, hard=False)):
+    global RNG
+    # Music, stingers and effects each draw noise from their own stream, so changing one never reshuffles the others.
+    RNG = np.random.default_rng(31_01)
+    print("music: run A (140 BPM, F major, 3 stems)")
+    for name, stem in zip(("base", "drive", "peak"), run_track(140, 16, 0, hard=False)):
         write_ogg(os.path.join(music, f"mus_run_a_{name}.ogg"), stem)
-    print("music: run B (140 BPM, F minor, 3 stems)")
-    for name, stem in zip(("base", "drive", "peak"), run_track(140, 16, F_MINOR_PROGRESSION, hard=True)):
+    print("music: run B (150 BPM, G major, 3 stems)")
+    for name, stem in zip(("base", "drive", "peak"), run_track(150, 16, 2, hard=True)):
         write_ogg(os.path.join(music, f"mus_run_b_{name}.ogg"), stem)
     print("music: menu and game over")
     write_ogg(os.path.join(music, "mus_menu.ogg"), menu_track())
     write_ogg(os.path.join(music, "mus_gameover.ogg"), gameover_track())
 
+    RNG = np.random.default_rng(31_02)
     print("stingers")
     write_ogg(os.path.join(stingers, "stinger_unlock.ogg"), stinger_unlock())
     write_ogg(os.path.join(stingers, "stinger_milestone.ogg"), stinger_milestone())
     write_ogg(os.path.join(stingers, "stinger_newhighscore.ogg"), stinger_new_high_score())
     write_ogg(os.path.join(stingers, "stinger_warden.ogg"), stinger_warden())
 
+    RNG = np.random.default_rng(20261222)
     print("sfx")
     one_shots = {
         "sfx_key_correct": sfx_key_correct,

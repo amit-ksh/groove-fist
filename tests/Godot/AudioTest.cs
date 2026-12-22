@@ -85,7 +85,6 @@ public partial class AudioTest : Node
         Check(_music.RunA.Playing && !_music.Menu.Playing, "Run music did not replace the menu loop.");
         Check(_music.LayerVolumeDb(false, 0) == 0f && _music.LayerVolumeDb(false, 1) <= -59f &&
               _music.LayerVolumeDb(false, 2) <= -59f, "The opening must play the Base layer only.");
-        var waveOne = await Energy(1.875);
 
         while (spawner.ActiveEnemies.Count == 0)
         {
@@ -98,14 +97,17 @@ public partial class AudioTest : Node
         Press(enemy, enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up);
         Check(_sfx.CountPlaying(SfxId.KeyWrong) == 1, "Wrong key had no buzzer.");
         var glyphEvents = 0;
+        var ticks = 0;
         enemy.Tag.GlyphCleared += _ => glyphEvents++;
+        _sfx.Played += id => ticks += id == SfxId.KeyCorrect ? 1 : 0;
         foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
         {
             Press(enemy, tap.Key);
         }
 
         Check(run.Kills == 1, "Kill did not register.");
-        Check(_sfx.CountPlaying(SfxId.KeyCorrect) >= 1,
+        // Counted as played: the 0.07 s tick can end before this check when the first kill's effects cause a hitch.
+        Check(ticks >= 1,
             $"Correct key had no tick (combo {enemy.Combo.GlyphCount} glyphs, {glyphEvents} glyph events).");
         Check(_sfx.CountPlaying(SfxId.SlashLight) == 1 && _sfx.CountPlaying(SfxId.EnemyPop) == 1, "Kill had no slash and pop.");
         for (var i = 0; i < 6; i++)
@@ -124,6 +126,9 @@ public partial class AudioTest : Node
         }
 
         Check(spawner.ActiveEnemies.Count == 0, "Opening enemies left on the street.");
+        // Measured on the cleared street (spawning is off), so no enemy reaches the hero during the long window.
+        var waveOne = await PhraseEnergy();
+        Check(_music.LayerVolumeDb(false, 1) <= -59f, "The opening must still play the Base layer only.");
 
         await SkipStages(director, 2);
         await Wait(0.15);
@@ -133,9 +138,9 @@ public partial class AudioTest : Node
         Check(_music.LayerVolumeDb(false, 1) == 0f && _music.LayerVolumeDb(false, 2) <= -59f, "The 90 s stage must add the Drive layer only.");
         await Wait(2.2);
         Check(_music.DuckVolumeDb > -0.1f, "Music stayed ducked after the stinger.");
-        var waveThree = await Energy(1.875);
+        var waveThree = await PhraseEnergy();
         GD.Print($"Music RMS: opening {waveOne:0.0000}, 90 s {waveThree:0.0000} ({waveThree / waveOne:0.00}x).");
-        // Drive adds about 1.8 dB of power (an amplitude ratio near 1.23).
+        // Drive adds about 1.7 dB of power (an amplitude ratio near 1.22).
         Check(waveThree > waveOne * 1.1f, $"Drive layer did not intensify the music ({waveOne} -> {waveThree}).");
 
         await SkipStages(director, 2);
@@ -168,6 +173,20 @@ public partial class AudioTest : Node
         Check(await Energy(0.4) > 0.01f, "Game-over music is silent while the tree is paused.");
         GetTree().Paused = false;
         game.QueueFree();
+    }
+
+    // Run A is 140 BPM; a 4-bar phrase starting on a phrase boundary always covers equivalent music (the loop's two
+    // 4-bar halves differ by under 1% in level, while single bars differ by up to 3 dB).
+    private const double PhraseSeconds = 4 * 4 * 60d / 140d;
+
+    private async Task<float> PhraseEnergy()
+    {
+        while (_music.RunA.GetPlaybackPosition() % PhraseSeconds > 0.1)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        return await Energy(PhraseSeconds);
     }
 
     /// <summary>RMS level of everything the Music bus outputs over the given real-time window.</summary>

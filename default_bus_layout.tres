@@ -9,8 +9,8 @@ resource_name = "Duck"
 
 [sub_resource type="AudioEffectCompressor" id="MusicCompressor"]
 resource_name = "Compressor"
-threshold = -12.0
-ratio = 3.0
+threshold = -6.0
+ratio = 2.0
 
 [sub_resource type="AudioEffectHardLimiter" id="SfxLimiter"]
 resource_name = "Limiter"

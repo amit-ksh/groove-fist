@@ -3,29 +3,29 @@
 The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **not** synced to or generated from music. The music only reacts to game state through intensity layers.
 
 ## 1. Music direction
-- **Genre:** dark synthwave / electro-trap with Japanese percussion (taiko, shakuhachi-like lead, koto plucks). Think "neon dojo at midnight".
-- **Tempo:** 120–140 BPM, 4/4. Tracks must loop seamlessly.
-- **Mood:** focused and driving, getting aggressive as the run speeds up.
+- **Genre (Step 31, user decision):** bright, upbeat arcade chiptune over a four-on-the-floor disco beat, for the retro arcade disco arena. Reference: an upbeat major-key arcade track the user supplied ("atlasaudio - arcade game", not shipped and not copied): a fast arcade tempo, F major, bright (spectral centroid near 2.9 kHz). All material is original: pulse-wave leads, triangle bass, rippling arpeggios, sample-and-hold noise drums.
+- **Tempo and key:** run A 140 BPM in F major; run B 150 BPM, a step up in G major. Menu 112 BPM, game over 80 BPM in D minor. 4/4. Tracks loop seamlessly.
+- **Mood:** happy and driving, getting busier (32nd-note arps, claps, the hook an octave up) as the run speeds up.
 
 ## 2. Track list
 | ID | Use | Length | Structure |
 |---|---|---|---|
-| `mus_menu` | main menu, leaderboard | 1:30 loop | calm pads, light koto, slow beat |
-| `mus_run_a` | in-game, until speed 70% (7:00) | 2:00–3:00 loop | 3 stems (see section 3) |
-| `mus_run_b` | in-game, from speed 70% (crossfade) | 2:00–3:00 loop | 3 stems, harder, faster feel |
-| `mus_gameover` | game-over screen | 0:20 loop | slow, filtered version of the run theme |
-| `stinger_unlock` | a new combo kind joins the run | 2 s | rising riser and hit |
-| `stinger_milestone` | streak 10/25/50/100 | 1.5 s | short heroic brass/synth stab |
-| `stinger_newhighscore` | new high score | 3 s | triumphant |
-| `stinger_warden` | Warden appears | 3 s | taiko and low horn |
+| `mus_menu` | main menu, leaderboard | 34 s loop | soft chip arps, bass, light disco pulse |
+| `mus_run_a` | in-game, until speed 70% (7:00) | 27 s loop (16 bars) | 3 stems (see section 3) |
+| `mus_run_b` | in-game, from speed 70% (crossfade) | 26 s loop (16 bars) | 3 stems, faster, busier, a step higher |
+| `mus_gameover` | game-over screen | 24 s loop | slow, wistful chip arps in the relative minor |
+| `stinger_unlock` | a new combo kind joins the run | 1.9 s | quick chip up-run into a held chord and kick |
+| `stinger_milestone` | streak 10/25/50/100 | 1.4 s | two chip stabs, a "level up" |
+| `stinger_newhighscore` | new high score | 3 s | two-octave chip fanfare and sparkle arps |
+| `stinger_warden` | Warden appears | 2.8 s | low descending chip siren over heavy kicks |
 
 **MVP:** `mus_menu`, `mus_run_a` (at least 2 stems), and `stinger_unlock`.
 
 ## 3. Adaptive layering (no music analysis)
 In-game tracks are made of **stems that share the exact same length and tempo**:
-1. **Base:** pads, bass, light percussion (always playing)
-2. **Drive:** full drums and arps (fade in at speed 15%, 1:30)
-3. **Peak:** lead melody and extra percussion (fade in at speed 35%, about 3:30, or during Overdrive)
+1. **Base:** octave-bouncing disco bass, off-beat chord stabs, light hats (always playing)
+2. **Drive:** the disco beat and rippling arpeggios (fade in at speed 15%, 1:30)
+3. **Peak:** the chip hook, with a harmony and echo on its second pass (fade in at speed 35%, about 3:30, or during Overdrive)
 
 Implementation: Godot 4.3 `AudioStreamSynchronized` plays all stems in sync, and `MusicDirector.cs` changes per-stem volume with tweens (0.8 s fade). Overdrive adds a low-pass on the **Music** bus (cutoff to 900 Hz) plus pitch 0.95 for a slow-mo feel. At 1 life, the Peak layer drops and a heartbeat SFX loop fades in.
 
@@ -87,7 +87,7 @@ Generate each stem idea as a full track first, then ask for stems or variations 
 ## 7. Audio buses (Godot AudioBusLayout)
 ```
 Master
- ├── Music   (LowPassFilter, bypassed by default; Compressor)
+ ├── Music   (LowPassFilter, bypassed by default; Compressor -6 dB, 2:1: peaks only, so the kick never pumps the layers)
  ├── SFX     (Limiter)
  │    └── UI
  └── Stingers (ducks Music by −6 dB via sidechain-style tween)

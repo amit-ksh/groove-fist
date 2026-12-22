@@ -147,6 +147,11 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 - **User decision:** a wrong key resets that combo with a red blink and a hero animation; no two enemies share a combo pattern; an enemy that reaches the hero attacks.
 - Tag blinks red twice and stays up while it does; the hero whiffs (new `Whiff` clip) and blinks red twice. Every phase still to come counts when the spawner keeps first keys unique. Enemies get an `Attack` clip: a 0.2 s wind-up (still killable), the blow costs the life, then the follow-through.
 - **Accept:** the first frame after a wrong key is red on the tag and the hero, even on a long frame; `EnemyContactTest` sees the wind-up, the blow at 0.2 s, the follow-through and a wind-up kill; all unit and scene tests pass.
+
+### Step 31. Arcade disco soundtrack
+- **User decision:** music in the style of a bright, upbeat arcade track the user supplied, composed fresh (not the file itself).
+- All music and stingers regenerated as original chiptune over a four-on-the-floor disco beat: run A 140 BPM F major, run B 150 BPM G major, same three stems; menu and game over loops; chip jingles for the stingers.
+- **Accept:** key and brightness close to the reference; each added layer makes the music louder through the Music bus compressor (`AudioTest`); all scene tests pass.
 ---
 
 ## Hackathon timeline (example 48 h)
