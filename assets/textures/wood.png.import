@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy0gvk7c4au4t"
-path="res://.godot/imported/facade_stone.png-c07017f1c373672c67e55f7dd236d1d6.ctex"
+uid="uid://d2ncokfwkl4s5"
+path="res://.godot/imported/wood.png-eeb3ea6fc91501562e05b28492ed90b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/facade_stone.png"
-dest_files=["res://.godot/imported/facade_stone.png-c07017f1c373672c67e55f7dd236d1d6.ctex"]
+source_file="res://assets/textures/wood.png"
+dest_files=["res://.godot/imported/wood.png-eeb3ea6fc91501562e05b28492ed90b0.ctex"]
 
 [params]
 

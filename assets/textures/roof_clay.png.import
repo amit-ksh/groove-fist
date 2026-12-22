@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cq32xptbiharr"
-path="res://.godot/imported/facade_brick.png-5df94f0cc37856f8ce2439af3a5bd5b6.ctex"
+uid="uid://thtwuig6jace"
+path="res://.godot/imported/roof_clay.png-b6659caece032255e67465ccebf8ef7b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/facade_brick.png"
-dest_files=["res://.godot/imported/facade_brick.png-5df94f0cc37856f8ce2439af3a5bd5b6.ctex"]
+source_file="res://assets/textures/roof_clay.png"
+dest_files=["res://.godot/imported/roof_clay.png-b6659caece032255e67465ccebf8ef7b.ctex"]
 
 [params]
 

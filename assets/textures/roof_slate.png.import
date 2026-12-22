@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgmqf6s55byd3"
-path="res://.godot/imported/rail.png-5f94a5c262e6ac531ffe600689a531ce.ctex"
+uid="uid://e2iue4or24dn"
+path="res://.godot/imported/roof_slate.png-bed9bf549a511292d439a4e06c8f6070.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/rail.png"
-dest_files=["res://.godot/imported/rail.png-5f94a5c262e6ac531ffe600689a531ce.ctex"]
+source_file="res://assets/textures/roof_slate.png"
+dest_files=["res://.godot/imported/roof_slate.png-bed9bf549a511292d439a4e06c8f6070.ctex"]
 
 [params]
 

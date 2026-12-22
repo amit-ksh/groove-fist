@@ -138,7 +138,7 @@ def main():
     words = title("RONIN RUMBLE", int(H * 0.25))
     top = int(H * 0.44)
     logo.alpha_composite(words, ((W - words.width) // 2, top))
-    tag = tagline("STRIKE ON THE BEAT", int(H * 0.055), W)
+    tag = tagline("TYPE. STRIKE. SURVIVE.", int(H * 0.055), W)
     logo.alpha_composite(tag, (0, top + words.height - int(H * 0.04)))
     logo = logo.crop(logo.getbbox())
     logo = logo.resize((logo.width // S, logo.height // S), Image.LANCZOS)

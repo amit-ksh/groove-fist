@@ -16,6 +16,9 @@ uniform vec4 kill_color : source_color = vec4(1.0, 0.78, 0.42, 1.0);
 uniform vec4 spawn_ripple;
 uniform vec4 kill_ripples[8];
 uniform float ripple_time = -1.0;
+// Teal light pools under the crystal lamps: xy = position, z = radius.
+uniform vec3 lamp_pools[10];
+uniform vec4 pool_colour : source_color = vec4(0.45, 0.95, 0.88, 1.0);
 varying vec2 floor_position;
 
 void vertex() {
@@ -32,6 +35,18 @@ float ripple(vec2 at, vec4 pulse, float reach) {
 }
 
 // Anti-aliased band of `width` centred on `centre` along `v`.
+// Cheap value noise for the puddles: smooth, tileless, no texture.
+float hash(vec2 q) {
+    return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float value_noise(vec2 q) {
+    vec2 i = floor(q);
+    vec2 f = fract(q);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 float line(float v, float centre, float width) {
     float aa = fwidth(v);
     return 1.0 - smoothstep(width * 0.5 - aa, width * 0.5 + aa, abs(v - centre));
@@ -70,18 +85,43 @@ void fragment() {
             inlay = max(inlay, line(d, 0.53, 0.12));
         }
     }
+    // A mosaic in each inner corner block: a brass ring around a rosette of darker and lighter stone.
+    vec2 cell = vec2(sign(p.x), sign(p.y)) * 8.6;
+    float dc = length(p - cell);
+    if (road < 0.5 && dc < 2.4) {
+        float petals = 0.5 + 0.5 * cos(atan(p.y - cell.y, p.x - cell.x) * 8.0);
+        float rosette = smoothstep(0.35, 0.65, petals) * (1.0 - smoothstep(1.3, 1.9, dc));
+        colour = mix(colour, mix(colour * 0.62, kerb_light.rgb * 1.05, rosette), 1.0 - smoothstep(2.0, 2.05, dc));
+        inlay = max(inlay, max(line(dc, 2.1, 0.09), line(dc, 0.45, 0.07)));
+    }
+
     colour = mix(colour, brass.rgb * (0.85 + 0.3 * texture(cobbles, p * 1.7).r), inlay);
     metal = inlay;
 
+    // Rain puddles in the cobbles' hollows: darker, wet and glossy, so they catch the light.
+    float wet = smoothstep(0.68, 0.76, value_noise(p * 0.35) * 0.7 + value_noise(p * 1.3) * 0.3) * road * (1.0 - inlay);
+    colour *= 1.0 - 0.38 * wet;
+
     ALBEDO = colour;
     METALLIC = metal * 0.85;
-    ROUGHNESS = mix(0.92, 0.35, metal);
+    ROUGHNESS = mix(mix(0.92, 0.35, metal), 0.08, wet);
+    SPECULAR = mix(0.5, 0.9, wet);
+
+    vec3 glow = vec3(0.0);
+    for (int i = 0; i < lamp_pools.length(); i++) {
+        if (lamp_pools[i].z > 0.0) {
+            float fall = 1.0 - smoothstep(0.0, lamp_pools[i].z, length(p - lamp_pools[i].xy));
+            glow += pool_colour.rgb * fall * fall * 0.22;
+        }
+    }
+
+    EMISSION = glow;
 
     if (ripple_time >= 0.0) {
         vec3 response = spawn_color.rgb * ripple(p, spawn_ripple, 9.0) * 0.6;
         for (int i = 0; i < kill_ripples.length(); i++) {
             response = max(response, kill_color.rgb * ripple(p, kill_ripples[i], 15.0) * 0.6);
         }
-        EMISSION = response;
+        EMISSION += response;
     }
 }

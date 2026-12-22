@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqvys7ffidf8y"
-path="res://.godot/imported/crates.png-e647a9008f54b2f2562401ff9ae4a0b6.ctex"
+uid="uid://shbd8o4lxe4v"
+path="res://.godot/imported/wall_plaster.png-d8c7c07caa80f448a733215283dd9772.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/crates.png"
-dest_files=["res://.godot/imported/crates.png-e647a9008f54b2f2562401ff9ae4a0b6.ctex"]
+source_file="res://assets/textures/wall_plaster.png"
+dest_files=["res://.godot/imported/wall_plaster.png-d8c7c07caa80f448a733215283dd9772.ctex"]
 
 [params]
 

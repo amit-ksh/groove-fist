@@ -1,16 +1,21 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/plaza_floor.gdshader" id="1_street"]
 [ext_resource type="Texture2D" path="res://assets/textures/cobbles.png" id="2_asphalt"]
 [ext_resource type="Texture2D" path="res://assets/textures/flagstones.png" id="3_sidewalk"]
-[ext_resource type="Texture2D" path="res://assets/textures/rail.png" id="4_barrier"]
-[ext_resource type="Texture2D" path="res://assets/textures/facade_brick.png" id="5_brick"]
-[ext_resource type="Texture2D" path="res://assets/textures/facade_plaster.png" id="6_teal"]
-[ext_resource type="Texture2D" path="res://assets/textures/facade_stone.png" id="7_sand"]
-[ext_resource type="Texture2D" path="res://assets/textures/roof.png" id="8_roof"]
-[ext_resource type="Texture2D" path="res://assets/textures/crates.png" id="9_palm"]
-[ext_resource type="Texture2D" path="res://assets/textures/lamp.png" id="10_lamp"]
 [ext_resource type="Texture2D" path="res://assets/textures/sky.png" id="11_sky"]
+
+[ext_resource type="PackedScene" path="res://assets/models/street/buildingstone.glb" id="b_stone"]
+[ext_resource type="PackedScene" path="res://assets/models/street/buildingbrick.glb" id="b_brick"]
+[ext_resource type="PackedScene" path="res://assets/models/street/buildingplaster.glb" id="b_plaster"]
+[ext_resource type="PackedScene" path="res://assets/models/street/railing.glb" id="railing"]
+[ext_resource type="PackedScene" path="res://assets/models/street/lamp.glb" id="lamp"]
+[ext_resource type="PackedScene" path="res://assets/models/street/crates.glb" id="crates"]
+[ext_resource type="PackedScene" path="res://assets/models/street/stall.glb" id="stall"]
+[ext_resource type="PackedScene" path="res://assets/models/street/bench.glb" id="bench"]
+[ext_resource type="PackedScene" path="res://assets/models/street/tree.glb" id="tree"]
+[ext_resource type="Script" path="res://scripts/fx/ArenaDressing.cs" id="dressing"]
+[ext_resource type="Texture2D" path="res://assets/textures/flagstones.png" id="kerb_tex"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -20,7 +25,7 @@ ambient_light_color = Color(0.56, 0.64, 0.78, 1)
 ambient_light_energy = 0.75
 tonemap_mode = 2
 tonemap_white = 6.0
-fog_enabled = true
+fog_enabled = false
 fog_light_color = Color(0.86, 0.74, 0.62, 1)
 fog_light_energy = 0.6
 fog_density = 0.0025
@@ -34,6 +39,7 @@ resource_local_to_scene = true
 shader = ExtResource("1_street")
 shader_parameter/cobbles = ExtResource("2_asphalt")
 shader_parameter/flagstones = ExtResource("3_sidewalk")
+shader_parameter/lamp_pools = PackedVector3Array(-6.2, -14.5, 2.6, 6.2, -14.5, 2.6, 13.8, 4.5, 2.6, -13.8, -4.5, 2.6, -6.2, 14.2, 2.6, 6.2, 14.2, 2.6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(140, 140)
@@ -42,38 +48,9 @@ size = Vector2(140, 140)
 shader = ExtResource("1_street")
 shader_parameter/cobbles = ExtResource("2_asphalt")
 shader_parameter/flagstones = ExtResource("3_sidewalk")
+shader_parameter/lamp_pools = PackedVector3Array(-6.2, -14.5, 2.6, 6.2, -14.5, 2.6, 13.8, 4.5, 2.6, -13.8, -4.5, 2.6, -6.2, 14.2, 2.6, 6.2, 14.2, 2.6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [sub_resource type="BoxMesh" id="Unit"]
-
-[sub_resource type="StandardMaterial3D" id="Barrier"]
-albedo_texture = ExtResource("4_barrier")
-uv1_scale = Vector3(0.25, 1.6667, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="Brick"]
-albedo_texture = ExtResource("5_brick")
-uv1_scale = Vector3(0.25, 0.125, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="Teal"]
-albedo_texture = ExtResource("6_teal")
-uv1_scale = Vector3(0.25, 0.125, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="Sand"]
-albedo_texture = ExtResource("7_sand")
-uv1_scale = Vector3(0.25, 0.125, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="Roof"]
-albedo_texture = ExtResource("8_roof")
-uv1_scale = Vector3(0.5, 0.5, 0.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
 
 [sub_resource type="QuadMesh" id="SkyQuad"]
 size = Vector2(192, 72)
@@ -82,7 +59,47 @@ size = Vector2(192, 72)
 shading_mode = 0
 albedo_texture = ExtResource("11_sky")
 
+[sub_resource type="StandardMaterial3D" id="KerbStone"]
+albedo_texture = ExtResource("kerb_tex")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="KerbBox0"]
+material = SubResource("KerbStone")
+size = Vector3(7, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="KerbBox1"]
+material = SubResource("KerbStone")
+size = Vector3(0.24, 0.16, 7)
+
+[sub_resource type="BoxMesh" id="KerbBox2"]
+material = SubResource("KerbStone")
+size = Vector3(7, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="KerbBox3"]
+material = SubResource("KerbStone")
+size = Vector3(0.24, 0.16, 7)
+
+[sub_resource type="BoxMesh" id="KerbBox4"]
+material = SubResource("KerbStone")
+size = Vector3(7, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="KerbBox5"]
+material = SubResource("KerbStone")
+size = Vector3(0.24, 0.16, 7)
+
+[sub_resource type="BoxMesh" id="KerbBox6"]
+material = SubResource("KerbStone")
+size = Vector3(7, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="KerbBox7"]
+material = SubResource("KerbStone")
+size = Vector3(0.24, 0.16, 7)
+
 [node name="Arena" type="Node3D"]
+script = ExtResource("dressing")
 
 [node name="Floor" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_floor")
@@ -93,218 +110,6 @@ position = Vector3(0, -0.02, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = SubResource("Streets")
-
-[node name="Walls" type="Node3D" parent="."]
-
-[node name="North" type="MeshInstance3D" parent="Walls"]
-transform = Transform3D(24.5, 0, 0, 0, 0.6, 0, 0, 0, 0.5, 0, 0.3, -12.25)
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Barrier")
-
-[node name="South" type="MeshInstance3D" parent="Walls"]
-transform = Transform3D(24.5, 0, 0, 0, 0.6, 0, 0, 0, 0.5, 0, 0.3, 12.25)
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Barrier")
-
-[node name="East" type="MeshInstance3D" parent="Walls"]
-transform = Transform3D(0.5, 0, 0, 0, 0.6, 0, 0, 0, 24.5, 12.25, 0.3, 0)
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Barrier")
-
-[node name="West" type="MeshInstance3D" parent="Walls"]
-transform = Transform3D(0.5, 0, 0, 0, 0.6, 0, 0, 0, 24.5, -12.25, 0.3, 0)
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Barrier")
-
-[node name="Skyline" type="Node3D" parent="."]
-
-[node name="NorthA" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, 10, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Brick")
-
-[node name="NorthB" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(10, 0, 0, 0, 8, 0, 0, 0, 6, 19, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Teal")
-
-[node name="NorthC" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, 28, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Sand")
-
-[node name="NorthD" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, -10, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Sand")
-
-[node name="NorthE" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(10, 0, 0, 0, 8, 0, 0, 0, 6, -19, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Brick")
-
-[node name="NorthF" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, -28, 4, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Teal")
-
-[node name="EastA" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, -19)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Teal")
-
-[node name="EastB" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 9, 20, 4, -10.5)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Brick")
-
-[node name="EastC" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, 10)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Sand")
-
-[node name="EastD" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, 18)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Teal")
-
-[node name="WestA" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, -19)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Brick")
-
-[node name="WestB" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 9, -20, 4, -10.5)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Sand")
-
-[node name="WestC" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, 10)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Teal")
-
-[node name="WestD" type="MeshInstance3D" parent="Skyline"]
-transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, 18)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Brick")
-
-[node name="Roofs" type="Node3D" parent="Skyline"]
-
-[node name="North" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(26.4, 0, 0, 0, 0.3, 0, 0, 0, 6.4, 19, 8.15, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="North2" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(26.4, 0, 0, 0, 0.3, 0, 0, 0, 6.4, -19, 8.15, -20)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="East" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 17.4, 20, 8.15, -14.5)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="East2" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 16.4, 20, 8.15, 14)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="West" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 17.4, -20, 8.15, -14.5)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="West2" type="MeshInstance3D" parent="Skyline/Roofs"]
-transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 16.4, -20, 8.15, 14)
-cast_shadow = 0
-mesh = SubResource("Unit")
-surface_material_override/0 = SubResource("Roof")
-
-[node name="Props" type="Node3D" parent="."]
-
-[node name="CratesNW" type="Sprite3D" parent="Props"]
-position = Vector3(-15, 1.2, -15)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-shaded = true
-alpha_cut = 1
-texture = ExtResource("9_palm")
-
-[node name="CratesNE" type="Sprite3D" parent="Props"]
-position = Vector3(15, 1.2, -15)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-shaded = true
-alpha_cut = 1
-texture = ExtResource("9_palm")
-
-[node name="CratesW" type="Sprite3D" parent="Props"]
-position = Vector3(-15.5, 1.2, 6.5)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-shaded = true
-alpha_cut = 1
-texture = ExtResource("9_palm")
-
-[node name="CratesE" type="Sprite3D" parent="Props"]
-position = Vector3(15.5, 1.2, 6.5)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-shaded = true
-alpha_cut = 1
-texture = ExtResource("9_palm")
-
-[node name="LampN1" type="Sprite3D" parent="Props"]
-position = Vector3(-7.5, 2.4, -14)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-texture = ExtResource("10_lamp")
-
-[node name="LampN2" type="Sprite3D" parent="Props"]
-position = Vector3(7.5, 2.4, -14)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-texture = ExtResource("10_lamp")
-
-[node name="LampW" type="Sprite3D" parent="Props"]
-position = Vector3(-14, 2.4, -7.5)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-texture = ExtResource("10_lamp")
-
-[node name="LampE" type="Sprite3D" parent="Props"]
-position = Vector3(14, 2.4, -7.5)
-cast_shadow = 0
-pixel_size = 0.025
-billboard = 2
-texture = ExtResource("10_lamp")
 
 [node name="Backdrop" type="MeshInstance3D" parent="."]
 position = Vector3(0, 6, -40)
@@ -333,3 +138,212 @@ directional_shadow_max_distance = 60.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_arena")
+[node name="Street" type="Node3D" parent="."]
+
+[node name="Skyline" type="Node3D" parent="Street"]
+
+[node name="North0" parent="Street/Skyline" instance=ExtResource("b_stone")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -28, 0, -17)
+
+[node name="North1" parent="Street/Skyline" instance=ExtResource("b_brick")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -19, 0, -17)
+
+[node name="North2" parent="Street/Skyline" instance=ExtResource("b_plaster")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -10, 0, -17)
+
+[node name="North3" parent="Street/Skyline" instance=ExtResource("b_stone")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 10, 0, -17)
+
+[node name="North4" parent="Street/Skyline" instance=ExtResource("b_plaster")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 19, 0, -17)
+
+[node name="North5" parent="Street/Skyline" instance=ExtResource("b_brick")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 0, -17)
+
+[node name="East0" parent="Street/Skyline" instance=ExtResource("b_brick")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 17, 0, -21)
+
+[node name="East1" parent="Street/Skyline" instance=ExtResource("b_stone")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 17, 0, -11)
+
+[node name="East2" parent="Street/Skyline" instance=ExtResource("b_plaster")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 17, 0, 11)
+
+[node name="East3" parent="Street/Skyline" instance=ExtResource("b_brick")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 17, 0, 20)
+
+[node name="West0" parent="Street/Skyline" instance=ExtResource("b_plaster")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -17, 0, -21)
+
+[node name="West1" parent="Street/Skyline" instance=ExtResource("b_brick")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -17, 0, -11)
+
+[node name="West2" parent="Street/Skyline" instance=ExtResource("b_stone")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -17, 0, 11)
+
+[node name="West3" parent="Street/Skyline" instance=ExtResource("b_plaster")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -17, 0, 20)
+
+[node name="Railings" type="Node3D" parent="Street"]
+
+[node name="N0" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -10, 0, -12.25)
+
+[node name="S0" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -10, 0, 12.25)
+
+[node name="E0" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, -10)
+
+[node name="W0" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, -10)
+
+[node name="N1" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -6, 0, -12.25)
+
+[node name="S1" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -6, 0, 12.25)
+
+[node name="E1" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, -6)
+
+[node name="W1" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, -6)
+
+[node name="N2" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -2, 0, -12.25)
+
+[node name="S2" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -2, 0, 12.25)
+
+[node name="E2" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, -2)
+
+[node name="W2" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, -2)
+
+[node name="N3" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 2, 0, -12.25)
+
+[node name="S3" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, 2, 0, 12.25)
+
+[node name="E3" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, 2)
+
+[node name="W3" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, 2)
+
+[node name="N4" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 6, 0, -12.25)
+
+[node name="S4" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, 6, 0, 12.25)
+
+[node name="E4" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, 6)
+
+[node name="W4" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, 6)
+
+[node name="N5" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 10, 0, -12.25)
+
+[node name="S5" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, 10, 0, 12.25)
+
+[node name="E5" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 12.25, 0, 10)
+
+[node name="W5" parent="Street/Railings" instance=ExtResource("railing")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -12.25, 0, 10)
+
+[node name="Kerbs" type="Node3D" parent="Street"]
+
+[node name="Kerb0" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0.08, -5.1)
+mesh = SubResource("KerbBox0")
+
+[node name="Kerb1" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 0.08, -8.6)
+mesh = SubResource("KerbBox1")
+
+[node name="Kerb2" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0.08, 5.1)
+mesh = SubResource("KerbBox2")
+
+[node name="Kerb3" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 0.08, 8.6)
+mesh = SubResource("KerbBox3")
+
+[node name="Kerb4" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.08, -5.1)
+mesh = SubResource("KerbBox4")
+
+[node name="Kerb5" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0.08, -8.6)
+mesh = SubResource("KerbBox5")
+
+[node name="Kerb6" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.08, 5.1)
+mesh = SubResource("KerbBox6")
+
+[node name="Kerb7" type="MeshInstance3D" parent="Street/Kerbs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0.08, 8.6)
+mesh = SubResource("KerbBox7")
+
+[node name="Props" type="Node3D" parent="Street"]
+
+[node name="TreeNW" parent="Street/Props" instance=ExtResource("tree")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -14.8, 0, -14.8)
+
+[node name="TreeNE" parent="Street/Props" instance=ExtResource("tree")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 14.8, 0, -14.8)
+
+[node name="TreeSW" parent="Street/Props" instance=ExtResource("tree")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -14.8, 0, 14.6)
+
+[node name="TreeSE" parent="Street/Props" instance=ExtResource("tree")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 14.8, 0, 14.6)
+
+[node name="LampN1" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -6.2, 0, -14.5)
+
+[node name="LampN2" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 6.2, 0, -14.5)
+
+[node name="CratesNW" parent="Street/Props" instance=ExtResource("crates")]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, -15, 0, -14.6)
+
+[node name="CratesE" parent="Street/Props" instance=ExtResource("crates")]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 15.2, 0, 7.5)
+
+[node name="CratesW" parent="Street/Props" instance=ExtResource("crates")]
+transform = Transform3D(-0.34202, 0, -0.939693, 0, 1, 0, 0.939693, 0, -0.34202, -15.3, 0, -7)
+
+[node name="StallNE" parent="Street/Props" instance=ExtResource("stall")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 9.5, 0, -14.3)
+
+[node name="StallW" parent="Street/Props" instance=ExtResource("stall")]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, -14.4, 0, 8)
+
+[node name="BenchN" parent="Street/Props" instance=ExtResource("bench")]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -9.5, 0, -13.7)
+
+[node name="BenchE" parent="Street/Props" instance=ExtResource("bench")]
+transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, 13.8, 0, -8)
+
+[node name="BenchSW" parent="Street/Props" instance=ExtResource("bench")]
+transform = Transform3D(-1, 0, -1.22465e-16, 0, 1, 0, 1.22465e-16, 0, -1, -8.5, 0, 13.7)
+
+[node name="LampE" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 0, 4.5)
+
+[node name="LampW" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 0, -4.5)
+
+[node name="LampS1" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0, 14.2)
+
+[node name="LampS2" parent="Street/Props" instance=ExtResource("lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, 14.2)

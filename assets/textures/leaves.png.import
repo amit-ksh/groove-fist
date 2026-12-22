@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://q7bnlru4n46g"
-path="res://.godot/imported/facade_plaster.png-3fdb4ca7771482e7a1270196e429bcf9.ctex"
+uid="uid://bxbgcepfdb2am"
+path="res://.godot/imported/leaves.png-dc5e7d89c7c612161d39a0b5bf60a1ff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/facade_plaster.png"
-dest_files=["res://.godot/imported/facade_plaster.png-3fdb4ca7771482e7a1270196e429bcf9.ctex"]
+source_file="res://assets/textures/leaves.png"
+dest_files=["res://.godot/imported/leaves.png-dc5e7d89c7c612161d39a0b5bf60a1ff.ctex"]
 
 [params]
 
