@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dilbsyg6hq0vx"
-path="res://.godot/imported/sidewalk.png-1e6af73b64c179cc13b1246077265c0c.ctex"
+uid="uid://q7bnlru4n46g"
+path="res://.godot/imported/facade_plaster.png-3fdb4ca7771482e7a1270196e429bcf9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/sidewalk.png"
-dest_files=["res://.godot/imported/sidewalk.png-1e6af73b64c179cc13b1246077265c0c.ctex"]
+source_file="res://assets/textures/facade_plaster.png"
+dest_files=["res://.godot/imported/facade_plaster.png-3fdb4ca7771482e7a1270196e429bcf9.ctex"]
 
 [params]
 

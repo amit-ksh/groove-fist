@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0mwe34tdibsq"
-path="res://.godot/imported/asphalt.png-65d02f885e1f46967698c29c730c68ed.ctex"
+uid="uid://nwmflrkm7ttr"
+path="res://.godot/imported/brush.png-27cfc1ad477a4dab635a799d5509fa19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/asphalt.png"
-dest_files=["res://.godot/imported/asphalt.png-65d02f885e1f46967698c29c730c68ed.ctex"]
+source_file="res://assets/textures/brush.png"
+dest_files=["res://.godot/imported/brush.png-27cfc1ad477a4dab635a799d5509fa19.ctex"]
 
 [params]
 

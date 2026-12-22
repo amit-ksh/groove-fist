@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oemng8whre2c"
-path="res://.godot/imported/facade_sand.png-6bb9824aaf79fa174d9b2a100db7614a.ctex"
+uid="uid://dqvys7ffidf8y"
+path="res://.godot/imported/crates.png-e647a9008f54b2f2562401ff9ae4a0b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/facade_sand.png"
-dest_files=["res://.godot/imported/facade_sand.png-6bb9824aaf79fa174d9b2a100db7614a.ctex"]
+source_file="res://assets/textures/crates.png"
+dest_files=["res://.godot/imported/crates.png-e647a9008f54b2f2562401ff9ae4a0b6.ctex"]
 
 [params]
 

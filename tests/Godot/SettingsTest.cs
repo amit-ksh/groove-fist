@@ -87,8 +87,9 @@ public partial class SettingsTest : Node
         var pips = tag.GetNode<Node3D>("Pips");
         Check(pips.Scale.X > 1.2f, $"Large glyphs not applied (scale {pips.Scale.X}).");
         Check(tag.FindChild("ModifierFrame", true, false) is not null, "High contrast must give every tag a backplate.");
+        var large = pips.Scale.X;
         _settings.Update(_settings.CurrentSettings with { GlyphSize = GlyphSize.Small });
-        Check(pips.Scale.X < 1f || tag.IsTargeted && pips.Scale.X < 1.1f, "Glyph size must apply to live tags.");
+        Check(pips.Scale.X < large * 0.85f, "Glyph size must apply to live tags.");
 
         _settings.Update(_settings.CurrentSettings with { ReduceFlashes = true });
         var debug = game.GetNode<Label>("DebugOverlay/InputDebugLabel");

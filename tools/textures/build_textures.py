@@ -1,21 +1,21 @@
-"""Generates the street arena's pixel-art textures into assets/textures/ (ART_STYLE section 10).
+"""Generates the arena's hand-painted textures into assets/textures/ (ART_STYLE section 11).
 
 Run from the repo root:  python tools/textures/build_textures.py
 
-Everything is drawn pixel by pixel from a fixed seed, so reruns are identical. Textures are tiny (8 texels per
-metre on the ground) and the game samples them with nearest filtering and no mipmaps.
+A painterly steampunk city, all original: tileable colour fields from value noise, Voronoi cobbles and cut-stone
+slabs with a bevel light, then hundreds of soft directional brush strokes on top so every surface reads as
+painted. Fixed seed, so reruns are identical. The game samples these with linear filtering and mipmaps.
 """
 
 import math
 import os
 import random
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "textures")
-
-INK = (30, 18, 40)
 
 
 def save(image, name):
@@ -24,219 +24,360 @@ def save(image, name):
     print(f"assets/textures/{name}: {image.width}x{image.height}")
 
 
-def speckle(image, rng, colours, density):
-    pixels = image.load()
-    for y in range(image.height):
-        for x in range(image.width):
-            if rng.random() < density:
-                pixels[x, y] = rng.choice(colours)
+def noise(width, height, cells, rng):
+    """Tileable value noise in [0, 1]: a random grid, bicubic-upsampled from a 3x3 tiling and cropped."""
+    grid = rng.random((cells, max(1, round(cells * height / width))))
+    tiled = np.tile(grid, (3, 3))
+    image = Image.fromarray((tiled * 255).astype(np.uint8).T)
+    big = image.resize((width * 3, height * 3), Image.BICUBIC)
+    return np.asarray(big.crop((width, height, width * 2, height * 2)), dtype=np.float32) / 255.0
 
 
-def asphalt(rng):
-    """32x32 = 4 m of road: blue-grey grain, a few tar seams. Tiles seamlessly."""
-    image = Image.new("RGB", (32, 32), (80, 78, 96))
-    speckle(image, rng, [(96, 94, 112), (66, 64, 80)], 0.22)
-    speckle(image, rng, [(112, 110, 126)], 0.02)
-    pixels = image.load()
-    # A tar seam wandering across, wrapping at the edges.
-    x = 5
-    for y in range(32):
-        pixels[x % 32, y] = (56, 54, 68)
-        x += rng.choice((0, 0, 1, -1))
-    for _ in range(3):  # Pebble clusters.
-        cx, cy = rng.randrange(32), rng.randrange(32)
-        for dx, dy in ((0, 0), (1, 0), (0, 1)):
-            pixels[(cx + dx) % 32, (cy + dy) % 32] = (118, 114, 128)
+def field(width, height, colours, rng, cells=6):
+    """A colour field blending between palette entries by low-frequency noise."""
+    t = noise(width, height, cells, rng) * 0.7 + noise(width, height, cells * 3, rng) * 0.3
+    colours = np.array(colours, dtype=np.float32)
+    position = t * (len(colours) - 1)
+    low = np.clip(position.astype(int), 0, len(colours) - 2)
+    frac = (position - low)[..., None]
+    return colours[low] * (1 - frac) + colours[low + 1] * frac
+
+
+def to_image(array):
+    return Image.fromarray(np.clip(array, 0, 255).astype(np.uint8))
+
+
+def strokes(image, rng, count, length, width, colours, angle=0.0, spread=180.0, alpha=(40, 110), mask=None,
+            jitter=18):
+    """Paints soft elliptical brush strokes over `image` (RGB), wrapping at the edges so tiles stay seamless.
+    `mask` (bool array) restricts where strokes may start."""
+    w, h = image.size
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for _ in range(count):
+        for _attempt in range(8):
+            x, y = rng.uniform(0, w), rng.uniform(0, h)
+            if mask is None or mask[int(y) % h, int(x) % w]:
+                break
+        else:
+            continue
+        sl = rng.uniform(*length)
+        sw = rng.uniform(*width)
+        base = colours[rng.randrange(len(colours))]
+        colour = tuple(int(np.clip(c + rng.uniform(-jitter, jitter), 0, 255)) for c in base)
+        a = int(rng.uniform(*alpha))
+        size = int(max(sl, sw) * 2 + 4)
+        patch = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        ImageDraw.Draw(patch).ellipse(((size - sl) / 2, (size - sw) / 2, (size + sl) / 2, (size + sw) / 2),
+                                      fill=(*colour, a))
+        patch = patch.rotate(angle + rng.uniform(-spread / 2, spread / 2), resample=Image.BICUBIC)
+        patch = patch.filter(ImageFilter.GaussianBlur(max(0.6, sw * 0.18)))
+        for ox in (-w, 0, w):
+            for oy in (-h, 0, h):
+                px, py = int(x - size / 2 + ox), int(y - size / 2 + oy)
+                if -size < px < w and -size < py < h:
+                    layer.alpha_composite(patch, (max(px, 0), max(py, 0)),
+                                          (max(0, -px), max(0, -py), size, size))
+    out = image.convert("RGBA")
+    out.alpha_composite(layer)
+    return out.convert("RGB")
+
+
+def voronoi(size, cells, rng, jitter=0.8):
+    """Tileable Voronoi: per pixel the nearest cell id and the gap to the second nearest (for grout)."""
+    step = size / cells
+    points = [((i + 0.5 + rng.uniform(-jitter, jitter) * 0.5) * step, (j + 0.5 + rng.uniform(-jitter, jitter) * 0.5) * step)
+              for j in range(cells) for i in range(cells)]
+    ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
+    best = np.full((size, size), 1e9, np.float32)
+    second = np.full((size, size), 1e9, np.float32)
+    owner = np.zeros((size, size), np.int32)
+    for index, (px, py) in enumerate(points):
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                d = np.hypot(xs - (px + ox), ys - (py + oy))
+                closer = d < best
+                second = np.where(closer, best, np.minimum(second, d))
+                owner = np.where(closer, index, owner)
+                best = np.where(closer, d, best)
+    return owner, best, second - best, step
+
+
+def cobbles(rng):
+    """512 px = 4 m of road: rounded cobbles in warm greys and browns, dark grout, lit from the top-left."""
+    size = 512
+    owner, centre, gap, step = voronoi(size, 10, rng)
+    palette = np.array([(122, 110, 104), (104, 96, 98), (138, 122, 108), (96, 88, 92), (118, 104, 90)], np.float32)
+    shade = palette[owner % len(palette)] * (0.85 + 0.3 * np.asarray(rng.random(owner.max() + 1))[owner])[..., None]
+    bevel = 1.15 - 0.45 * np.clip(centre / (step * 0.6), 0, 1)[..., None]
+    grout = np.clip(gap / 7.0, 0, 1)[..., None]
+    base = shade * bevel * grout + np.array((44, 38, 44), np.float32) * (1 - grout)
+    base *= (0.9 + 0.2 * noise(size, size, 8, rng))[..., None]
+    image = to_image(base)
+    stone = np.asarray(grout[..., 0] > 0.9)
+    image = strokes(image, rng, 900, (10, 26), (3, 7), [tuple(int(c) for c in p) for p in palette * 1.15], 135, 50,
+                    (30, 80), stone)
+    image = strokes(image, rng, 200, (6, 14), (2, 4), [(70, 62, 66), (60, 54, 58)], 135, 60, (40, 90), ~stone)
     return image
 
 
-def sidewalk(rng):
-    """32x32 = 4 m: four 2 m concrete slabs with grout, light top-left edges and a little wear."""
-    image = Image.new("RGB", (32, 32), (156, 144, 132))
-    speckle(image, rng, [(166, 154, 142), (144, 132, 122)], 0.18)
-    pixels = image.load()
-    for i in range(32):
-        for line in (0, 16):
-            pixels[i, line] = (106, 96, 92)
-            pixels[line, i] = (106, 96, 92)
-            pixels[i, line + 1] = (174, 162, 150)
-            pixels[line + 1, i] = (174, 162, 150)
-    for _ in range(2):  # Gum spots and cracks.
-        cx, cy = rng.randrange(3, 14), rng.randrange(3, 14)
-        pixels[cx, cy] = (120, 110, 104)
-        pixels[cx + 16, cy + 9] = (120, 110, 104)
-    return image
-
-
-def barrier():
-    """32x8 strip for the arena's low walls: red and white hazard chevrons between dark rails."""
-    image = Image.new("RGB", (32, 8), (226, 222, 214))
-    pixels = image.load()
-    for y in range(8):
-        for x in range(32):
-            if y in (0, 7):
-                pixels[x, y] = INK
-            elif y == 1:
-                pixels[x, y] = (246, 242, 232)
-            elif ((x + y) // 4) % 2 == 0:
-                pixels[x, y] = (200, 40, 52)
-    return image
-
-
-def facade(rng, wall, trim, glow, awning):
-    """32x64 = 4 m x 8 m storefront: shop window and awning below, two floors of windows above, a cornice."""
-    image = Image.new("RGB", (32, 64), wall)
+def flagstones(rng):
+    """512 px = 4 m: four big sandstone slabs with chipped joints, cracks and warm brush strokes."""
+    size = 512
+    base = field(size, size, [(176, 152, 124), (160, 136, 110), (186, 164, 136), (150, 128, 106)], rng, 5)
+    image = to_image(base)
     draw = ImageDraw.Draw(image)
-    pixels = image.load()
-    shade = tuple(max(0, c - 22) for c in wall)
-    for y in range(0, 64, 4):  # Brick or panel courses.
-        for x in range(32):
-            if (x + (y // 4) * 4) % 8 == 0:
-                pixels[x, y] = shade
-        for x in range(32):
-            pixels[x, y] = shade if rng.random() < 0.5 else pixels[x, y]
-    draw.rectangle((0, 0, 31, 2), fill=trim)  # Cornice.
-    draw.line((0, 3, 31, 3), fill=INK)
-    for row, top in enumerate((8, 24)):
-        for left in (4, 18):
-            lit = rng.random() < 0.6
-            draw.rectangle((left - 1, top - 1, left + 10, top + 10), fill=trim)
-            draw.rectangle((left, top, left + 9, top + 9), fill=glow if lit else (44, 48, 92))
-            draw.line((left + 4, top, left + 4, top + 9), fill=trim)
-            draw.line((left, top + 4, left + 9, top + 4), fill=trim)
-            if lit:
-                draw.point((left + 1, top + 1), fill=(255, 250, 220))
-    draw.rectangle((0, 40, 31, 41), fill=trim)
-    for x in range(32):  # Striped awning with a dark underside.
-        colour = awning if (x // 4) % 2 == 0 else (236, 230, 220)
-        for y in range(42, 46):
-            pixels[x, y] = colour
-        pixels[x, 46] = INK
-    draw.rectangle((2, 48, 29, 61), fill=(60, 50, 80))  # Shop window.
-    draw.rectangle((3, 49, 28, 60), fill=glow)
-    draw.line((15, 49, 15, 60), fill=(60, 50, 80))
-    for x in range(4, 14, 3):
-        draw.point((x, 51), fill=(255, 250, 220))
-    draw.rectangle((0, 62, 31, 63), fill=(70, 60, 70))  # Kerb line.
-    return image
+    for line in (0, 256):
+        for offset, colour in ((0, (92, 76, 66)), (1, (104, 88, 76)), (2, (198, 178, 150))):
+            draw.line((0, line + offset, size, line + offset), fill=colour, width=2)
+            draw.line((line + offset, 0, line + offset, size), fill=colour, width=2)
+    for _ in range(5):  # Hairline cracks.
+        x, y = rng.uniform(20, size - 20), rng.uniform(20, size - 20)
+        points = [(x, y)]
+        for _ in range(rng.randrange(4, 8)):
+            x += rng.uniform(-24, 24)
+            y += rng.uniform(-24, 24)
+            points.append((x, y))
+        draw.line(points, fill=(120, 100, 86), width=2)
+    return strokes(image, rng, 1400, (16, 40), (4, 9),
+                   [(190, 168, 140), (168, 144, 118), (150, 128, 108), (200, 182, 156)], 20, 40, (25, 70))
+
+
+def rail(rng):
+    """256x64 = 4 m x 1 m: a riveted dark-iron panel between polished brass rails."""
+    w, h = 256, 64
+    image = to_image(field(w, h, [(46, 44, 54), (58, 56, 66), (40, 38, 48)], rng, 6))
+    draw = ImageDraw.Draw(image)
+    for y0, y1 in ((0, 11), (h - 11, h - 1)):
+        for y in range(y0, y1 + 1):
+            t = (y - y0) / max(1, y1 - y0)
+            glow = 1 - abs(t - 0.35) * 1.6
+            draw.line((0, y, w, y), fill=(int(150 + 90 * glow), int(108 + 70 * glow), int(46 + 40 * glow)))
+    for x in range(16, w, 32):  # Posts and rivets.
+        draw.rectangle((x - 3, 12, x + 3, h - 12), fill=(30, 28, 36))
+        for y in (18, h - 18):
+            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(196, 150, 80))
+    return strokes(image, rng, 220, (12, 30), (2, 5), [(70, 68, 82), (34, 32, 40), (210, 170, 96)], 0, 20, (20, 60))
+
+
+def window(draw, box, glow, frame, arch=True, round_window=False):
+    x0, y0, x1, y1 = box
+    if round_window:
+        draw.ellipse((x0 - 5, y0 - 5, x1 + 5, y1 + 5), fill=frame)
+        draw.ellipse(box, fill=glow)
+        draw.line(((x0 + x1) / 2, y0, (x0 + x1) / 2, y1), fill=frame, width=3)
+        draw.line((x0, (y0 + y1) / 2, x1, (y0 + y1) / 2), fill=frame, width=3)
+        return
+    r = (x1 - x0) / 2
+    draw.rectangle((x0 - 5, y0 + (r if arch else 0) - 5, x1 + 5, y1 + 5), fill=frame)
+    if arch:
+        draw.pieslice((x0 - 5, y0 - 5, x1 + 5, y0 + 2 * r + 5), 180, 360, fill=frame)
+        draw.pieslice((x0, y0, x1, y0 + 2 * r), 180, 360, fill=glow)
+    draw.rectangle((x0, y0 + (r if arch else 0), x1, y1), fill=glow)
+    draw.line(((x0 + x1) / 2, y0, (x0 + x1) / 2, y1), fill=frame, width=3)
+    draw.line((x0, y0 + (y1 - y0) * 0.6, x1, y0 + (y1 - y0) * 0.6), fill=frame, width=3)
+
+
+def glow_wash(image, colour, boxes, radius=26):
+    """Soft light spilling from windows onto the wall around them."""
+    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for x0, y0, x1, y1 in boxes:
+        draw.ellipse((x0 - radius, y0 - radius, x1 + radius, y1 + radius), fill=(*colour, 70))
+    layer = layer.filter(ImageFilter.GaussianBlur(radius * 0.7))
+    out = image.convert("RGBA")
+    out.alpha_composite(layer)
+    return out.convert("RGB")
+
+
+def facade(rng, kind):
+    """512x1024 = 4 m x 8 m storefront in one of three painted styles."""
+    w, h = 512, 1024
+    if kind == "stone":  # Uptown limestone with warm arched windows and brass bands.
+        wall = [(206, 186, 156), (190, 168, 138), (216, 198, 170)]
+        trim, frame, glow, accent = (172, 126, 62), (92, 66, 48), (255, 198, 110), (70, 136, 124)
+    elif kind == "brick":  # Undercity brick, copper pipes, teal glow.
+        wall = [(112, 62, 56), (94, 50, 48), (124, 72, 62)]
+        trim, frame, glow, accent = (150, 96, 58), (40, 34, 40), (110, 236, 214), (184, 110, 58)
+    else:  # Teal plaster with gold trim and round windows.
+        wall = [(76, 128, 132), (64, 112, 118), (86, 140, 142)]
+        trim, frame, glow, accent = (214, 170, 84), (44, 54, 64), (140, 200, 255), (214, 170, 84)
+    image = to_image(field(w, h, wall, rng, 5))
+    draw = ImageDraw.Draw(image)
+    dark = tuple(int(c * 0.72) for c in wall[0])
+    if kind == "brick":
+        for row, y in enumerate(range(0, h, 32)):
+            draw.line((0, y, w, y), fill=dark, width=3)
+            for x in range((row % 2) * 32, w, 64):
+                draw.line((x, y, x, y + 32), fill=dark, width=3)
+    else:
+        for row, y in enumerate(range(0, h, 96 if kind == "stone" else 1024)):
+            draw.line((0, y, w, y), fill=dark, width=2)
+            if kind == "stone":
+                for x in range((row % 2) * 96, w, 192):
+                    draw.line((x, y, x, y + 96), fill=dark, width=2)
+    # Paint the wall first, then the fittings over it, so glass and trim stay clean.
+    image = strokes(image, rng, 2600, (18, 48), (5, 11), wall + [dark], 90 if kind != "stone" else 0, 30, (18, 55))
+    image = strokes(image, rng, 160, (40, 120), (4, 9), [tuple(int(c * 0.6) for c in wall[1])], 90, 6, (16, 40))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, w, 40), fill=trim)  # Cornice.
+    draw.rectangle((0, 40, w, 52), fill=tuple(int(c * 0.6) for c in trim))
+    draw.rectangle((0, 560, w, 588), fill=trim)  # Band between floors.
+    boxes = []
+    if kind == "plaster":
+        for cx, cy in ((128, 300), (384, 300)):
+            box = (cx - 64, cy - 64, cx + 64, cy + 64)
+            window(draw, box, glow, frame, round_window=True)
+            boxes.append(box)
+    else:
+        for left in (60, 290):
+            box = (left, 140 if kind == "stone" else 170, left + 162, 470)
+            window(draw, box, glow if rng.random() < 0.75 else (60, 60, 84), frame, arch=kind == "stone")
+            boxes.append(box)
+    # Ground floor: a wide shop window, a door and an awning or a sign board.
+    shop = (40, 690, 330, 960)
+    window(draw, shop, glow, frame, arch=False)
+    boxes.append(shop)
+    draw.rectangle((370, 700, 470, 1000), fill=frame)
+    draw.rectangle((382, 712, 458, 1000), fill=(96, 62, 44) if kind != "brick" else (52, 44, 50))
+    draw.ellipse((440, 850, 450, 860), fill=trim)
+    draw.rectangle((30, 610, 340, 660), fill=accent)  # Sign board.
+    draw.rectangle((30, 610, 340, 616), fill=tuple(min(255, c + 40) for c in accent))
+    if kind == "brick":  # Copper pipes running up the wall with brackets.
+        for x in (488, 18):
+            draw.rectangle((x - 9, 52, x + 9, h), fill=accent)
+            draw.rectangle((x - 3, 52, x + 1, h), fill=tuple(min(255, c + 60) for c in accent))
+            for y in range(120, h, 180):
+                draw.rectangle((x - 13, y, x + 13, y + 10), fill=(60, 44, 40))
+    draw.rectangle((0, 1000, w, h), fill=tuple(int(c * 0.55) for c in wall[0]))  # Plinth.
+    image = glow_wash(image, glow, boxes)
+    # A light unifying pass over everything, then soften the hard drawn edges into paint.
+    image = strokes(image, rng, 500, (14, 34), (4, 8), wall + [glow, trim], 90, 40, (10, 26))
+    return image.filter(ImageFilter.GaussianBlur(0.9))
 
 
 def roof(rng):
-    image = Image.new("RGB", (16, 16), (70, 62, 78))
-    speckle(image, rng, [(84, 76, 92), (58, 52, 66)], 0.3)
-    return image
-
-
-def palm():
-    """32x48 billboard sprite (transparent): a leaning trunk and a crown of fronds."""
-    image = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+    """256 px = 2 m of patina-copper roof tiles."""
+    size = 256
+    image = to_image(field(size, size, [(64, 120, 108), (82, 140, 122), (54, 100, 96), (100, 150, 126)], rng, 4))
     draw = ImageDraw.Draw(image)
-    for y in range(14, 48):
-        x = 15 + round(2.5 * math.sin((48 - y) / 18))
-        colour = (130, 84, 56, 255) if (y // 2) % 2 else (104, 64, 44, 255)
-        draw.line((x - 1, y, x + 1, y), fill=colour)
-        draw.point((x + 2, y), fill=(70, 42, 34, 255))
-    top = (16, 13)
-    for angle, length in ((-160, 14), (-130, 13), (-100, 9), (-60, 12), (-25, 14), (10, 11), (160, 11), (-200, 10)):
-        for i in range(1, length):
-            droop = (i / length) ** 2 * 5
-            x = top[0] + math.cos(math.radians(angle)) * i
-            y = top[1] + math.sin(math.radians(angle)) * i * 0.6 + droop
-            draw.point((round(x), round(y)), fill=(40, 140, 70, 255))
-            draw.point((round(x), round(y) + 1), fill=(24, 92, 56, 255))
-    draw.rectangle((14, 12, 17, 14), fill=(90, 60, 40, 255))
-    return image
+    for row, y in enumerate(range(0, size, 32)):
+        draw.line((0, y, size, y), fill=(36, 70, 66), width=3)
+        for x in range((row % 2) * 16, size, 32):
+            draw.arc((x - 16, y - 16, x + 16, y + 16), 0, 180, fill=(40, 76, 70), width=2)
+    return strokes(image, rng, 700, (10, 26), (3, 7), [(96, 156, 132), (60, 108, 100), (170, 120, 70)], 0, 40,
+                   (25, 70))
 
 
 def lamp():
-    """16x48 street lamp sprite: pole, arm and a warm head."""
-    image = Image.new("RGBA", (16, 48), (0, 0, 0, 0))
+    """64x192 sprite: a brass lamppost holding a glowing arcane crystal in a cage."""
+    image = Image.new("RGBA", (64, 192), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    draw.rectangle((6, 6, 7, 47), fill=(54, 58, 76, 255))
-    draw.point((8, 8), fill=(90, 96, 120, 255))
-    draw.line((7, 5, 12, 5), fill=(54, 58, 76, 255))
-    draw.rectangle((10, 6, 14, 7), fill=(255, 220, 140, 255))
-    draw.point((12, 8), fill=(255, 190, 100, 255))
-    draw.rectangle((5, 44, 8, 47), fill=(40, 42, 58, 255))
+    halo = Image.new("RGBA", (64, 192), (0, 0, 0, 0))
+    ImageDraw.Draw(halo).ellipse((6, 8, 58, 60), fill=(90, 220, 255, 150))
+    image.alpha_composite(halo.filter(ImageFilter.GaussianBlur(9)))
+    draw.rectangle((29, 52, 35, 186), fill=(150, 108, 52, 255))
+    draw.rectangle((31, 52, 32, 186), fill=(222, 178, 100, 255))
+    draw.rectangle((22, 178, 42, 191), fill=(92, 66, 40, 255))
+    draw.polygon([(32, 12), (46, 34), (32, 56), (18, 34)], fill=(150, 240, 255, 255))
+    draw.polygon([(32, 18), (40, 34), (32, 48), (26, 34)], fill=(235, 255, 255, 255))
+    for x in (18, 46):
+        draw.line((x, 22, x, 48), fill=(176, 128, 60, 255), width=2)
+    draw.rectangle((16, 48, 48, 54), fill=(176, 128, 60, 255))
+    draw.polygon([(16, 22), (48, 22), (32, 8)], outline=(176, 128, 60, 255))
     return image
 
 
-SKY = [  # Top to bottom: dusk violet to a hot horizon, in hard bands.
-    (0.00, (44, 30, 96)), (0.16, (70, 38, 118)), (0.30, (112, 48, 136)), (0.43, (166, 60, 132)),
-    (0.54, (214, 78, 118)), (0.64, (242, 112, 96)), (0.73, (252, 150, 86)), (0.80, (255, 190, 102)),
-]
+def crates(rng):
+    """96x96 sprite: a stack of banded wooden crates."""
+    image = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    for x0, y0, s in ((4, 44, 48), (48, 52, 42), (20, 4, 42)):
+        draw.rectangle((x0, y0, x0 + s, y0 + s), fill=(30, 22, 20, 255))
+        draw.rectangle((x0 + 2, y0 + 2, x0 + s - 2, y0 + s - 2), fill=(150, 104, 62, 255))
+        for i in range(1, 4):
+            y = y0 + i * s // 4
+            draw.line((x0 + 2, y, x0 + s - 2, y), fill=(112, 76, 46, 255), width=2)
+        draw.line((x0 + 2, y0 + 2, x0 + s - 2, y0 + s - 2), fill=(176, 128, 74, 255), width=4)
+        draw.rectangle((x0 + 2, y0 + 2, x0 + s - 2, y0 + 6), fill=(186, 150, 84, 255))
+    return image
 
 
 def sky(rng):
-    """320x120 backdrop: banded sunset with dithered band edges, a striped sun, mountains and a skyline."""
-    width, height = 320, 120
-    horizon = 96
-    image = Image.new("RGB", (width, height), SKY[0][1])
-    pixels = image.load()
-    for y in range(horizon):
-        t = y / horizon
-        index = max(i for i, (edge, _) in enumerate(SKY) if t >= edge)
-        colour = SKY[index][1]
-        # Checker-dither the two rows above each band edge into the band above, the classic gradient trick.
-        if index > 0:
-            edge_row = round(SKY[index][0] * horizon)
-            if y - edge_row < 2:
-                for x in range(width):
-                    pixels[x, y] = SKY[index - 1][1] if (x + y) % 2 == 0 else colour
-                continue
-        for x in range(width):
-            pixels[x, y] = colour
-    # Sun: a disc sitting on the horizon, cut by thinning horizontal gaps towards its base.
-    cx, cy, radius = 214, 60, 28
-    for y in range(cy - radius, horizon):
-        for x in range(cx - radius, cx + radius + 1):
-            if (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius:
-                below = y - (cy + 2)
-                if below > 0 and below % 6 < max(1, below // 7):
-                    continue
-                t = (y - (cy - radius)) / (2 * radius)
-                pixels[x, y] = (255, 236, 140) if t < 0.45 else (255, 196, 96) if t < 0.7 else (255, 150, 88)
-    # Far mountains.
-    for x in range(width):
-        ridge = horizon - 14 - round(8 * math.sin(x / 23) + 5 * math.sin(x / 9 + 1.3) + 3 * math.sin(x / 4.1))
-        for y in range(ridge, horizon):
-            pixels[x, y] = (112, 54, 112) if y > ridge + 1 else (150, 76, 130)
-    # Skyline: blocks of towers with lit windows.
+    """1024x384 backdrop: a golden-hour sky of teal and amber cloud strokes over far spires and airships."""
+    w, h = 1024, 384
+    horizon = int(h * 0.8)
+    ys = np.linspace(0, 1, h)[:, None]
+    top, middle, low = np.array((52, 104, 132)), np.array((120, 156, 160)), np.array((246, 190, 120))
+    upper = top + (middle - top) * np.clip(ys / 0.55, 0, 1)
+    lower = middle + (low - middle) * np.clip((ys - 0.55) / 0.45, 0, 1)
+    gradient = np.where(ys < 0.55, upper, lower)
+    base = np.broadcast_to(gradient[:, None, :], (h, w, 3)).astype(np.float32).copy()
+    base *= (0.95 + 0.1 * noise(w, h, 6, rng))[..., None]
+    image = to_image(base)
+    image = strokes(image, rng, 500, (60, 180), (14, 34), [(250, 214, 160), (232, 170, 120), (170, 190, 190)], 4, 14,
+                    (25, 70), mask=(np.arange(h)[:, None] < horizon - 40) & np.ones((1, w), bool))
+    sun = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(sun).ellipse((640, horizon - 150, 820, horizon + 30), fill=(255, 236, 180, 200))
+    image = image.convert("RGBA")
+    image.alpha_composite(sun.filter(ImageFilter.GaussianBlur(26)))
+    draw = ImageDraw.Draw(image)
+    far, near = (112, 120, 140, 255), (70, 74, 96, 255)
     x = 0
-    while x < width:
-        w = rng.randrange(8, 22)
-        h = rng.randrange(10, 34)
-        for yy in range(horizon - h, height):
-            for xx in range(x, min(width, x + w)):
-                pixels[xx, yy] = (46, 28, 70) if yy > horizon - h else (70, 44, 96)
-        for yy in range(horizon - h + 3, horizon, 3):
-            for xx in range(x + 2, min(width, x + w) - 1, 3):
-                if rng.random() < 0.35:
-                    pixels[xx, yy] = (255, 206, 110)
-        if rng.random() < 0.3 and h > 24:  # Antenna.
-            for yy in range(horizon - h - 5, horizon - h):
-                pixels[x + w // 2, yy] = (70, 44, 96)
-            pixels[x + w // 2, horizon - h - 6] = (255, 80, 110)
-        x += w + rng.randrange(0, 3)
-    for y in range(horizon, height):  # Ground haze under the skyline.
-        for x in range(width):
-            if pixels[x, y] == (46, 28, 70) and (x + y) % 2 == 0 and y > horizon + 6:
-                pixels[x, y] = (38, 22, 58)
-    return image
+    while x < w:  # Far city: towers, domes and needle spires.
+        tw = rng.randrange(18, 60)
+        th = rng.randrange(30, 120)
+        colour = far if rng.random() < 0.6 else near
+        draw.rectangle((x, horizon - th, x + tw, h), fill=colour)
+        if rng.random() < 0.4:
+            draw.ellipse((x - 4, horizon - th - tw // 2, x + tw + 4, horizon - th + tw // 2), fill=colour)
+        if rng.random() < 0.35:
+            draw.polygon([(x + tw // 2 - 4, horizon - th), (x + tw // 2, horizon - th - rng.randrange(40, 90)),
+                          (x + tw // 2 + 4, horizon - th)], fill=colour)
+        for wy in range(horizon - th + 8, horizon, 14):
+            for wx in range(x + 5, x + tw - 4, 10):
+                if rng.random() < 0.2:
+                    draw.rectangle((wx, wy, wx + 3, wy + 5), fill=(255, 206, 130, 255))
+        x += tw + rng.randrange(0, 12)
+    for ax, ay, s in ((220, 90, 1.0), (520, 60, 0.6), (880, 120, 0.8)):  # Airships.
+        draw.ellipse((ax - 50 * s, ay - 14 * s, ax + 50 * s, ay + 14 * s), fill=(80, 76, 96, 255))
+        draw.rectangle((ax - 14 * s, ay + 12 * s, ax + 14 * s, ay + 20 * s), fill=(66, 60, 80, 255))
+        draw.polygon([(ax + 46 * s, ay), (ax + 62 * s, ay - 12 * s), (ax + 62 * s, ay + 12 * s)], fill=(80, 76, 96, 255))
+    haze = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(haze).rectangle((0, horizon - 30, w, h), fill=(246, 200, 150, 90))
+    image.alpha_composite(haze.filter(ImageFilter.GaussianBlur(18)))
+    return image.convert("RGB").filter(ImageFilter.GaussianBlur(0.7))
+
+
+def brush(rng):
+    """256 px greyscale stroke field for the characters' painted shading (mid-grey average)."""
+    image = Image.new("RGB", (256, 256), (128, 128, 128))
+    image = strokes(image, rng, 900, (16, 40), (4, 10), [(200, 200, 200), (60, 60, 60)], 30, 50, (30, 80), jitter=30)
+    return image.convert("L").filter(ImageFilter.GaussianBlur(1.2))
 
 
 def main():
-    rng = random.Random(1991)
-    save(asphalt(rng), "asphalt.png")
-    save(sidewalk(rng), "sidewalk.png")
-    save(barrier(), "barrier.png")
-    save(facade(rng, (150, 62, 52), (96, 40, 44), (255, 200, 110), (40, 120, 160)), "facade_brick.png")
-    save(facade(rng, (64, 132, 146), (36, 80, 96), (255, 170, 90), (200, 50, 70)), "facade_teal.png")
-    save(facade(rng, (176, 150, 112), (110, 88, 70), (250, 220, 130), (60, 150, 80)), "facade_sand.png")
-    save(roof(rng), "roof.png")
-    save(palm(), "palm.png")
+    rng = random.Random(2077)
+    np_rng = np.random.default_rng(2077)
+
+    class Both:  # One seeded source for both the stdlib and numpy calls.
+        uniform, randrange, choice = rng.uniform, rng.randrange, rng.choice
+
+        @staticmethod
+        def random(shape=None):
+            return np_rng.random(shape) if shape is not None else rng.random()
+
+    r = Both()
+    save(cobbles(r), "cobbles.png")
+    save(flagstones(r), "flagstones.png")
+    save(rail(r), "rail.png")
+    save(facade(r, "stone"), "facade_stone.png")
+    save(facade(r, "brick"), "facade_brick.png")
+    save(facade(r, "plaster"), "facade_plaster.png")
+    save(roof(r), "roof.png")
     save(lamp(), "lamp.png")
-    save(sky(rng), "sky.png")
+    save(crates(r), "crates.png")
+    save(sky(r), "sky.png")
+    save(brush(r), "brush.png")
 
 
 main()

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2piqeievfnqc"
-path="res://.godot/imported/barrier.png-a0b64640ad20667a726c06040b6d6b99.ctex"
+uid="uid://cy0gvk7c4au4t"
+path="res://.godot/imported/facade_stone.png-c07017f1c373672c67e55f7dd236d1d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/barrier.png"
-dest_files=["res://.godot/imported/barrier.png-a0b64640ad20667a726c06040b6d6b99.ctex"]
+source_file="res://assets/textures/facade_stone.png"
+dest_files=["res://.godot/imported/facade_stone.png-c07017f1c373672c67e55f7dd236d1d6.ctex"]
 
 [params]
 

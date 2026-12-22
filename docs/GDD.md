@@ -79,7 +79,7 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 - Reverse tags have a red border and a ↺ icon, and mirror tags have a purple border and a ⇄ icon. Never rely on colour alone (colour-blind safety).
 
 **Only the target shows a tag (up to 8 enemies on screen)**
-- Only the **targeted** enemy shows its combo tag, at 1.2× scale above its head. Every other enemy shows no tag: its attire colour names its first key (a two-colour jacket is a chord), so the player picks the next victim by colour or with Tab. Tags therefore never overlap.
+- Only the **targeted** enemy shows its combo tag, at 1.6× scale above its head. Every other enemy shows no tag: its attire colour names its first key (a two-colour jacket is a chord), so the player picks the next victim by colour or with Tab. Tags therefore never overlap.
 - Until the current target's combo is started (or locked with Tab), pressing the first key of another enemy switches the target to it, and its tag appears.
 - The tag is clamped inside the screen with a 24 px margin, so an enemy entering from an edge is never unreadable; a clamped tag draws a thin leader line back to its enemy.
 

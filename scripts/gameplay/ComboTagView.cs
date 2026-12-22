@@ -19,7 +19,8 @@ public partial class ComboTagView : Node3D
     private const float IconGap = 0.62f;
     private const float RowGap = 1.05f;
     private const int StackedPhases = 3;
-    private const float TargetedScale = 1.2f;
+    // Only the target shows a tag (Step 21), so it can be large.
+    private const float TargetedScale = 1.6f;
     private const float RowHeight = 1.1f;
 
     private static readonly Color ReverseColor = new("ff3b5c");

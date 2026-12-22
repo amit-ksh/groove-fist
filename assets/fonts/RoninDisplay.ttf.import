@@ -2,18 +2,18 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bcxgkgml86kj6"
-path="res://.godot/imported/RoninPixel.ttf-84f918eb63158edb808cbf609055e5a5.fontdata"
+uid="uid://dj6kcb6udv1rr"
+path="res://.godot/imported/RoninDisplay.ttf-ad075370fa6961d29cdeca78aa3ef5f7.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RoninPixel.ttf"
-dest_files=["res://.godot/imported/RoninPixel.ttf-84f918eb63158edb808cbf609055e5a5.fontdata"]
+source_file="res://assets/fonts/RoninDisplay.ttf"
+dest_files=["res://.godot/imported/RoninDisplay.ttf-ad075370fa6961d29cdeca78aa3ef5f7.fontdata"]
 
 [params]
 
 Rendering=null
-antialiasing=0
+antialiasing=1
 generate_mipmaps=false
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
@@ -21,8 +21,8 @@ msdf_pixel_range=8
 msdf_size=48
 allow_system_fallback=true
 force_autohinter=false
-hinting=0
-subpixel_positioning=0
+hinting=1
+subpixel_positioning=1
 oversampling=0.0
 Fallbacks=null
 fallbacks=[]

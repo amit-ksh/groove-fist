@@ -1,27 +1,30 @@
 [gd_scene load_steps=26 format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/street_floor.gdshader" id="1_street"]
-[ext_resource type="Texture2D" path="res://assets/textures/asphalt.png" id="2_asphalt"]
-[ext_resource type="Texture2D" path="res://assets/textures/sidewalk.png" id="3_sidewalk"]
-[ext_resource type="Texture2D" path="res://assets/textures/barrier.png" id="4_barrier"]
+[ext_resource type="Shader" path="res://assets/shaders/plaza_floor.gdshader" id="1_street"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobbles.png" id="2_asphalt"]
+[ext_resource type="Texture2D" path="res://assets/textures/flagstones.png" id="3_sidewalk"]
+[ext_resource type="Texture2D" path="res://assets/textures/rail.png" id="4_barrier"]
 [ext_resource type="Texture2D" path="res://assets/textures/facade_brick.png" id="5_brick"]
-[ext_resource type="Texture2D" path="res://assets/textures/facade_teal.png" id="6_teal"]
-[ext_resource type="Texture2D" path="res://assets/textures/facade_sand.png" id="7_sand"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade_plaster.png" id="6_teal"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade_stone.png" id="7_sand"]
 [ext_resource type="Texture2D" path="res://assets/textures/roof.png" id="8_roof"]
-[ext_resource type="Texture2D" path="res://assets/textures/palm.png" id="9_palm"]
+[ext_resource type="Texture2D" path="res://assets/textures/crates.png" id="9_palm"]
 [ext_resource type="Texture2D" path="res://assets/textures/lamp.png" id="10_lamp"]
 [ext_resource type="Texture2D" path="res://assets/textures/sky.png" id="11_sky"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
-background_color = Color(0.172, 0.118, 0.376, 1)
+background_color = Color(0.2, 0.4, 0.52, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.62, 0.52, 0.74, 1)
+ambient_light_color = Color(0.56, 0.64, 0.78, 1)
 ambient_light_energy = 0.75
-glow_enabled = true
-glow_intensity = 0.5
-glow_bloom = 0.05
-glow_hdr_threshold = 1.0
+tonemap_mode = 2
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.86, 0.74, 0.62, 1)
+fog_light_energy = 0.6
+fog_density = 0.0025
+fog_aerial_perspective = 0.2
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
 size = Vector2(24, 24)
@@ -29,16 +32,16 @@ size = Vector2(24, 24)
 [sub_resource type="ShaderMaterial" id="Street"]
 resource_local_to_scene = true
 shader = ExtResource("1_street")
-shader_parameter/asphalt = ExtResource("2_asphalt")
-shader_parameter/sidewalk = ExtResource("3_sidewalk")
+shader_parameter/cobbles = ExtResource("2_asphalt")
+shader_parameter/flagstones = ExtResource("3_sidewalk")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(140, 140)
 
 [sub_resource type="ShaderMaterial" id="Streets"]
 shader = ExtResource("1_street")
-shader_parameter/asphalt = ExtResource("2_asphalt")
-shader_parameter/sidewalk = ExtResource("3_sidewalk")
+shader_parameter/cobbles = ExtResource("2_asphalt")
+shader_parameter/flagstones = ExtResource("3_sidewalk")
 
 [sub_resource type="BoxMesh" id="Unit"]
 
@@ -47,35 +50,30 @@ albedo_texture = ExtResource("4_barrier")
 uv1_scale = Vector3(0.25, 1.6667, 0.25)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="Brick"]
 albedo_texture = ExtResource("5_brick")
 uv1_scale = Vector3(0.25, 0.125, 0.25)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="Teal"]
 albedo_texture = ExtResource("6_teal")
 uv1_scale = Vector3(0.25, 0.125, 0.25)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="Sand"]
 albedo_texture = ExtResource("7_sand")
 uv1_scale = Vector3(0.25, 0.125, 0.25)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="Roof"]
 albedo_texture = ExtResource("8_roof")
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_world_triplanar = true
-texture_filter = 0
 
 [sub_resource type="QuadMesh" id="SkyQuad"]
 size = Vector2(192, 72)
@@ -83,7 +81,6 @@ size = Vector2(192, 72)
 [sub_resource type="StandardMaterial3D" id="Sky"]
 shading_mode = 0
 albedo_texture = ExtResource("11_sky")
-texture_filter = 0
 
 [node name="Arena" type="Node3D"]
 
@@ -245,84 +242,68 @@ surface_material_override/0 = SubResource("Roof")
 
 [node name="Props" type="Node3D" parent="."]
 
-[node name="PalmNW" type="Sprite3D" parent="Props"]
-position = Vector3(-15, 3, -15)
+[node name="CratesNW" type="Sprite3D" parent="Props"]
+position = Vector3(-15, 1.2, -15)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
 shaded = true
 alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("9_palm")
 
-[node name="PalmNE" type="Sprite3D" parent="Props"]
-position = Vector3(15, 3, -15)
+[node name="CratesNE" type="Sprite3D" parent="Props"]
+position = Vector3(15, 1.2, -15)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
 shaded = true
 alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("9_palm")
 
-[node name="PalmW" type="Sprite3D" parent="Props"]
-position = Vector3(-15.5, 3, 6.5)
+[node name="CratesW" type="Sprite3D" parent="Props"]
+position = Vector3(-15.5, 1.2, 6.5)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
 shaded = true
 alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("9_palm")
 
-[node name="PalmE" type="Sprite3D" parent="Props"]
-position = Vector3(15.5, 3, 6.5)
+[node name="CratesE" type="Sprite3D" parent="Props"]
+position = Vector3(15.5, 1.2, 6.5)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
 shaded = true
 alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("9_palm")
 
 [node name="LampN1" type="Sprite3D" parent="Props"]
-position = Vector3(-7.5, 3, -14)
+position = Vector3(-7.5, 2.4, -14)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
-shaded = true
-alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("10_lamp")
 
 [node name="LampN2" type="Sprite3D" parent="Props"]
-position = Vector3(7.5, 3, -14)
+position = Vector3(7.5, 2.4, -14)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
-shaded = true
-alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("10_lamp")
 
 [node name="LampW" type="Sprite3D" parent="Props"]
-position = Vector3(-14, 3, -7.5)
+position = Vector3(-14, 2.4, -7.5)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
-shaded = true
-alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("10_lamp")
 
 [node name="LampE" type="Sprite3D" parent="Props"]
-position = Vector3(14, 3, -7.5)
+position = Vector3(14, 2.4, -7.5)
 cast_shadow = 0
-pixel_size = 0.125
+pixel_size = 0.025
 billboard = 2
-shaded = true
-alpha_cut = 1
-texture_filter = 0
 texture = ExtResource("10_lamp")
 
 [node name="Backdrop" type="MeshInstance3D" parent="."]
@@ -344,8 +325,8 @@ far = 200.0
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-38, -37, 0)
 light_cull_mask = 1
-light_color = Color(1, 0.84, 0.66, 1)
-light_energy = 1.1
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 1.25
 shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 60.0

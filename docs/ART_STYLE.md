@@ -1,7 +1,7 @@
 # Art Style & Look-and-Feel — Ronin Rumble
 
 ## 1. Visual target in one sentence
-> Phase 5 moves the game to a 16-bit arcade look. Section 10 is the current target and wins where it differs from sections 1–8.
+> Phase 5 redesign: section 11 (painterly steampunk) is the current target and wins where it differs from sections 1–10. Section 10 records the retro pass it replaced.
 
 **Stylized low-poly 3D characters fight across a charcoal tiled plaza framed by magenta city edges, with a bright ring under the hero and broad pink-white slash arcs, viewed from a high 3/4 top-down camera.**
 
@@ -129,8 +129,18 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - **Pixels:** the 3D world renders at 1/n of the window, with n whole and at least 360 lines (720p → 2 px, 1080p → 3 px). 240 lines was tried and read as too coarse next to the reference video: the pixel pass is a light grain, not chunky blocks. It is drawn back as square pixels (`assets/shaders/retro_screen.gdshader`, `RetroScreen` autoload). No anti-aliasing; jaggies are part of the look.
 - **Colour:** quantised per channel with a 4×4 Bayer dither (16 levels, 0.5 strength), a 16-bit console palette feel. Large flat areas should be mid-tones, not near-black: dark gradients dither into noise.
 - **Textures:** small (16–64 px) hand-placed pixel textures, nearest-filtered, no mipmaps. Prefer a few clear colours per texture over noise.
-- **Fonts:** one pixel font everywhere, `assets/fonts/RoninPixel.ttf`: Press Start 2P (SIL OFL) plus pad glyphs ○△□◇✕↺⇄ drawn on the same 8 px grid (`tools/fonts/build_font.py`), with 1 px of leading above and below. Every size renders as a whole multiple of 8 px.
-- **Logo:** `assets/ui/logo.png` (`tools/logo/build_logo.py`): slanted block capitals with airbrushed-chrome bands (sky blue, a white horizon line, molten gold), a dark ink outline, a crimson extrusion that keeps the counters open, speed lines, a katana slash and the "TYPE. STRIKE. SURVIVE." ribbon. Always shown at whole-number scales.
+- **Fonts (retired in Step 22):** one pixel font everywhere, Press Start 2P (SIL OFL) plus pad glyphs ○△□◇✕↺⇄ drawn on the same 8 px grid (`tools/fonts/build_font.py`), with 1 px of leading above and below. Every size renders as a whole multiple of 8 px.
+- **Logo (retired in Step 22):** slanted chrome block capitals with a crimson extrusion, speed lines and a katana slash.
 - **Arena:** a sunset street intersection. Asphalt roads cross at the hero's ring with zebra crossings, stop lines, a double yellow centre line and manholes (`street_floor.gdshader`, snapped to 8 texels per metre). Concrete-slab corners with kerbs, red and white hazard barriers on the 24 m playfield, storefront rows (brick, teal, sand), palm and street-lamp sprites, and a banded sunset sky with a striped sun above the rooftops. The roads run on past the barriers. Warm low sunlight from behind the camera keeps faces lit.
 - **Camera:** pitch −32°, 30 m from a pivot 1.5 m south of centre, 50° FOV. The whole playfield, every spawn lane and the sky strip fit, with the south barrier clear of the bottom HUD.
 - **UI:** stays at native resolution above the pixel pass, so text and tags stay sharp. Panels are flat with hard 2 px borders and no rounded corners or soft shadows.
+
+## 11. Painterly steampunk (current target, from Step 22)
+**Target:** a hand-painted steampunk city in the spirit of modern painterly animation: warm golden light against cool teal shadow, brass and patina copper, glowing arcane crystals, and clean, elegant UI. All designs are original; never use another work's characters, logos, symbols or likenesses, even when a reference image shows them.
+
+- **No screen filters.** The world renders cleanly (native up to 720 lines, bilinear upscale above that). The painted feel comes from textures and shading, so combo glyphs and UI never blur or pixelate.
+- **Textures** (`tools/textures/build_textures.py`): painted from code with tileable colour fields and soft directional brush strokes. Cobbled roads, sandstone flagstones, iron-and-brass rails, three storefronts (limestone with warm arched windows, undercity brick with copper pipes and teal glow, teal plaster with gold trim), patina-copper roofs, an arcane crystal lamp, crate stacks, and a golden-hour sky with spires and airships. Linear filtering with mipmaps.
+- **Floor** (`plaza_floor.gdshader`): cobbled crossroads, flagstone corners behind stone kerbs, and brass inlays (a double ring around the hero, lines down each road, round grates) that catch the light. Ripples glow soft teal (spawn) and gold (kill).
+- **Characters** (`toon.gdshader`): three light levels whose edges are broken by object-space brush strokes, warm light against blue-violet shadow, a faint stroke variation in the colour, and a dark ink outline. Light colour is still ignored, so key colours stay true.
+- **Light:** a warm low key light from behind the camera, cool teal ambient, light aerial haze. No bloom: bright windows and crystals carry the glow at a third of the GPU cost.
+- **Fonts:** Ronin Display (Cinzel Bold, engraved capitals, gold) for titles of 28 px and up, and Ronin Sans (Alegreya Sans Bold with bold vector pad glyphs ↑↓←→○△□◇✕↺⇄♥▶ and tabular lining figures) for everything else (`tools/fonts/build_font.py`).

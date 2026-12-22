@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://doauhfcm2apvc"
-path="res://.godot/imported/facade_teal.png-d2e7a09e13afb7f624e6a40ba8fe15bf.ctex"
+uid="uid://52y728o4bdo2"
+path="res://.godot/imported/flagstones.png-03eba2327193796b84852996a3d24ecb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/facade_teal.png"
-dest_files=["res://.godot/imported/facade_teal.png-d2e7a09e13afb7f624e6a40ba8fe15bf.ctex"]
+source_file="res://assets/textures/flagstones.png"
+dest_files=["res://.godot/imported/flagstones.png-03eba2327193796b84852996a3d24ecb.ctex"]
 
 [params]
 

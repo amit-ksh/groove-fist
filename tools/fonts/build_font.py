@@ -1,13 +1,14 @@
-"""Builds assets/fonts/RoninPixel.ttf: Press Start 2P plus pixel glyphs for the combo symbols.
+"""Builds assets/fonts/RoninSans.ttf: Alegreya Sans Bold plus bold pad glyphs for the combo tags and legend.
 
 Run from the repo root:  python tools/fonts/build_font.py
 
-Press Start 2P (SIL OFL 1.1, tools/fonts/OFL.txt) draws on an 8 px grid of 125 font units, capitals filling
-the top 7x7 pixels of the cell above the baseline. It has the arrows, x, heart and play glyphs but not the
-pad-style shapes the combo tags use, so they are drawn here on the same grid. "Press Start 2P" is a Reserved
-Font Name, so the modified font is renamed.
+Alegreya Sans (SIL OFL 1.1, tools/fonts/OFL-AlegreyaSans.txt) is the UI's body face. The combo symbols must read
+as one family at a glance, at the same weight and size, so every pad glyph (arrows, the four action shapes, and
+the modifier and UI marks) is drawn here as a bold vector shape and replaces whatever the source font had. The
+modified font is renamed Ronin Sans so it is never confused with the original.
 """
 
+import math
 import os
 
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -15,134 +16,171 @@ from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-SOURCE = os.path.join(HERE, "PressStart2P-Regular.ttf")
-OUT = os.path.join(ROOT, "assets", "fonts", "RoninPixel.ttf")
-UNIT = 125
-FAMILY = "Ronin Pixel"
+SOURCE = os.path.join(HERE, "AlegreyaSans-Bold.ttf")
+OUT = os.path.join(ROOT, "assets", "fonts", "RoninSans.ttf")
+FAMILY = "Ronin Sans"
 
-# 7x7 pixel art, top row first; '#' is ink. Bold strokes match the weight of the font's capitals.
-GLYPHS = {
-    0x25CB: [  # ○ white circle
-        "..###..",
-        ".#####.",
-        "##...##",
-        "##...##",
-        "##...##",
-        ".#####.",
-        "..###..",
-    ],
-    0x25B3: [  # △ white up-pointing triangle
-        "...#...",
-        "..###..",
-        "..#.#..",
-        ".##.##.",
-        ".#...#.",
-        "##...##",
-        "#######",
-    ],
-    0x25A1: [  # □ white square
-        "#######",
-        "#######",
-        "##...##",
-        "##...##",
-        "##...##",
-        "#######",
-        "#######",
-    ],
-    0x25C7: [  # ◇ white diamond
-        "...#...",
-        "..###..",
-        ".##.##.",
-        "##...##",
-        ".##.##.",
-        "..###..",
-        "...#...",
-    ],
-    0x2715: [  # ✕ multiplication x (bold)
-        "##...##",
-        "###.###",
-        ".#####.",
-        "..###..",
-        ".#####.",
-        "###.###",
-        "##...##",
-    ],
-    0x21BA: [  # ↺ anticlockwise open circle arrow
-        ".#.###.",
-        "####..#",
-        ".#....#",
-        "......#",
-        "#.....#",
-        ".#...#.",
-        "..###..",
-    ],
-    0x21C4: [  # ⇄ right arrow over left arrow
-        "....#..",
-        "#######",
-        "....#..",
-        ".......",
-        "..#....",
-        "#######",
-        "..#....",
-    ],
-}
+# Glyph box in font units (1000 per em; capitals are 644 tall): a 700-unit square centred a little above the
+# middle of the capitals, with 70 units of side bearing.
+SIZE = 700
+CX, CY = 70 + SIZE / 2, 300
+ADVANCE = SIZE + 140
+STROKE = 118
 
 
-def draw(rows):
-    pen = TTGlyphPen(None)
-    for row_index, row in enumerate(rows):
-        top = (7 - row_index + 1) * UNIT  # The top row spans 875..1000, like the capitals.
-        x = 0
-        while x < len(row):
-            if row[x] != "#":
-                x += 1
-                continue
-            start = x
-            while x < len(row) and row[x] == "#":
-                x += 1
-            # One clockwise rectangle per horizontal run.
-            pen.moveTo((start * UNIT, top - UNIT))
-            pen.lineTo((start * UNIT, top))
-            pen.lineTo((x * UNIT, top))
-            pen.lineTo((x * UNIT, top - UNIT))
-            pen.closePath()
-    return pen.glyph()
+def contour(pen, points, clockwise=True):
+    """One closed polygon. TrueType fills by winding: solid shapes clockwise, holes anticlockwise (y up)."""
+    area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]))
+    if (area < 0) != clockwise:
+        points = points[::-1]
+    pen.moveTo(tuple(round(v) for v in points[0]))
+    for point in points[1:]:
+        pen.lineTo(tuple(round(v) for v in point))
+    pen.closePath()
+
+
+def circle(radius, steps=40, start=0.0, end=360.0):
+    return [(CX + radius * math.cos(math.radians(a)), CY + radius * math.sin(math.radians(a)))
+            for a in (start + (end - start) * i / steps for i in range(steps + (0 if end - start >= 360 else 1)))]
+
+
+def regular(sides, radius, rotation):
+    return [(CX + radius * math.cos(math.radians(rotation + 360 * i / sides)),
+             CY + radius * math.sin(math.radians(rotation + 360 * i / sides))) for i in range(sides)]
+
+
+def rotate(points, degrees):
+    a = math.radians(degrees)
+    return [(CX + (x - CX) * math.cos(a) - (y - CY) * math.sin(a),
+             CY + (x - CX) * math.sin(a) + (y - CY) * math.cos(a)) for x, y in points]
+
+
+def ring(pen, outer, inner):
+    contour(pen, outer, clockwise=True)
+    contour(pen, inner, clockwise=False)
+
+
+def arrow_up(scale=1.0, dy=0.0, shaft=170):
+    """An upward arrow filling the glyph box: a broad head over a thick shaft."""
+    h = SIZE * scale
+    top, bottom = CY + h / 2 + dy, CY - h / 2 + dy
+    head_w, head_h = 600 * scale, 330 * scale
+    s = shaft * scale / 2
+    neck = top - head_h
+    return [(CX, top), (CX + head_w / 2, neck), (CX + s, neck), (CX + s, bottom), (CX - s, bottom), (CX - s, neck),
+            (CX - head_w / 2, neck)]
+
+
+def draw_shapes():
+    glyphs = {}
+
+    def glyph(code, build):
+        pen = TTGlyphPen(None)
+        build(pen)
+        glyphs[code] = pen.glyph()
+
+    for code, degrees in ((0x2191, 0), (0x2192, -90), (0x2193, 180), (0x2190, 90)):  # ↑ → ↓ ←
+        glyph(code, lambda pen, d=degrees: contour(pen, rotate(arrow_up(), d)))
+    glyph(0x25CB, lambda pen: ring(pen, circle(SIZE / 2), circle(SIZE / 2 - STROKE)))  # ○
+    # △: the inner triangle's inradius is the outer one's minus the stroke.
+    glyph(0x25B3, lambda pen: ring(pen, regular(3, SIZE * 0.58, 90),
+                                   regular(3, SIZE * 0.58 - 2 * STROKE, 90)))
+    half = SIZE * 0.44
+    glyph(0x25A1, lambda pen: ring(pen, regular(4, half * math.sqrt(2), 45),
+                                   regular(4, (half - STROKE) * math.sqrt(2), 45)))  # □
+    glyph(0x25C7, lambda pen: ring(pen, regular(4, SIZE / 2, 90),
+                                   regular(4, SIZE / 2 - STROKE * math.sqrt(2), 90)))  # ◇
+
+    def cross(pen):
+        bar = [(CX - SIZE / 2, CY - 75), (CX + SIZE / 2, CY - 75), (CX + SIZE / 2, CY + 75), (CX - SIZE / 2, CY + 75)]
+        contour(pen, rotate(bar, 45))
+        contour(pen, rotate(bar, -45))
+    glyph(0x2715, cross)  # ✕
+
+    def anticlockwise(pen):
+        r = SIZE / 2 - 20
+        arc = circle(r, 32, 70, 380) + circle(r - STROKE, 32, 70, 380)[::-1]
+        contour(pen, arc)
+        tip = (CX + (r - STROKE / 2) * math.cos(math.radians(70)), CY + (r - STROKE / 2) * math.sin(math.radians(70)))
+        contour(pen, [(tip[0] - 150, tip[1] + 30), (tip[0] + 150, tip[1] + 180), (tip[0] + 130, tip[1] - 170)])
+    glyph(0x21BA, anticlockwise)  # ↺
+
+    def exchange(pen):
+        arrow = arrow_up(0.62, shaft=130)
+        contour(pen, [(x, y + 170) for x, y in rotate(arrow, -90)])
+        contour(pen, [(x, y - 170) for x, y in rotate(arrow, 90)])
+    glyph(0x21C4, exchange)  # ⇄
+
+    def heart(pen):
+        points = []
+        for i in range(48):
+            t = 2 * math.pi * i / 48
+            x = 16 * math.sin(t) ** 3
+            y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+            points.append((CX + x * SIZE / 34, CY + 30 + y * SIZE / 34))
+        contour(pen, points)
+    glyph(0x2665, heart)  # ♥
+    glyph(0x25B6, lambda pen: contour(pen, regular(3, SIZE * 0.5, 0)))  # ▶
+    return glyphs
+
+
+def build_display():
+    """Ronin Display: a static Bold (700) instance of Cinzel (SIL OFL 1.1, tools/fonts/OFL-Cinzel.txt), the
+    engraved-capitals face for titles. Cinzel's default instance is Regular, too thin over painted scenes."""
+    from fontTools.varLib import instancer
+
+    font = instancer.instantiateVariableFont(TTFont(os.path.join(HERE, "Cinzel.ttf")), {"wght": 700})
+    for record in font["name"].names:
+        if record.nameID in (1, 4, 16):
+            record.string = "Ronin Display"
+        elif record.nameID in (2, 17):
+            record.string = "Bold"
+        elif record.nameID == 3:
+            record.string = "Ronin Display Bold"
+        elif record.nameID == 6:
+            record.string = "RoninDisplay-Bold"
+    path = os.path.join(ROOT, "assets", "fonts", "RoninDisplay.ttf")
+    font.save(path)
+    print(f"{os.path.relpath(path, ROOT)}: Cinzel at weight 700")
 
 
 def main():
+    build_display()
     font = TTFont(SOURCE)
     order = list(font.getGlyphOrder())
-    for code, rows in GLYPHS.items():
-        assert len(rows) == 7 and all(len(r) == 7 for r in rows), hex(code)
-        name = f"uni{code:04X}"
-        assert code not in font.getBestCmap(), f"{name} already exists"
-        font["glyf"][name] = draw(rows)
-        order.append(name)
-        lsb = min(r.index("#") for r in rows if "#" in r) * UNIT
-        font["hmtx"][name] = (1000, lsb)
+    cmap = font.getBestCmap()
+    for code, shape in draw_shapes().items():
+        name = cmap.get(code, f"uni{code:04X}")
+        if name not in font["glyf"]:
+            order.append(name)
+        font["glyf"][name] = shape
+        shape.recalcBounds(font["glyf"])
+        font["hmtx"][name] = (ADVANCE, shape.xMin if hasattr(shape, "xMin") else 0)
         for table in font["cmap"].tables:
             if table.isUnicode():
                 table.cmap[code] = name
-    # The source cell is exactly 8 px tall (ascent 1000, descent 0), so wrapped lines touch. One pixel above and
-    # below gives 10 px lines; Godot's text server reads the hhea metrics, the others are kept in step.
-    font["hhea"].ascent, font["hhea"].descent, font["hhea"].lineGap = 1000 + UNIT, -UNIT, 0
-    os2 = font["OS/2"]
-    os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = 1000 + UNIT, -UNIT, 0
-    os2.usWinAscent, os2.usWinDescent = 1000 + UNIT, UNIT
+    # Alegreya defaults to old-style figures; scores and counters read better as tabular lining figures, which
+    # also keep a rolling score from jittering.
+    lining = {code: f"{cmap[code]}.tf" for code in range(ord("0"), ord("9") + 1)}
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap.update({code: name for code, name in lining.items() if code in table.cmap})
     font.setGlyphOrder(order)
     font["glyf"].glyphOrder = order
     for record in font["name"].names:
-        if record.nameID in (1, 3, 4, 16):
-            record.string = FAMILY if record.nameID != 3 else f"{FAMILY} Regular"
+        if record.nameID in (1, 4, 16):
+            record.string = FAMILY
+        elif record.nameID == 3:
+            record.string = f"{FAMILY} Bold"
         elif record.nameID == 6:
-            record.string = "RoninPixel-Regular"
+            record.string = "RoninSans-Bold"
         elif record.nameID == 5:
             record.string = f"{record.toUnicode()}; Ronin Rumble pad glyphs"
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     font.save(OUT)
     check = TTFont(OUT).getBestCmap()
-    assert all(code in check for code in GLYPHS), "glyphs missing after save"
-    print(f"{os.path.relpath(OUT, ROOT)}: {len(GLYPHS)} glyphs added")
+    assert all(code in check for code in draw_shapes()), "glyphs missing after save"
+    print(f"{os.path.relpath(OUT, ROOT)}: {len(draw_shapes())} pad glyphs")
 
 
 main()

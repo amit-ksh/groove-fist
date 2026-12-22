@@ -10,6 +10,13 @@ public static class UiStyle
     public static readonly Color MutedText = new(0.82f, 0.75f, 0.84f);
     public static readonly Color Accent = new(1f, 0.31f, 0.72f);
 
+    /// <summary>Labels this size and up are titles and use the engraved display face (ART_STYLE section 11).</summary>
+    public const int TitleSize = 28;
+
+    private static Font? _display;
+
+    public static Font Display => _display ??= GD.Load<Font>("res://assets/fonts/RoninDisplay.ttf");
+
     public static PanelContainer CreatePanel(Vector2 minimumSize)
     {
         var panel = new PanelContainer { CustomMinimumSize = minimumSize };
@@ -128,6 +135,11 @@ public static class UiStyle
         };
         label.AddThemeColorOverride("font_color", color);
         label.AddThemeFontSizeOverride("font_size", fontSize);
+        if (fontSize >= TitleSize)
+        {
+            label.AddThemeFontOverride("font", Display);
+        }
+
         return label;
     }
 

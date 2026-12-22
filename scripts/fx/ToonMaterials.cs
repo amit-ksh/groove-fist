@@ -14,6 +14,8 @@ public static class ToonMaterials
 
     private static readonly StringName TintParameter = new("tint");
     private static readonly StringName BrightnessParameter = new("brightness");
+    private static readonly StringName BrushParameter = new("brush");
+    private static Texture2D? _brush;
     private static readonly Dictionary<string, Material> Shared = new();
     private static Shader? _toon;
     private static ShaderMaterial? _outline;
@@ -119,6 +121,7 @@ public static class ToonMaterials
         var material = new ShaderMaterial { Shader = _toon, NextPass = look.Outlined ? Outline() : null };
         material.SetShaderParameter(TintParameter, look.Tint);
         material.SetShaderParameter(BrightnessParameter, look.Brightness);
+        material.SetShaderParameter(BrushParameter, _brush ??= GD.Load<Texture2D>("res://assets/textures/brush.png"));
         return material;
     }
 
