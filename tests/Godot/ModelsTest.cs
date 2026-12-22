@@ -50,7 +50,8 @@ public partial class ModelsTest : Node
         Check(!walk.IsPlaying(), "A pooled enemy kept animating.");
         // Record the states the hero passes through: frame timing is unreliable under headless hit-stop.
         var sequence = await RecordStates(hero, 2d);
-        Check(sequence == "Idle>Dash>Slash>Idle", $"Kill should play Idle>Dash>Slash>Idle, got {sequence}.");
+        // The strike starts on the same frame (HeroAnimator.Begin), so the recording opens in Dash.
+        Check(sequence == "Dash>Slash>Idle", $"Kill should play Dash>Slash>Idle at once, got {sequence}.");
 
         var reused = await NextEnemy(spawner);
         Check(reused == enemy && model.GetChildCount() == 1, "Pool reuse must keep a single cached model.");

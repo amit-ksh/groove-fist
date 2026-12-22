@@ -39,6 +39,7 @@ public partial class EnemyController : CharacterBody3D
     private double _lateLimit;
     private bool _isActive;
     private double _summonLeft;
+    private double _stepAccumulated;
 
     public event Action<EnemyController>? Defeated;
     public event Action<EnemyController>? Contacted;
@@ -99,6 +100,14 @@ public partial class EnemyController : CharacterBody3D
         if (!_isActive)
         {
             return;
+        }
+
+        // Walk cycles step on twos like the hero (HeroAnimator.StepSeconds).
+        _stepAccumulated += delta;
+        if (_stepAccumulated >= HeroAnimator.StepSeconds)
+        {
+            _model?.Animation?.Advance(_stepAccumulated);
+            _stepAccumulated = 0d;
         }
 
         var now = _conductor.Now;
@@ -230,6 +239,11 @@ public partial class EnemyController : CharacterBody3D
             _modelRoot.AddChild(root);
             var (left, right) = ToonMaterials.Apply(root);
             var animation = root.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
+            if (animation is not null)
+            {
+                animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+            }
+
             if (animation?.HasAnimation("Walk") == true)
             {
                 animation.GetAnimation("Walk").LoopMode = Animation.LoopModeEnum.Linear;

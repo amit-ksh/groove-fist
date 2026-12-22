@@ -1,11 +1,14 @@
+// The slash (ART_STYLE section 11): a painted smear. A teal ribbon with a warm core sweeps across, its edges broken
+// by brush strokes; a gold burst flashes at the impact and gold and teal shards fly out.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 instance uniform float age = 0.0;
-uniform vec3 trail : source_color = vec3(1.0, 0.514, 0.784);
-uniform vec3 burst : source_color = vec3(1.0, 0.796, 0.416);
-uniform vec3 cherry : source_color = vec3(1.0, 0.102, 0.302);
-uniform vec3 mint : source_color = vec3(0.302, 1.0, 0.533);
+uniform vec3 trail : source_color = vec3(0.36, 0.95, 0.9);
+uniform vec3 burst : source_color = vec3(1.0, 0.8, 0.42);
+uniform vec3 cherry : source_color = vec3(1.0, 0.72, 0.3);
+uniform vec3 mint : source_color = vec3(0.4, 1.0, 0.92);
+uniform sampler2D brush : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 void fragment() {
     vec2 p = UV * 2.0 - 1.0;
@@ -16,8 +19,11 @@ void fragment() {
     float taper = max(0.0, 1.0 - abs(angle) * 0.61);
     float band = length(arc) - (0.57 + 0.11 * sweep + 0.085 * angle);
     float width = 0.128 * taper * (1.0 - sweep * 0.55);
-    float ribbon = 1.0 - smoothstep(width, width + 0.012, abs(band));
-    float core = 1.0 - smoothstep(0.0, width * 0.78 + 0.006, abs(band));
+    // Brush breakup: strokes run along the sweep and eat into the ribbon's edges.
+    float stroke = texture(brush, vec2(angle * 0.9, band * 6.0) + vec2(age * 1.5, 0.0)).r;
+    float ragged = width * (0.55 + 0.9 * stroke);
+    float ribbon = 1.0 - smoothstep(ragged, ragged + 0.02, abs(band));
+    float core = (1.0 - smoothstep(0.0, ragged * 0.6 + 0.006, abs(band))) * smoothstep(0.35, 0.65, stroke);
     float thread = 1.0 - smoothstep(0.0, 0.019, abs(band - width - 0.055));
     vec3 color = (trail * (ribbon + thread * 0.8) * 0.52 + vec3(core)) * fade * smoothstep(0.0, 0.15, taper);
 

@@ -10,6 +10,9 @@ public partial class HeroAnimator : Node3D
     private const float BlendSeconds = 0.06f;
     private const float TurnRate = 14f;
     private const float RestRim = 0.13f;
+
+    /// <summary>Poses are held for two 24 fps frames ("on twos"), the stepped motion of painted animation (ART_STYLE 11).</summary>
+    public const double StepSeconds = 1d / 12d;
     private const float OverdriveRim = 0.5f;
 
     private static readonly StringName RimStrength = new("rim_strength");
@@ -24,6 +27,7 @@ public partial class HeroAnimator : Node3D
     private Node3D _facing = null!;
     private MeshInstance3D _mesh = null!;
     private float _targetYaw;
+    private double _stepAccumulated;
 
     public string CurrentState => _playback.GetCurrentNode();
 
@@ -48,16 +52,27 @@ public partial class HeroAnimator : Node3D
         Chain(machine, "Hit", "Idle");
 
         // A sibling of the AnimationPlayer, so both resolve track paths from the model root.
-        _tree = new AnimationTree { Name = "AnimationTree", TreeRoot = machine };
+        _tree = new AnimationTree
+        {
+            Name = "AnimationTree", TreeRoot = machine,
+            CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual
+        };
         model.AddChild(_tree);
         _tree.AnimPlayer = _tree.GetPathTo(player);
         _tree.Active = true;
         _playback = (AnimationNodeStateMachinePlayback)_tree.Get("parameters/playback");
-        _playback.Start("Idle");
+        Begin("Idle");
     }
 
     public override void _Process(double delta)
     {
+        _stepAccumulated += delta;
+        if (_stepAccumulated >= StepSeconds)
+        {
+            _tree.Advance(_stepAccumulated);
+            _stepAccumulated = 0d;
+        }
+
         var yaw = _facing.Rotation.Y;
         var step = Mathf.AngleDifference(yaw, _targetYaw);
         if (Mathf.Abs(step) > 0.001f)
@@ -81,10 +96,10 @@ public partial class HeroAnimator : Node3D
     {
         FaceToward(victimPosition);
         _facing.Rotation = new Vector3(0f, _targetYaw, 0f);
-        _playback.Start(spin ? "Spin" : "Dash");
+        Begin(spin ? "Spin" : "Dash");
     }
 
-    public void PlayHit() => _playback.Start("Hit");
+    public void PlayHit() => Begin("Hit");
 
     /// <summary>ART_STYLE section 7 Overdrive aura: a strong red rim on every toon surface of the hero.</summary>
     public void SetOverdriveGlow(bool on)
@@ -102,8 +117,18 @@ public partial class HeroAnimator : Node3D
     /// <summary>Death plays through the Game Over pause and holds its last pose.</summary>
     public void PlayDeath()
     {
+        // The tree advances from this node's _Process, so both keep running through the Game Over pause.
+        ProcessMode = ProcessModeEnum.Always;
         _tree.ProcessMode = ProcessModeEnum.Always;
-        _playback.Start("Death");
+        Begin("Death");
+    }
+
+    /// <summary>A new action shows on the very frame it starts; only the poses after it hold on twos.</summary>
+    private void Begin(string state)
+    {
+        _playback.Start(state);
+        _tree.Advance(0d);
+        _stepAccumulated = 0d;
     }
 
     private static void Chain(AnimationNodeStateMachine machine, string from, string to) =>

@@ -49,6 +49,11 @@ public partial class CombatFeedback : Node3D
     private float _shakeDuration;
     private float _shakeStrength;
     private float _fumbleRemaining;
+    private ColorRect _impact = null!;
+    private ulong _impactUntil;
+    private bool _reduceFlashes;
+    private const ulong ImpactUsec = 80_000;
+    private const float ImpactAlpha = 0.2f;
     private readonly StandardMaterial3D _red = new()
     {
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
@@ -98,6 +103,7 @@ public partial class CombatFeedback : Node3D
     /// <summary>GDD 14: shake slider 0-100% and the flash-reduction toggle.</summary>
     private void ApplySettings(RoninRumble.Core.GameSettings settings)
     {
+        _reduceFlashes = settings.ReduceFlashes;
         ShakeScale = (float)settings.ShakeScale;
         ((ShaderMaterial)((PlaneMesh)_finisher.Mesh).Material).SetShaderParameter("intensity", settings.ReduceFlashes ? 0.35f : 1f);
     }
@@ -114,7 +120,9 @@ public partial class CombatFeedback : Node3D
 
     private void CreateEffects()
     {
-        var plane = new PlaneMesh { Size = new Vector2(8, 8), Material = new ShaderMaterial { Shader = StrikeShader } };
+        var smear = new ShaderMaterial { Shader = StrikeShader };
+        smear.SetShaderParameter("brush", GD.Load<Texture2D>("res://assets/textures/brush.png"));
+        var plane = new PlaneMesh { Size = new Vector2(8, 8), Material = smear };
         for (var i = 0; i < _strikes.Length; i++)
         {
             var mesh = new MeshInstance3D
@@ -133,7 +141,14 @@ public partial class CombatFeedback : Node3D
         };
         AddChild(_finisher);
 
-        var mint = new Color("4dff88");
+        // The impact frame: a brief warm wash over the whole screen on a Perfect kill, under the HUD.
+        var layer = new CanvasLayer { Name = "ImpactLayer", Layer = 0 };
+        _impact = new ColorRect { Name = "Impact", Color = new Color(1f, 0.9f, 0.72f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _impact.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(_impact);
+        AddChild(layer);
+
+        var mint = new Color("ffc861");
         var spark = new BoxMesh
         {
             Size = new Vector3(0.12f, 0.12f, 0.12f),
@@ -189,6 +204,11 @@ public partial class CombatFeedback : Node3D
     private void OnDefeated(EnemyController enemy, Judgment judgment)
     {
         Strike(enemy);
+        if (judgment == Judgment.Perfect && !_reduceFlashes)
+        {
+            _impactUntil = Time.GetTicksUsec() + ImpactUsec;
+            _impact.Color = _impact.Color with { A = ImpactAlpha };
+        }
         _hitStop.Start(Time.GetTicksUsec(), judgment == Judgment.Perfect ? 3 : 1);
         Engine.TimeScale = SlowScale;
         // ART_STYLE section 6: multi-phase kills (Brute, Warden) shake harder than a normal kill.
@@ -266,6 +286,12 @@ public partial class CombatFeedback : Node3D
         _shakeRemaining = 0;
         SetOffset(0, 0);
         _fumbleRemaining = 0;
+        _impactUntil = 0;
+        if (_impact is not null)
+        {
+            _impact.Color = _impact.Color with { A = 0f };
+        }
+
         _bodyMesh.MaterialOverlay = null;
         _body.Transform = _bodyRest;
     }
@@ -282,10 +308,18 @@ public partial class CombatFeedback : Node3D
             Engine.TimeScale = _overdrive.BaseTimeScale;
         }
 
+        if (_impactUntil != 0)
+        {
+            var left = (long)_impactUntil - (long)Time.GetTicksUsec();
+            _impact.Color = _impact.Color with { A = left > 0 ? ImpactAlpha * left / ImpactUsec : 0f };
+            _impactUntil = left > 0 ? _impactUntil : 0;
+        }
+
         var dt = (float)delta;
         UpdateMotion(dt);
         var active = UpdateEffects(dt);
-        SetProcess(active || _hitStop.Active || _finisherSlowUntil != 0 || _shakeRemaining > 0 || _fumbleRemaining > 0);
+        SetProcess(active || _hitStop.Active || _finisherSlowUntil != 0 || _shakeRemaining > 0 || _fumbleRemaining > 0 ||
+                   _impactUntil != 0);
     }
 
     private void UpdateMotion(float dt)
