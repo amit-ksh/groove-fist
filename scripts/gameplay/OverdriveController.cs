@@ -127,7 +127,7 @@ public partial class OverdriveController : Node
     private void SetActive(bool active)
     {
         _score.IsOverdriveActive = active;
-        if (!_combat.IsHitStopActive)
+        if (!_combat.IsSlowingTime)
         {
             Engine.TimeScale = BaseTimeScale;
         }

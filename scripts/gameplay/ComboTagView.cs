@@ -17,6 +17,8 @@ public partial class ComboTagView : Node3D
     private const float FramePaddingX = 0.5f;
     private const float FrameHeight = 1.25f;
     private const float IconGap = 0.62f;
+    private const float RowGap = 1.05f;
+    private const int StackedPhases = 3;
 
     private static readonly Color ReverseColor = new("ff3b5c");
     private static readonly Color MirrorColor = new("a626ff");
@@ -26,6 +28,7 @@ public partial class ComboTagView : Node3D
     private readonly List<PipView> _pips = new();
     private Node3D _pipRoot = null!;
     private Vector3 _restPosition;
+    private Vector3 _scenePosition;
     private double _shakeElapsed;
     private bool _isShaking;
     private bool _isTargeted;
@@ -40,7 +43,7 @@ public partial class ComboTagView : Node3D
 
     public override void _Ready()
     {
-        _restPosition = Position;
+        _restPosition = _scenePosition = Position;
         _pipRoot = new Node3D { Name = "Pips" };
         AddChild(_pipRoot);
         UpdateStyle();
@@ -84,38 +87,50 @@ public partial class ComboTagView : Node3D
         // records the input position (expected element index) it answers, not where it is drawn.
         var phases = combo.Phases;
         var reverse = (combo.Modifier & ComboModifier.Reverse) != 0;
+        // Up to two phases share one row; three or more (the Warden) stack a row per phase, first on top,
+        // so a boss tag stays narrow instead of spanning the arena.
+        var stacked = phases.Count >= StackedPhases;
+        var rows = stacked ? phases.Count : 1;
         var totalWidth = 0f;
         for (var phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
         {
-            totalWidth += GetPhaseWidth(phases[phaseIndex]);
+            var width = GetPhaseWidth(phases[phaseIndex]);
+            totalWidth = stacked ? Math.Max(totalWidth, width) : totalWidth + width;
         }
 
-        totalWidth += PhaseGap * Math.Max(phases.Count - 1, 0);
+        if (!stacked)
+        {
+            totalWidth += PhaseGap * Math.Max(phases.Count - 1, 0);
+        }
+
         var cursor = -totalWidth * 0.5f;
         for (var phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
         {
             var phase = phases[phaseIndex];
             var phaseWidth = GetPhaseWidth(phase);
-            var phaseCursor = cursor;
+            var phaseCursor = stacked ? -phaseWidth * 0.5f : cursor;
+            var rowHeight = stacked ? (rows - 1 - phaseIndex) * RowGap : 0f;
             for (var elementIndex = 0; elementIndex < phase.Elements.Count; elementIndex++)
             {
                 var element = phase.Elements[elementIndex];
                 var elementWidth = GetElementWidth(element);
                 var center = phaseCursor + elementWidth * 0.5f;
                 var expectedIndex = reverse ? phase.Elements.Count - 1 - elementIndex : elementIndex;
-                _pips.Add(CreatePip(element, phaseIndex, expectedIndex, center));
+                var pip = CreatePip(element, phaseIndex, expectedIndex, center);
+                pip.Group.Position = new Vector3(center, rowHeight, 0f);
+                _pips.Add(pip);
                 phaseCursor += elementWidth + ElementGap;
             }
 
             cursor += phaseWidth + PhaseGap;
         }
 
-        AddModifierMarks(combo, totalWidth);
+        AddModifierMarks(combo, totalWidth, rows);
         UpdateStyle();
     }
 
     /// <summary>Reverse: red frame and ↺. Mirror: purple frame and ⇄. Decoy: ✕. Icons keep it colour-blind safe.</summary>
-    private void AddModifierMarks(Combo combo, float rowWidth)
+    private void AddModifierMarks(Combo combo, float rowWidth, int rows)
     {
         var reverse = (combo.Modifier & ComboModifier.Reverse) != 0;
         var mirror = (combo.Modifier & ComboModifier.Mirror) != 0;
@@ -132,13 +147,15 @@ public partial class ComboTagView : Node3D
         _frameShader ??= GD.Load<Shader>("res://assets/shaders/tag_frame.gdshader");
         var frameMaterial = new ShaderMaterial { Shader = _frameShader, RenderPriority = -1 };
         frameMaterial.SetShaderParameter("color", color);
-        frameMaterial.SetShaderParameter("size", new Vector2(width, FrameHeight));
+        var height = FrameHeight + (rows - 1) * RowGap;
+        var middle = (rows - 1) * RowGap * 0.5f;
+        frameMaterial.SetShaderParameter("size", new Vector2(width, height));
         _pipRoot.AddChild(new MeshInstance3D
         {
             Name = "ModifierFrame",
-            Mesh = new QuadMesh { Size = new Vector2(width, FrameHeight) },
+            Mesh = new QuadMesh { Size = new Vector2(width, height) },
             MaterialOverride = frameMaterial,
-            Position = new Vector3(left + width * 0.5f, 0.05f, 0f),
+            Position = new Vector3(left + width * 0.5f, middle + 0.05f, 0f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });
         for (var index = 0; index < icons.Length; index++)
@@ -146,9 +163,16 @@ public partial class ComboTagView : Node3D
             var icon = CreateLabel(icons[index].ToString(), 64);
             icon.Name = "ModifierIcon";
             icon.Modulate = icons[index] == '⇄' ? MirrorColor : icons[index] == '↺' ? ReverseColor : DecoyColor;
-            icon.Position = new Vector3(left + FramePaddingX * 0.6f + IconGap * (index + 0.5f), 0f, 0f);
+            icon.Position = new Vector3(left + FramePaddingX * 0.6f + IconGap * (index + 0.5f), middle, 0f);
             _pipRoot.AddChild(icon);
         }
+    }
+
+    /// <summary>Keeps the tag above tall models; never lower than its scene height.</summary>
+    public void SetMinimumHeight(float height)
+    {
+        _restPosition = _scenePosition with { Y = Math.Max(_scenePosition.Y, height) };
+        Position = _restPosition;
     }
 
     public void SetTargeted(bool isTargeted)
@@ -252,7 +276,7 @@ public partial class ComboTagView : Node3D
             group.AddChild(badge);
         }
 
-        return new PipView(element, phaseIndex, elementIndex, keys, symbols, badge);
+        return new PipView(element, phaseIndex, elementIndex, keys, symbols, badge, group);
     }
 
     private static Label3D CreateLabel(string text, int fontSize) => new()
@@ -356,8 +380,10 @@ public partial class ComboTagView : Node3D
         int elementIndex,
         GameKey[] keys,
         Label3D[] symbols,
-        Label3D? badge)
+        Label3D? badge,
+        Node3D group)
     {
+        public Node3D Group { get; } = group;
         public ComboElement Element { get; } = element;
         public int PhaseIndex { get; } = phaseIndex;
         public int ElementIndex { get; } = elementIndex;

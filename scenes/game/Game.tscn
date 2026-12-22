@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -13,6 +13,8 @@
 [ext_resource type="Resource" path="res://data/enemies/ghost.tres" id="28_ghost"]
 [ext_resource type="Script" path="res://scripts/gameplay/OverdriveController.cs" id="29_overdrive"]
 [ext_resource type="Script" path="res://scripts/fx/ColorGradeController.cs" id="30_grade"]
+[ext_resource type="Resource" path="res://data/enemies/warden.tres" id="31_warden"]
+[ext_resource type="Shader" path="res://assets/shaders/finisher.gdshader" id="32_finisher"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
 [ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
@@ -57,6 +59,7 @@ script = ExtResource("11_enemy_spawner")
 EnemyScene = ExtResource("6_enemy")
 GremlinDefinition = ExtResource("7_gremlin")
 Definitions = Array[Resource]([ExtResource("7_gremlin"), ExtResource("25_dasher"), ExtResource("26_brute"), ExtResource("27_splitter"), ExtResource("28_ghost")])
+WardenDefinition = ExtResource("31_warden")
 Seed = 0
 SpawnRadius = 14.0
 
@@ -93,6 +96,7 @@ script = ExtResource("30_grade")
 unique_name_in_owner = true
 script = ExtResource("19_combat")
 StrikeShader = ExtResource("20_strike")
+FinisherShader = ExtResource("32_finisher")
 
 [node name="GameAudio" type="Node" parent="."]
 unique_name_in_owner = true

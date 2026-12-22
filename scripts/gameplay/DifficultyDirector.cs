@@ -22,6 +22,8 @@ public partial class DifficultyDirector : Node
     public int CurrentTier => _clock.CurrentTier;
 
     /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
+    public bool IsWardenTier(int tier) => Config.WardenEveryTiers > 0 && tier % Config.WardenEveryTiers == 0;
+
     public Godot.Collections.Array<string> CurrentEnemyTypes =>
         Config.Tiers[Math.Min(CurrentTier, Config.Tiers.Count) - 1].EnemyTypes;
     public double TierProgress => _clock.Progress;
@@ -89,7 +91,7 @@ public partial class DifficultyDirector : Node
         var previousUnlocks = CurrentSettings.Unlocks;
         CurrentSettings = _tierTable.Get(tier);
         var newlyUnlocked = CurrentSettings.Unlocks & ~previousUnlocks;
-        var bannerText = GetUnlockBanner(newlyUnlocked);
+        var bannerText = IsWardenTier(tier) ? "THE WARDEN APPROACHES" : GetUnlockBanner(newlyUnlocked);
         _hud.ShowTierBanner(bannerText.Length == 0 ? $"TIER {tier}" : $"TIER {tier} - {bannerText}");
         _bannerSecondsRemaining = 2.5d;
         _lastProgressPercent = -1;

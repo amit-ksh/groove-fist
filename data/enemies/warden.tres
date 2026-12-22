@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/EnemyDefinition.cs" id="1_enemy_definition"]
+[ext_resource type="PackedScene" path="res://assets/models/warden.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_enemy_definition")
+resource_name = "Warden"
+EnemyName = "Warden"
+Model = ExtResource("2_model")
+SpeedMultiplier = 0.4
+Phases = 3
+IsDecoy = false
+Splits = false
+ScoreValue = 100
+SpawnWeight = 0.0
+MaxPhases = 4
+BudgetMultiplier = 1.5
+SummonInterval = 5.0
+SummonCount = 2
+IsBoss = true
+ModelScale = 1.4

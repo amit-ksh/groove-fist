@@ -25,6 +25,7 @@ PREVIEW = {  # Only for Blender previews; the game colours materials by name.
     "Hilt": (0.015, 0.01, 0.015), "Body": (0.015, 0.01, 0.014), "AttireLeft": (0.8, 0.1, 0.4),
     "AttireRight": (0.1, 0.3, 0.9), "EyeWhite": (0.9, 0.92, 1.0), "Pupil": (0.003, 0.002, 0.006),
     "Armor": (0.04, 0.03, 0.05), "Ghost": (0.4, 0.42, 0.48),
+    "Robe": (0.1, 0.008, 0.02), "Trim": (1.0, 0.55, 0.08), "WardenEye": (1.0, 0.1, 0.08),
 }
 
 
@@ -408,8 +409,50 @@ def ghost():
     return c
 
 
+def warden():
+    """Mini-boss: a tall hooded sorcerer in a crimson robe with gold trim, a staff and glowing red eyes."""
+    c = Character("Warden")
+    c.bone("root", (0, 0, 0))
+    c.bone("body", (0, 0, 0.1), "root")
+    c.bone("head", (0, 0, 1.45), "body")
+    c.bone("arm_l", (-0.36, 0, 1.3), "body")
+    c.bone("arm_r", (0.36, 0, 1.3), "body")
+    c.part("cone", "body", "Robe", (0, 0, 0.7), (0.58, 0.5, 1.3), rotation=(180, 0, 0), segments=14)
+    c.part("torus", "body", "Trim", (0, 0, 0.08), (0.6, 0.52, 0.4), segments=14)
+    c.part("torus", "body", "Trim", (0, 0, 1.22), (0.32, 0.28, 0.3), segments=12)
+    c.part("box", "body", "Trim", (0, -0.36, 0.7), (0.1, 0.04, 1.0), rotation=(-12, 0, 0))
+    # Attire: heavy mantles on both shoulders, the parts the high camera sees most.
+    c.part("sphere", "body", "AttireLeft", (-0.3, 0.02, 1.33), (0.3, 0.34, 0.22), segments=10, rings=7)
+    c.part("sphere", "body", "AttireRight", (0.3, 0.02, 1.33), (0.3, 0.34, 0.22), segments=10, rings=7)
+    c.part("sphere", "head", "Robe", (0, 0.02, 1.62), (0.33, 0.35, 0.33), segments=12, rings=8)
+    c.part("cone", "head", "Robe", (0, 0.16, 1.96), (0.2, 0.2, 0.42), rotation=(-25, 0, 0), segments=8)
+    c.part("sphere", "head", "Mask", (0, -0.12, 1.6), (0.24, 0.22, 0.22), segments=10, rings=7)
+    for x in (-0.08, 0.08):
+        c.part("sphere", "head", "WardenEye", (x, -0.33, 1.62), (0.055, 0.03, 0.035), segments=6, rings=4)
+    for side, x in (("l", -0.42), ("r", 0.42)):
+        c.part("cylinder", f"arm_{side}", "Robe", (x, -0.02, 1.08), (0.11, 0.11, 0.48), segments=8)
+        c.part("sphere", f"arm_{side}", "Mask", (x, -0.04, 0.82), (0.09, 0.09, 0.09), segments=6, rings=4)
+    c.part("cylinder", "arm_r", "Trim", (0.46, -0.08, 0.95), (0.03, 0.03, 1.6), segments=6)
+    c.part("sphere", "arm_r", "WardenEye", (0.46, -0.08, 1.8), (0.11, 0.11, 0.11), segments=8, rings=6)
+    c.build()
+    c.animate("Walk", 1.6, {
+        "body": [(0, (0, 0, 2), (0, 0.04, 0)), (0.4, (3, 0, 0), (0, 0.08, 0)), (0.8, (0, 0, -2), (0, 0.04, 0)),
+                 (1.2, (3, 0, 0), (0, 0.08, 0)), (1.6, (0, 0, 2), (0, 0.04, 0))],
+        "head": [(0, (0, 0, 0), (0, 0, 0)), (0.8, (4, 0, 0), (0, 0, 0)), (1.6, (0, 0, 0), (0, 0, 0))],
+        "arm_r": [(0, (-6, 0, 0), (0, 0, 0)), (0.8, (-10, 0, 0), (0, 0, 0)), (1.6, (-6, 0, 0), (0, 0, 0))],
+    })
+    # Cast: raise the staff and the free hand to summon, then settle.
+    c.animate("Cast", 0.7, {
+        "body": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-10, 0, 0), (0, 0.1, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+        "arm_r": [(0, (-6, 0, 0), (0, 0, 0)), (0.25, (-60, 0, -15), (0, 0.15, 0)), (0.7, (-6, 0, 0), (0, 0, 0))],
+        "arm_l": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-150, 0, 20), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+        "head": [(0, (0, 0, 0), (0, 0, 0)), (0.25, (-15, 0, 0), (0, 0, 0)), (0.7, (0, 0, 0), (0, 0, 0))],
+    })
+    return c
+
+
 def main():
-    for build in (hero, gremlin, dasher, brute, splitter, ghost):
+    for build in (hero, gremlin, dasher, brute, splitter, ghost, warden):
         reset()
         build().export()
 

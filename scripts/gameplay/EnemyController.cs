@@ -15,11 +15,13 @@ public partial class EnemyController : CharacterBody3D
     private const float MinWalkScale = 0.75f;
     private const float MaxWalkScale = 2f;
     private const float TargetedSpeedFactor = 0.85f;
+    private const float TagClearance = 0.6f;
 
     private readonly Dictionary<PackedScene, ModelView> _models = new();
     private ComboTagView _tag = null!;
     private Node3D _modelRoot = null!;
     private ModelView? _model;
+    private Vector3 _modelRootScale;
     private uint _activeCollisionLayer;
     private uint _activeCollisionMask;
     private Node3D? _target;
@@ -33,6 +35,7 @@ public partial class EnemyController : CharacterBody3D
     private bool _isActive;
     private bool _isHolding;
     private bool _isTargeted;
+    private double _summonLeft;
 
     private enum Stride
     {
@@ -46,6 +49,7 @@ public partial class EnemyController : CharacterBody3D
     public event Action<EnemyController, double>? HoldStarted;
     public event Action<EnemyController>? HoldEnded;
     public event Action<EnemyController>? PhaseBroken;
+    public event Action<EnemyController>? SummonRequested;
 
     public int Id { get; private set; }
     public EnemyDefinition Definition { get; private set; } = null!;
@@ -62,6 +66,7 @@ public partial class EnemyController : CharacterBody3D
     {
         _tag = GetNode<ComboTagView>("ComboTagView");
         _modelRoot = GetNode<Node3D>("Model");
+        _modelRootScale = _modelRoot.Scale;
         _activeCollisionLayer = CollisionLayer;
         _activeCollisionMask = CollisionMask;
     }
@@ -101,6 +106,18 @@ public partial class EnemyController : CharacterBody3D
         }
 
         _elapsedApproachSeconds += delta;
+        if (Definition.SummonInterval > 0f && (_summonLeft -= delta) <= 0d)
+        {
+            _summonLeft = Definition.SummonInterval;
+            if (_model?.Animation is { } caster && caster.HasAnimation("Cast"))
+            {
+                caster.Play("Cast");
+                caster.Queue("Walk");
+            }
+
+            SummonRequested?.Invoke(this);
+        }
+
         var toTarget = _target.GlobalPosition - GlobalPosition;
         toTarget.Y = 0f;
         var distance = toTarget.Length();
@@ -171,6 +188,7 @@ public partial class EnemyController : CharacterBody3D
         _elapsedApproachSeconds = 0d;
         HasStartedCombo = false;
         _isTargeted = false;
+        _summonLeft = definition.SummonInterval;
         _isActive = true;
         Velocity = Vector3.Zero;
         Show();
@@ -187,6 +205,8 @@ public partial class EnemyController : CharacterBody3D
         _stride = Stride.Cruise;
         _modelRoot.Rotation = new Vector3(0f, Mathf.Atan2(displacement.X, displacement.Z), 0f);
         UseModel(definition);
+        _modelRoot.Scale = _modelRootScale * definition.ModelScale;
+        _tag.SetMinimumHeight(_model!.Height * _modelRoot.Scale.Y + TagClearance);
         _model!.Armor?.Show();
         _model.Animation?.Play("Walk");
         SetWalkSpeed(_plan.CruiseSpeed);
@@ -343,7 +363,13 @@ public partial class EnemyController : CharacterBody3D
             }
 
             var armor = root.FindChildren("*Armor", nameof(MeshInstance3D), true, false);
-            view = new ModelView(scene, root, left, right, animation, armor.Count > 0 ? (MeshInstance3D)armor[0] : null);
+            var height = 0f;
+            foreach (var mesh in root.FindChildren("*", nameof(MeshInstance3D), true, false))
+            {
+                height = Math.Max(height, ((MeshInstance3D)mesh).GetAabb().End.Y);
+            }
+
+            view = new ModelView(scene, root, left, right, animation, armor.Count > 0 ? (MeshInstance3D)armor[0] : null, height);
             _models[scene] = view;
         }
 
@@ -367,7 +393,8 @@ public partial class EnemyController : CharacterBody3D
         ShaderMaterial? Left,
         ShaderMaterial? Right,
         AnimationPlayer? Animation,
-        MeshInstance3D? Armor);
+        MeshInstance3D? Armor,
+        float Height);
 
     private static GameKey[] GetElementKeys(ComboElement element) => element switch
     {

@@ -77,4 +77,5 @@ EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] 
 
 [resource]
 script = ExtResource("1_config")
+WardenEveryTiers = 5
 Tiers = Array[ExtResource("2_tier_data")]( [SubResource("Tier1"), SubResource("Tier2"), SubResource("Tier3"), SubResource("Tier4"), SubResource("Tier5"), SubResource("Tier6")] )

@@ -14,3 +14,4 @@ IsDecoy = false
 Splits = false
 ScoreValue = 100
 SpawnWeight = 1.2
+ModelScale = 1.15

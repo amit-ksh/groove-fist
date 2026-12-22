@@ -13,6 +13,7 @@ public partial class EnemySpawner : Node
     private const float SplitOffset = 1.1f;
     private const float MinSplitDistance = 2.5f;
     private const float MinSplitApproachFraction = 0.15f;
+    private const int MaxActiveEnemies = 8;
     public const double WarningSeconds = 0.5;
 
     private static readonly Vector3[] SpawnDirections =
@@ -47,12 +48,16 @@ public partial class EnemySpawner : Node
     private Vector3? _reservedDirection;
     private int _nextEnemyId;
     private bool _spawningEnabled = true;
+    private bool _wardenQueued;
 
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
 
     /// <summary>Every enemy type a tier can name in DifficultyTierData.EnemyTypes.</summary>
     [Export] public Godot.Collections.Array<EnemyDefinition> Definitions { get; set; } = new();
+
+    /// <summary>The mini-boss that arrives on every DifficultyConfig.WardenEveryTiers tier.</summary>
+    [Export] public EnemyDefinition? WardenDefinition { get; set; }
     [Export] public long Seed { get; set; }
     [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
 
@@ -91,6 +96,10 @@ public partial class EnemySpawner : Node
         }
 
         _definitions.TryAdd(GremlinDefinition.EnemyName, GremlinDefinition);
+        if (WardenDefinition is not null)
+        {
+            _definitions.TryAdd(WardenDefinition.EnemyName, WardenDefinition);
+        }
         foreach (var tier in _difficultyDirector.Config.Tiers)
         {
             foreach (var name in tier.EnemyTypes)
@@ -113,6 +122,7 @@ public partial class EnemySpawner : Node
             _enemyContainer.AddChild(enemy);
             enemy.Defeated += OnEnemyDefeated;
             enemy.Contacted += OnEnemyContacted;
+            enemy.SummonRequested += OnSummonRequested;
             enemy.Deactivate();
             _pool.Push(enemy);
         }
@@ -191,15 +201,22 @@ public partial class EnemySpawner : Node
     private void SpawnEnemy(TierSettings settings, Vector3 direction)
     {
         var activeFirstKeys = GetActiveFirstKeys(settings.Tier);
-        var isNewType = _typeQueue.TryDequeue(out var definition);
-        definition = isNewType ? definition! : PickDefinition();
+        var isWarden = _wardenQueued && WardenDefinition is not null;
+        _wardenQueued = false;
+        EnemyDefinition? queued = null;
+        var isNewType = !isWarden && _typeQueue.TryDequeue(out queued);
+        var definition = isWarden ? WardenDefinition! : isNewType ? queued! : PickDefinition();
+        var phases = definition.MaxPhases > definition.Phases
+            ? _spawnRandom.Next(definition.Phases, definition.MaxPhases + 1)
+            : definition.Phases;
+        var comboSettings = Boosted(_overdrive.IsActive ? Mastered(settings) : settings, definition.BudgetMultiplier);
         // Teaching combos go to real enemies only, so a decoy never swallows the lesson.
         var teachingUnlock = ComboUnlocks.None;
-        var isTeaching = !definition.IsDecoy && !_overdrive.IsActive && _teachingQueue.TryDequeue(out teachingUnlock);
+        var isTeaching = !definition.IsDecoy && !definition.IsBoss && !_overdrive.IsActive &&
+                         _teachingQueue.TryDequeue(out teachingUnlock);
         var combo = isTeaching
-            ? _generator.NextTeaching(teachingUnlock, definition.Phases, false, activeFirstKeys)
-            : _generator.Next(_overdrive.IsActive ? Mastered(settings) : settings, definition.Phases, definition.IsDecoy,
-                activeFirstKeys);
+            ? _generator.NextTeaching(teachingUnlock, phases, false, activeFirstKeys)
+            : _generator.Next(comboSettings, phases, definition.IsDecoy, activeFirstKeys);
         var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f);
         Spawn(definition, combo, _player.GlobalPosition + direction * SpawnRadius, approachTime);
     }
@@ -208,6 +225,11 @@ public partial class EnemySpawner : Node
     private static TierSettings Mastered(TierSettings settings) => new(
         settings.Tier, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
         settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
+
+    private static TierSettings Boosted(TierSettings settings, float multiplier) => multiplier <= 1f
+        ? settings
+        : new TierSettings(settings.Tier, settings.BudgetMin * multiplier, settings.BudgetMax * multiplier,
+            settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
 
     private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
     {
@@ -232,14 +254,27 @@ public partial class EnemySpawner : Node
     }
 
     /// <summary>A Splitter bursts into two single-tap Gremlins either side of where it died.</summary>
-    private void SpawnSplitlings(Vector3 origin)
+    private void SpawnSplitlings(Vector3 origin) => SpawnMinions(origin, 2);
+
+    /// <summary>The Warden calls Gremlins in beside itself, never past the eight-enemy screen limit.</summary>
+    private void OnSummonRequested(EnemyController summoner)
+    {
+        if (_spawningEnabled)
+        {
+            SpawnMinions(summoner.GlobalPosition, Math.Min(summoner.Definition.SummonCount, MaxActiveEnemies - _active.Count));
+        }
+    }
+
+    /// <summary>Single-tap Gremlins either side of <paramref name="origin"/>, at Gremlin speed.</summary>
+    private void SpawnMinions(Vector3 origin, int count)
     {
         var settings = _difficultyDirector.CurrentSettings;
         var toHero = _player.GlobalPosition - origin;
         toHero.Y = 0f;
         var side = new Vector3(-toHero.Z, 0f, toHero.X).Normalized() * SplitOffset;
-        for (var sign = -1; sign <= 1; sign += 2)
+        for (var index = 0; index < count; index++)
         {
+            var sign = index % 2 == 0 ? -1 : 1;
             var offset = origin + side * sign - _player.GlobalPosition;
             offset.Y = 0f;
             var distance = Math.Max(offset.Length(), MinSplitDistance);
@@ -272,6 +307,7 @@ public partial class EnemySpawner : Node
         _enemyContainer.AddChild(enemy);
         enemy.Defeated += OnEnemyDefeated;
         enemy.Contacted += OnEnemyContacted;
+        enemy.SummonRequested += OnSummonRequested;
         enemy.Deactivate();
         return enemy;
     }
@@ -293,6 +329,7 @@ public partial class EnemySpawner : Node
         }
 
         _lastUnlocks = settings.Unlocks;
+        _wardenQueued |= _difficultyDirector.IsWardenTier(settings.Tier);
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
         {
             if (_lastTypes.Add(name))

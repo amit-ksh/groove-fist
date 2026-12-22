@@ -21,11 +21,19 @@ public partial class CombatFeedback : Node3D
     private const int PopCapacity = StrikeCapacity * 2;
     private const double SlowScale = 0.05;
     private const float HeavyShakeFactor = 2.5f;
+    private const float BossShakeFactor = 4f;
+    private const double FinisherSlowScale = 0.3;
+    private const ulong FinisherSlowUsec = 500_000;
+    private const float FinisherSeconds = 1.2f;
+    private const float FinisherSize = 15f;
     private static readonly StringName Age = new("age");
     private readonly HitStopWindow _hitStop = new();
     private readonly (MeshInstance3D Mesh, float Age)[] _strikes = new (MeshInstance3D, float)[StrikeCapacity];
     private readonly (Label3D Symbol, CpuParticles3D Puff, float Age)[] _pops = new (Label3D, CpuParticles3D, float)[PopCapacity];
     private int _nextStrike;
+    private MeshInstance3D _finisher = null!;
+    private float _finisherAge = FinisherSeconds;
+    private ulong _finisherSlowUntil;
     private int _nextPop;
     private EnemySpawner _spawner = null!;
     private Node3D _player = null!;
@@ -50,6 +58,7 @@ public partial class CombatFeedback : Node3D
     };
 
     [Export] public Shader StrikeShader { get; set; } = null!;
+    [Export] public Shader FinisherShader { get; set; } = null!;
     [Export] public float KillShakeStrength { get; set; } = 0.14f;
     [Export] public float DamageShakeStrength { get; set; } = 0.36f;
     [Export(PropertyHint.Range, "0,1,0.05")] public float ShakeScale { get; set; } = 1f;
@@ -90,7 +99,8 @@ public partial class CombatFeedback : Node3D
         }
     }
 
-    public bool IsHitStopActive => _hitStop.Active;
+    /// <summary>Hit-stop or the boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
+    public bool IsSlowingTime => _hitStop.Active || _finisherSlowUntil > Time.GetTicksUsec();
 
     public override void _Notification(int what)
     {
@@ -127,6 +137,13 @@ public partial class CombatFeedback : Node3D
             AddChild(mesh);
             _strikes[i] = (mesh, StrikeSeconds);
         }
+
+        _finisher = new MeshInstance3D
+        {
+            Name = "Finisher", Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Mesh = new PlaneMesh { Size = new Vector2(FinisherSize, FinisherSize), Material = new ShaderMaterial { Shader = FinisherShader } }
+        };
+        AddChild(_finisher);
 
         var mint = new Color("4dff88");
         var spark = new BoxMesh
@@ -180,9 +197,28 @@ public partial class CombatFeedback : Node3D
         Strike(enemy);
         _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount);
         Engine.TimeScale = SlowScale;
-        // ART_STYLE section 6: multi-phase kills (Brute) shake harder than a normal kill.
-        Shake(KillShakeSeconds, KillShakeStrength * (enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f));
+        // ART_STYLE section 6: multi-phase kills (Brute, Warden) shake harder than a normal kill.
+        var factor = enemy.Definition.IsBoss ? BossShakeFactor : enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f;
+        Shake(KillShakeSeconds * factor, KillShakeStrength * factor);
+        if (enemy.Definition.IsBoss)
+        {
+            StartFinisher();
+        }
     }
+
+    /// <summary>Boss kill: the full-circle sweep and shockwave around the hero, then half a second of slow motion.</summary>
+    private void StartFinisher()
+    {
+        _finisherAge = 0f;
+        _finisher.GlobalPosition = _player.GlobalPosition + Vector3.Up * 0.08f;
+        _finisher.SetInstanceShaderParameter(Age, 0f);
+        _finisher.Show();
+        _finisherSlowUntil = Time.GetTicksUsec() + FinisherSlowUsec;
+        SetProcess(true);
+    }
+
+    private double RestingScale() =>
+        _finisherSlowUntil > Time.GetTicksUsec() ? _overdrive.BaseTimeScale * FinisherSlowScale : _overdrive.BaseTimeScale;
 
     /// <summary>Brute armour shattering: an impact burst and a kill-sized shake, without hit-stop.</summary>
     private void OnPhaseBroken(EnemyController enemy)
@@ -227,7 +263,9 @@ public partial class CombatFeedback : Node3D
     private void ResetMotion()
     {
         // Hit-stop returns to the base scale, which Overdrive may have changed meanwhile.
-        if (_hitStop.Cancel())
+        var slowed = _finisherSlowUntil != 0;
+        _finisherSlowUntil = 0;
+        if (_hitStop.Cancel() || slowed)
         {
             Engine.TimeScale = _overdrive.BaseTimeScale;
         }
@@ -242,13 +280,18 @@ public partial class CombatFeedback : Node3D
     {
         if (_hitStop.Expire(Time.GetTicksUsec()))
         {
+            Engine.TimeScale = RestingScale();
+        }
+        else if (_finisherSlowUntil != 0 && !_hitStop.Active && _finisherSlowUntil <= Time.GetTicksUsec())
+        {
+            _finisherSlowUntil = 0;
             Engine.TimeScale = _overdrive.BaseTimeScale;
         }
 
         var dt = (float)delta;
         UpdateMotion(dt);
         var active = UpdateEffects(dt);
-        SetProcess(active || _hitStop.Active || _shakeRemaining > 0 || _fumbleRemaining > 0);
+        SetProcess(active || _hitStop.Active || _finisherSlowUntil != 0 || _shakeRemaining > 0 || _fumbleRemaining > 0);
     }
 
     private void UpdateMotion(float dt)
@@ -288,6 +331,14 @@ public partial class CombatFeedback : Node3D
             strike.Mesh.SetInstanceShaderParameter(Age, strike.Age);
             strike.Mesh.Visible = strike.Age < StrikeSeconds;
             active |= strike.Mesh.Visible;
+        }
+
+        if (_finisherAge < FinisherSeconds)
+        {
+            _finisherAge += dt;
+            _finisher.SetInstanceShaderParameter(Age, _finisherAge);
+            _finisher.Visible = _finisherAge < FinisherSeconds;
+            active |= _finisher.Visible;
         }
 
         for (var i = 0; i < _pops.Length; i++)

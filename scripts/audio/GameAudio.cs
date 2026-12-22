@@ -13,6 +13,7 @@ public partial class GameAudio : Node
     private const float HoldChargeEndPitch = 1.5f;
     private const double ArmorBreakPitch = 0.8;
     private const double DecoyPassPitch = 1.5;
+    private const double SummonPitch = 0.7;
 
     private EnemySpawner _spawner = null!;
     private DifficultyDirector _director = null!;
@@ -79,6 +80,11 @@ public partial class GameAudio : Node
         enemy.HoldStarted += OnHoldStarted;
         enemy.HoldEnded += OnHoldEnded;
         enemy.PhaseBroken += OnPhaseBroken;
+        enemy.SummonRequested += OnSummon;
+        if (enemy.Definition.IsBoss)
+        {
+            _music.PlayStinger(Stinger.Warden);
+        }
     }
 
     private void Detach(EnemyController enemy)
@@ -88,7 +94,10 @@ public partial class GameAudio : Node
         enemy.HoldStarted -= OnHoldStarted;
         enemy.HoldEnded -= OnHoldEnded;
         enemy.PhaseBroken -= OnPhaseBroken;
+        enemy.SummonRequested -= OnSummon;
     }
+
+    private void OnSummon(EnemyController summoner) => _sfx.Play(SfxId.SpawnTell, SummonPitch);
 
     private void OnSpawnWarning(Vector3? lane)
     {

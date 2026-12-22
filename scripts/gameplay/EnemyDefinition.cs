@@ -21,4 +21,21 @@ public partial class EnemyDefinition : Resource
 
     [Export(PropertyHint.Range, "0,3,0.05")] public float PauseSeconds { get; set; }
     [Export(PropertyHint.Range, "1,5,0.1")] public float DashMultiplier { get; set; } = 1f;
+
+    /// <summary>When above Phases, each spawn rolls its phase count in [Phases, MaxPhases].</summary>
+    [Export(PropertyHint.Range, "0,4,1")] public int MaxPhases { get; set; }
+
+    /// <summary>Scales the tier's combo budget, so multi-phase bosses still get several glyphs per phase.</summary>
+    [Export(PropertyHint.Range, "1,3,0.1")] public float BudgetMultiplier { get; set; } = 1f;
+
+    /// <summary>Seconds between summons while alive (0 = never); each summon brings SummonCount Gremlins.</summary>
+    [Export(PropertyHint.Range, "0,20,0.5")] public float SummonInterval { get; set; }
+
+    [Export(PropertyHint.Range, "0,4,1")] public int SummonCount { get; set; } = 2;
+
+    /// <summary>Visual size relative to the standard enemy scale; gameplay distances are unaffected.</summary>
+    [Export(PropertyHint.Range, "0.5,2,0.05")] public float ModelScale { get; set; } = 1f;
+
+    /// <summary>Bosses get the full-circle finisher on death.</summary>
+    [Export] public bool IsBoss { get; set; }
 }

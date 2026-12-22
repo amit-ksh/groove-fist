@@ -41,6 +41,9 @@ public static class ToonMaterials
         ["EyeWhite"] = new(new Color("f4f7ff"), 1.3f, Kind.Toon, false),
         ["Pupil"] = new(new Color("0a0814"), 1f, Kind.Toon, false),
         ["Ghost"] = new(new Color(0.62f, 0.65f, 0.72f, 0.42f), 1f, Kind.Translucent, false),
+        ["Robe"] = new(new Color("5a1424"), 1.1f, Kind.Toon, true),
+        ["Trim"] = new(new Color("ffc14d"), 1.1f, Kind.Toon, true),
+        ["WardenEye"] = new(new Color("ff4d4d"), 2.6f, Kind.Glow, false),
         [AttireLeft] = new(Colors.White, 1f, Kind.Toon, true),
         [AttireRight] = new(Colors.White, 1f, Kind.Toon, true)
     };

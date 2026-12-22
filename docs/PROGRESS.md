@@ -14,7 +14,8 @@
 | 10. Audio | Done | `d014fad` | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
 | 11. Real models and animations | Done | `bf88ea1` | Rigged low-poly hero and five enemy models built by `tools/models/build_models.py` (Blender), toon-shaded by material name; hero AnimationTree (Idle, Dash→Slash, Spin, Hit, Death) facing the target; enemies walk with speed-matched cycles. 8 enemies: 98 FPS at 1152×648 and 83 FPS at 1280×720 native, 61 FPS at 1080p via the adaptive 3D render scale (Intel UHD). |
 | 12. Advanced combos | Done | `f2ec889` | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
-| 13. Overdrive and crimson grade | Done | This commit | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
+| 13. Overdrive and crimson grade | Done | `e90cc82` | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
+| 14. Warden mini-boss | Done | This commit | Hooded Warden (1,232 tris) arrives on every 5th tier (`DifficultyConfig.WardenEveryTiers`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
 
 ## Visual direction decisions
 
@@ -79,6 +80,13 @@
 - **ASSUMPTION:** a struck decoy ends Overdrive, like a wrong key (both are `RunState.MistakeMade`). A life loss does not.
 - The crimson grade recolours the directional light, ambient light, background and fog of a private copy of the arena Environment. The toon shader ignores light colour, so characters and tags keep their key colours, and the effect adds no GPU cost.
 - Not built: "slow-mo streaks" (ART_STYLE §7) and the Overdrive full-circle finisher (§2.5).
+
+## Step 14 decisions and known limits
+
+- The Warden is queued on each Warden tier and takes the next free spawn slot. It never teaches, and its spawn weight is 0, so it appears only on boss tiers unless a tier names it explicitly. The phase count rolls in [3, 4] on the seeded stream.
+- Combos with three or more phases stack one row per phase, with the current phase on top (GDD §6: "a row of marks for every phase"). Modifier frames span all rows. Tags rise above tall models using the mesh bounds; `EnemyDefinition.ModelScale` sets the Warden to 1.4× and the Brute to 1.15×.
+- The finisher's 0.5 s slow motion runs after the kill's hit-stop, then returns to the Overdrive base scale. `CombatFeedback.IsSlowingTime` covers both, so Overdrive never overrides either. The ribbon centres on the hero's spot at the moment of the kill, before the dash.
+- Still open from Step 8: overlapping tags when enemies cluster. GDD §6 asks for a screen-space layout pass and compact tags beyond the four closest. Planned for Step 16.
 
 ## Open design questions
 
