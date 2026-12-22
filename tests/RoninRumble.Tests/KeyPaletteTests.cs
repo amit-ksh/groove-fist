@@ -46,13 +46,4 @@ public sealed class KeyPaletteTests
         var blue = first.Blue - second.Blue;
         return MathF.Sqrt(red * red + green * green + blue * blue);
     }
-
-    [Fact]
-    public void SymbolScalesStayWithinAReadableRange()
-    {
-        foreach (var key in System.Enum.GetValues<GameKey>())
-        {
-            Assert.InRange(KeyPalette.Get(key).SymbolScale, 1f, 2f);
-        }
-    }
 }

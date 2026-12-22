@@ -33,7 +33,7 @@ public partial class ControlsPanel : Control
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-        var panel = UiStyle.CreatePanel(new Vector2(720, 0));
+        var panel = UiStyle.CreatePanel(new Vector2(860, 0));
         center.AddChild(panel);
         var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", 32);
@@ -54,7 +54,8 @@ public partial class ControlsPanel : Control
         foreach (var (action, label) in Rows)
         {
             var name = UiStyle.CreateLabel(label, 17, UiStyle.MutedText);
-            name.CustomMinimumSize = new Vector2(120, 0);
+            name.CustomMinimumSize = new Vector2(176, 0);
+            name.AutowrapMode = TextServer.AutowrapMode.Off;
             grid.AddChild(name);
             var button = UiStyle.CreateButton(string.Empty);
             button.Name = $"Bind_{action}";

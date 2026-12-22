@@ -331,7 +331,7 @@ public partial class ComboTagView : Node3D
         for (var keyIndex = 0; keyIndex < keys.Length; keyIndex++)
         {
             var appearance = KeyPalette.Get(keys[keyIndex]);
-            var symbol = CreateLabel(appearance.Symbol, (int)(72 * appearance.SymbolScale));
+            var symbol = CreateLabel(appearance.Symbol, 72);
             symbol.Position = new Vector3(start + keyIndex * KeyGap, 0f, 0f);
             if (element is Hold)
             {

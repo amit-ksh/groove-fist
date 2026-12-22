@@ -25,7 +25,7 @@ public partial class SettingsPanel : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
-        var panel = UiStyle.CreatePanel(new Vector2(880, 0));
+        var panel = UiStyle.CreatePanel(new Vector2(1000, 0));
         center.AddChild(panel);
         _content = panel;
 
@@ -55,7 +55,7 @@ public partial class SettingsPanel : Control
         AddToggle(access, "Reduce flashes", current.ReduceFlashes, on => _settingsService.CurrentSettings with { ReduceFlashes = on });
         AddGlyphSize(access, current.GlyphSize);
         AddToggle(access, "High-contrast tags", current.HighContrast, on => _settingsService.CurrentSettings with { HighContrast = on });
-        AddToggle(access, "Assist mode (slower, unranked)", current.AssistMode, on => _settingsService.CurrentSettings with { AssistMode = on });
+        AddToggle(access, "Assist: slower, unranked", current.AssistMode, on => _settingsService.CurrentSettings with { AssistMode = on });
 
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         buttons.AddThemeConstantOverride("separation", 16);

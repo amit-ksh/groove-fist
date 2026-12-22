@@ -112,7 +112,12 @@ public partial class CombatFeedbackTest : Node
         var left = damage.GetChild<Node2D>(0);
         var right = damage.GetChild<Node2D>(1);
         var center = left.GlobalPosition;
-        Check(center.X > 135 && center.X < 160 && center.Y < 45, "Heart fragments missed the third heart.");
+        // The lost (third) heart sat just right of the two hearts still shown, on the same line.
+        var lives = game.GetNode<Label>("DebugOverlay/Hud/LivesLabel");
+        var remaining = lives.GetCharacterBounds(lives.Text.Length - 1);
+        remaining.Position += lives.GlobalPosition;
+        Check(center.X > remaining.End.X && center.X < remaining.End.X + 4 * remaining.Size.X &&
+              center.Y > remaining.Position.Y && center.Y < remaining.End.Y, "Heart fragments missed the third heart.");
         await Wait(0.1);
         Check(left.GlobalPosition.X < center.X && right.GlobalPosition.X > center.X, "Heart halves did not separate.");
         GetTree().Paused = true;

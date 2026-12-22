@@ -18,7 +18,8 @@
 | 14. Warden mini-boss | Done | `4aee98c` | Hooded Warden (1,232 tris) arrives on every 5th wave (`DifficultyConfig.WardenEveryWaves`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
 | 15. Daily seed, practice mode, tutorial | Done | `8f63698` | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held wave 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
 | 16. Polish and ship | Done | `b7b3c7f` | Accessibility (shake 0–100%, reduce flashes, glyph size S/M/L, high-contrast tags, Assist mode +30% approach and dynamic easing, unranked), keyboard rebinding with swap-on-conflict, device glyph switching (keyboard or Xbox-style pad labels), F1 debug overlay and F3 god mode in debug builds only, GDD §6 tag layout pass (overlap avoidance, leader lines, compact tags beyond the 4 nearest), version label, game icon, Windows export preset and a verified release export, CREDITS check. |
-| 17. Rename and waves | Done | (this commit) | The game is Ronin Rumble (window, menu, export, `RoninRumble` namespace and projects, docs, v1.1.0) and difficulty levels are waves everywhere: UI, code (`WaveClock`, `WaveTable`, `DifficultyWaveData`…), `difficulty_config.tres`, `stinger_wave_up` and the docs. Floor ripples, which already said "wave", now say "ripple". |
+| 17. Rename and waves | Done | `0918a46` | The game is Ronin Rumble (window, menu, export, `RoninRumble` namespace and projects, docs, v1.1.0) and difficulty levels are waves everywhere: UI, code (`WaveClock`, `WaveTable`, `DifficultyWaveData`…), `difficulty_config.tres`, `stinger_wave_up` and the docs. Floor ripples, which already said "wave", now say "ripple". |
+| 18. Retro render pipeline | Done | (this commit) | `RetroScreen` autoload: the 3D world renders at 1/n of the window (n whole, at least 240 lines: 3 px at 720p, 4 px at 1080p) and is drawn back as square pixels with a 12-level Bayer-dithered palette, below every UI layer. All UI text uses the bundled pixel font Ronin Pixel (Press Start 2P plus pad glyphs, OFL) at whole multiples of its 8 px grid. The adaptive render scaler is gone. 8 enemies: 195 FPS at 720p, 97 FPS at 1080p (Intel UHD). Also adds the arcade logo (`assets/ui/logo.png`). |
 
 ## Visual direction decisions
 
@@ -120,6 +121,15 @@
 - Leaderboard entries keep the on-disk key `tier` (`[JsonPropertyName]`), so old boards load and old builds can still read new saves.
 - The Daily seed salt changed with the name, so today's daily seed differs from v1.0.
 
+## Step 18 decisions and known limits
+
+- The pixel pass is a canvas shader on a CanvasLayer at layer −1: above the 3D frame, below the root canvas and every UI layer. It samples the screen texture at each pixel's centre, and the 3D scale is set to exactly 1/n, so each pixel is one rendered texel. FXAA is off; the default canvas texture filter is nearest.
+- The 3D render is already 1/9 (720p) or 1/16 (1080p) of the pixels, so `RenderScaler` and `RenderScaleGovernor` were deleted (`RetroResolution` replaces the governor's tests).
+- The font is the project theme font (`gui/theme/custom_font`), imported without antialiasing, hinting or subpixel positioning. `RetroScreen` sets its fixed size to 8 with integer-only scaling at startup (not an import option), so every requested size snaps to 16, 24, 40… px with no call-site changes. Press Start 2P's 8 px cell has no leading, so the build script adds 1 px above and below.
+- All combo symbols now come from one font at one size, so `KeyAppearance.SymbolScale` was removed.
+- Wider text needed layout fixes: Controls labels no longer wrap (176 px column, 860 px panel), Settings is 1000 px wide, and the Assist toggle reads "Assist: slower, unranked". `CombatFeedbackTest` now finds the lost heart from the label's glyph bounds instead of fixed pixel coordinates.
+- The current night plaza is mostly near-black, which dithers into visible grain; the Step 19 street arena uses mid-tones. Menu panels keep their rounded style until Step 21.
+- The logo was requested during this step. It is generated pixel art, and Step 21 puts it on the title screen.
 ## Verification of the finished build
 
 - `dotnet build RoninRumble.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.

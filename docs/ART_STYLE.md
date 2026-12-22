@@ -1,6 +1,8 @@
 # Art Style & Look-and-Feel — Ronin Rumble
 
 ## 1. Visual target in one sentence
+> Phase 5 moves the game to a 16-bit arcade look. Section 10 is the current target and wins where it differs from sections 1–8.
+
 **Stylized low-poly 3D characters fight across a charcoal tiled plaza framed by magenta city edges, with a bright ring under the hero and broad pink-white slash arcs, viewed from a high 3/4 top-down camera.**
 
 ## 2. Reference images
@@ -120,3 +122,13 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - [ ] Does a wrong key feel bad but not confusing?
 - [ ] Does the red Overdrive grade look intense and still readable?
 - [ ] Does it hold 60 FPS on a mid-range laptop with 8 enemies and full VFX?
+
+## 10. Retro direction (Phase 5, supersedes sections 1–8 where they differ)
+**Target:** an early-90s arcade brawler. Think street-brawl racers and run-and-gun shooters of the 16-bit era, played through the same combo-typing loop. Use the era's techniques, never another game's characters, logos or art.
+
+- **Pixels:** the 3D world renders at 1/n of the window, with n whole and at least 240 lines (720p → 3 px, 1080p → 4 px). It is drawn back as square pixels (`assets/shaders/retro_screen.gdshader`, `RetroScreen` autoload). No anti-aliasing; jaggies are part of the look.
+- **Colour:** quantised per channel with a 4×4 Bayer dither (12 levels, 0.75 strength), a 16-bit console palette feel. Large flat areas should be mid-tones, not near-black: dark gradients dither into noise.
+- **Textures:** small (16–64 px) hand-placed pixel textures, nearest-filtered, no mipmaps. Prefer a few clear colours per texture over noise.
+- **Fonts:** one pixel font everywhere, `assets/fonts/RoninPixel.ttf`: Press Start 2P (SIL OFL) plus pad glyphs ○△□◇✕↺⇄ drawn on the same 8 px grid (`tools/fonts/build_font.py`), with 1 px of leading above and below. Every size renders as a whole multiple of 8 px.
+- **Logo:** `assets/ui/logo.png` (`tools/logo/build_logo.py`): slanted block capitals with airbrushed-chrome bands (sky blue, a white horizon line, molten gold), a dark ink outline, a crimson extrusion that keeps the counters open, speed lines, a katana slash and the "TYPE. STRIKE. SURVIVE." ribbon. Always shown at whole-number scales.
+- **UI:** stays at native resolution above the pixel pass, so text and tags stay sharp. Panels are flat with hard 2 px borders and no rounded corners or soft shadows.

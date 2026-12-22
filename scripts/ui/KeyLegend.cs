@@ -52,9 +52,7 @@ public partial class KeyLegend : RichTextLabel
 
             var appearance = KeyPalette.Get(keys[index]);
             PushColor(new Color(appearance.Red, appearance.Green, appearance.Blue));
-            PushFontSize((int)(GetThemeFontSize("normal_font_size") * appearance.SymbolScale));
             AddText(appearance.Symbol);
-            Pop();
             Pop();
             if (pad && direction && index < 3)
             {
