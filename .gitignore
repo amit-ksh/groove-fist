@@ -8,3 +8,6 @@ obj/
 .idea/
 *.user
 *.DotSettings.user
+
+# Export output
+/build/

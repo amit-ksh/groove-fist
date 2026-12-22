@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="PulseRonin"
+config/version="1.0.0"
 config/features=PackedStringArray("4.3", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 run/main_scene="res://scenes/main/Main.tscn"
@@ -24,6 +25,7 @@ Settings="*res://scripts/core/SettingsService.cs"
 MusicDirector="*res://scripts/audio/MusicDirector.cs"
 SfxPlayer="*res://scripts/audio/SfxPlayer.cs"
 RenderScaler="*res://scripts/fx/RenderScaler.cs"
+DeviceGlyphs="*res://scripts/input/DeviceGlyphService.cs"
 
 [audio]
 

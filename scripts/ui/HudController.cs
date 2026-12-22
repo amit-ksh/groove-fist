@@ -1,4 +1,5 @@
 using Godot;
+using PulseRonin.Inputs;
 using PulseRonin.Gameplay.Core;
 
 namespace PulseRonin.Ui;
@@ -12,6 +13,7 @@ public partial class HudController : Control
     private ProgressBar _tierProgress = null!;
     private Label _tierBanner = null!;
     private Label _hintLabel = null!;
+    private DeviceGlyphService _glyphs = null!;
     private ProgressBar _overdriveBar = null!;
     private Label _overdriveLabel = null!;
     private StyleBoxFlat _overdriveFill = null!;
@@ -62,7 +64,7 @@ public partial class HudController : Control
         EnsureControls();
         _overdriveBar.Value = fraction * 100d;
         _overdriveFill.BgColor = active ? OverdriveActive : full ? OverdriveReady : OverdriveCharging;
-        _overdriveLabel.Text = active ? "OVERDRIVE ×2" : full ? "SPACE  ▶  OVERDRIVE" : "OVERDRIVE";
+        _overdriveLabel.Text = active ? "OVERDRIVE ×2" : full ? $"{_glyphs.LabelFor("overdrive")}  ▶  OVERDRIVE" : "OVERDRIVE";
         _overdriveLabel.AddThemeColorOverride("font_color", active ? OverdriveActive : full ? Colors.White : OverdriveLabel);
         var pulse = full && !active;
         if (pulse == _overdriveFull)
@@ -122,6 +124,7 @@ public partial class HudController : Control
         _tierProgress = GetNode<ProgressBar>("%TierProgress");
         _tierBanner = GetNode<Label>("%TierBanner");
         _hintLabel = GetNode<Label>("%HintLabel");
+        _glyphs = GetNode<DeviceGlyphService>("/root/DeviceGlyphs");
         _overdriveBar = GetNode<ProgressBar>("%OverdriveBar");
         _overdriveLabel = GetNode<Label>("%OverdriveLabel");
         _overdriveFill = (StyleBoxFlat)_overdriveBar.GetThemeStylebox("fill").Duplicate();

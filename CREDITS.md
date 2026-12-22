@@ -1,6 +1,18 @@
 # Credits
 
-Pulse Ronin is built with [Godot Engine](https://godotengine.org) 4.3 (MIT licence).
+Pulse Ronin is built with [Godot Engine](https://godotengine.org) 4.3 (MIT licence) and ships the
+[.NET 8 runtime](https://dotnet.microsoft.com) (MIT licence) in its `data_PulseRonin_windows_x86_64` folder.
+No third-party art, audio or fonts are bundled.
+
+## Fonts
+
+All text uses Godot's built-in default font, which ships inside the engine under its own open licence. Symbols
+that font lacks (for example ↺ ⇄ ✕ □ ◇) come from the player's operating-system fonts at run time and are not
+distributed with the game.
+
+## Icon
+
+`icon.svg` is original work for this project.
 
 ## Models
 
@@ -9,7 +21,7 @@ in [Blender](https://www.blender.org) 5.2 (run headless; Blender's GPL does not 
 
 | Files | Source | Licence |
 |---|---|---|
-| `assets/models/*.glb` (hero, gremlin, dasher, brute, splitter, ghost) | `tools/models/build_models.py` | Original, project-owned |
+| `assets/models/*.glb` (hero, gremlin, dasher, brute, splitter, ghost, warden) | `tools/models/build_models.py` | Original, project-owned |
 
 ## Audio
 

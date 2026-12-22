@@ -43,6 +43,21 @@ public class GameModeTests
     }
 
     [Fact]
+    public void AssistAppliesToEndlessAndPracticeButNeverRanks()
+    {
+        var endless = RunSetup.Endless().WithAssist(true);
+        Assert.True(endless.Assisted);
+        Assert.False(endless.Ranked);
+        Assert.False(endless.ForRetry().Ranked);
+        Assert.True(RunSetup.Practice(3).WithAssist(true).Assisted);
+        Assert.False(RunSetup.Daily(Today, true).WithAssist(true).Assisted);
+        Assert.True(RunSetup.Daily(Today, true).WithAssist(true).Ranked);
+        Assert.False(RunSetup.Tutorial().WithAssist(true).Assisted);
+        var plain = RunSetup.Endless();
+        Assert.Same(plain, plain.WithAssist(false));
+    }
+
+    [Fact]
     public void RunsAndClocksCanStartAboveTierOne()
     {
         Assert.Equal(6, new RunState(6).TierReached);

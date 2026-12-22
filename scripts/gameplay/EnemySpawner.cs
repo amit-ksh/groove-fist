@@ -49,6 +49,10 @@ public partial class EnemySpawner : Node
     private int _nextEnemyId;
     private bool _spawningEnabled = true;
     private bool _wardenQueued;
+    private readonly AssistTracker _assist = new();
+    private PulseRonin.Core.Events _events = null!;
+    private bool _assisted;
+    private int _lives = RunState.StartingLives;
 
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
@@ -78,9 +82,13 @@ public partial class EnemySpawner : Node
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
         // An explicit seed (tests, tools) wins, then the run setup (Daily Seed), then a random one.
+        var setup = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup;
+        _assisted = setup.Assisted;
+        _events = GetNode<PulseRonin.Core.Events>("/root/Events");
+        _events.RunStateChanged += OnRunStateChanged;
         if (Seed == 0)
         {
-            Seed = GetNode<PulseRonin.Core.GameState>("/root/GameState").Setup.Seed;
+            Seed = setup.Seed;
         }
 
         if (Seed == 0)
@@ -106,13 +114,14 @@ public partial class EnemySpawner : Node
         {
             _definitions.TryAdd(WardenDefinition.EnemyName, WardenDefinition);
         }
-        foreach (var tier in _difficultyDirector.Config.Tiers)
+        var allTypes = _difficultyDirector.AllEnemyTypes;
+        for (var tier = 0; tier < allTypes.Count; tier++)
         {
-            foreach (var name in tier.EnemyTypes)
+            foreach (var name in allTypes[tier])
             {
                 if (!_definitions.ContainsKey(name))
                 {
-                    throw new InvalidOperationException($"Tier {tier.Tier} names unknown enemy type '{name}'.");
+                    throw new InvalidOperationException($"Tier {tier + 1} names unknown enemy type '{name}'.");
                 }
             }
         }
@@ -179,6 +188,11 @@ public partial class EnemySpawner : Node
         {
             _difficultyDirector.TierChanged -= OnTierChanged;
         }
+
+        if (_events is not null)
+        {
+            _events.RunStateChanged -= OnRunStateChanged;
+        }
     }
 
     public void SetSpawningEnabled(bool enabled)
@@ -219,6 +233,10 @@ public partial class EnemySpawner : Node
             ? _spawnRandom.Next(definition.Phases, definition.MaxPhases + 1)
             : definition.Phases;
         var comboSettings = Boosted(_overdrive.IsActive ? Mastered(settings) : settings, definition.BudgetMultiplier);
+        if (_assisted && _assist.NextBudgetReduction() is var easing and > 0)
+        {
+            comboSettings = Eased(comboSettings, easing, phases);
+        }
         // Teaching combos go to real enemies only, so a decoy never swallows the lesson.
         var teachingUnlock = ComboUnlocks.None;
         var isTeaching = !definition.IsDecoy && !definition.IsBoss && !_overdrive.IsActive &&
@@ -226,7 +244,8 @@ public partial class EnemySpawner : Node
         var combo = isTeaching
             ? _generator.NextTeaching(teachingUnlock, phases, false, activeFirstKeys)
             : _generator.Next(comboSettings, phases, definition.IsDecoy, activeFirstKeys);
-        var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f);
+        var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f) *
+                           (_assisted ? RunSetup.AssistApproachFactor : 1f);
         Spawn(definition, combo, _player.GlobalPosition + direction * SpawnRadius, approachTime);
     }
 
@@ -234,6 +253,21 @@ public partial class EnemySpawner : Node
     private static TierSettings Mastered(TierSettings settings) => new(
         settings.Tier, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
         settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
+
+    /// <summary>Dynamic assist: one budget point cheaper, never below one input per phase.</summary>
+    private static TierSettings Eased(TierSettings settings, int reduction, int phases) => new(
+        settings.Tier, Math.Max(phases, settings.BudgetMin - reduction), Math.Max(phases, settings.BudgetMax - reduction),
+        settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
+
+    private void OnRunStateChanged(RunState state)
+    {
+        if (state.Lives < _lives)
+        {
+            _assist.RecordLifeLost(Time.GetTicksMsec() / 1000d);
+        }
+
+        _lives = state.Lives;
+    }
 
     private static TierSettings Boosted(TierSettings settings, float multiplier) => multiplier <= 1f
         ? settings

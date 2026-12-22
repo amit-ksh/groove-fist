@@ -13,6 +13,11 @@ public partial class DamageFlash : ColorRect
 
     [Export(PropertyHint.Range, "0.1,0.6,0.05")] public float DurationSeconds { get; set; } = 0.45f;
 
+    /// <summary>Vignette strength with "Reduce flashes" on (GDD 14).</summary>
+    [Export(PropertyHint.Range, "0,1,0.05")] public float ReducedStrength { get; set; } = 0.3f;
+
+    private float _peak = 1f;
+
     public override void _Ready()
     {
         _material = (ShaderMaterial)Material;
@@ -26,6 +31,7 @@ public partial class DamageFlash : ColorRect
         GetParent<CanvasLayer>().Layer = terminal ? 2 : 0;
         ProcessMode = terminal ? ProcessModeEnum.Always : ProcessModeEnum.Pausable;
         _remaining = DurationSeconds;
+        _peak = GetNode<PulseRonin.Core.SettingsService>("/root/Settings").CurrentSettings.ReduceFlashes ? ReducedStrength : 1f;
         _origin = heartCenter;
         Animate(0);
         Show();
@@ -56,6 +62,6 @@ public partial class DamageFlash : ColorRect
         _left.Rotation = -progress;
         _right.Rotation = progress;
         _left.Modulate = _right.Modulate = new Color(1, 1, 1, 1 - progress);
-        _material.SetShaderParameter(Strength, 1f - progress);
+        _material.SetShaderParameter(Strength, (1f - progress) * _peak);
     }
 }

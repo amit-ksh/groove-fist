@@ -26,6 +26,8 @@ public partial class Capture : Node
             var types = "Gremlin";
             var unlocks = "Tap,Chord";
             var modifiers = 0f;
+            var approach = 30f;
+            var wait = 2.5;
             foreach (var argument in OS.GetCmdlineUserArgs())
             {
                 var pair = argument.Split('=', 2);
@@ -51,6 +53,12 @@ public partial class Capture : Node
                     case "unlocks":
                         unlocks = pair[1];
                         break;
+                    case "approach":
+                        approach = float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+                        break;
+                    case "wait":
+                        wait = double.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+                        break;
                     case "modifiers":
                         modifiers = float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
                         break;
@@ -59,7 +67,7 @@ public partial class Capture : Node
 
             DisplayServer.WindowSetSize(size);
             await CaptureMenu();
-            await CaptureRun(tiers, CaptureConfig(types, unlocks, modifiers));
+            await CaptureRun(tiers, CaptureConfig(types, unlocks, modifiers, approach), wait);
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -79,7 +87,7 @@ public partial class Capture : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    private async Task CaptureRun(int tiers, DifficultyConfig config)
+    private async Task CaptureRun(int tiers, DifficultyConfig config, double wait)
     {
         var game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
@@ -100,7 +108,7 @@ public partial class Capture : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
-        await Wait(2.5);
+        await Wait(wait);
         await Save("run");
         var overdrive = game.GetNode<OverdriveController>("Overdrive");
         for (var kill = 0; kill < 12; kill++)
@@ -151,11 +159,11 @@ public partial class Capture : Node
         await Save("gameover");
     }
 
-    private static DifficultyConfig CaptureConfig(string types, string unlocks, float modifiers)
+    private static DifficultyConfig CaptureConfig(string types, string unlocks, float modifiers, float approach)
     {
         var tier = new DifficultyTierData
         {
-            Tier = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = 30f,
+            Tier = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = approach,
             Unlocks = new Godot.Collections.Array<string>(unlocks.Split(',')),
             EnemyTypes = new Godot.Collections.Array<string>(types.Split(',')),
             ModifierChance = modifiers

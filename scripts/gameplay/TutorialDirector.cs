@@ -42,9 +42,10 @@ public partial class TutorialDirector : Node
         _spawner.SetSpawningEnabled(false);
         _spawner.EnemyDefeated += OnDefeated;
         _spawner.EnemyContacted += OnContacted;
-        var a = KeyLegend.GetKeyLabel(GameKey.A);
-        var b = KeyLegend.GetKeyLabel(GameKey.B);
-        var left = KeyLegend.GetKeyLabel(GameKey.Left);
+        var glyphs = GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs");
+        var a = glyphs.LabelFor("act_a");
+        var b = glyphs.LabelFor("act_b");
+        var left = glyphs.LabelFor("dir_left");
         _lessons = new[]
         {
             (Single(new Tap(GameKey.A)), $"TUTORIAL 1/3   Strike the Gremlin: press ○ ({a})"),

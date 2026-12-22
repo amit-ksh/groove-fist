@@ -73,6 +73,26 @@ public static class UiStyle
         Input.IsActionPressed("ui_left") || Input.IsActionPressed("ui_right") ||
         Input.IsActionPressed("ui_focus_next") || Input.IsActionPressed("ui_focus_prev");
 
+    public static CheckButton CreateToggle(string text, bool value)
+    {
+        var toggle = new CheckButton { Text = text, ButtonPressed = value, FocusMode = Control.FocusModeEnum.All };
+        foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" })
+        {
+            toggle.AddThemeColorOverride(state, Text);
+        }
+
+        toggle.AddThemeFontSizeOverride("font_size", 17);
+        // No inner padding, so toggle text lines up with the labels above and below it.
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+        {
+            toggle.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+        }
+
+        toggle.AddThemeStyleboxOverride("focus", CreateButtonStyle(new Color(0f, 0f, 0f, 0f), Text));
+        AddSounds(toggle);
+        return toggle;
+    }
+
     /// <summary>A slider whose track and fill read on the dark panels (the default theme's track is near-invisible).</summary>
     public static HSlider CreateSlider(double min, double max, double step, double value)
     {

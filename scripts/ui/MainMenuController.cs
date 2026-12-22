@@ -49,6 +49,16 @@ public partial class MainMenuController : Control
         AddButton(content, "SETTINGS", OpenSettings);
         AddButton(content, "QUIT", () => GetNode<GameState>("/root/GameState").Quit());
         playButton.GrabFocus();
+
+        // TECH_DESIGN 13: the build version in the menu corner.
+        var version = UiStyle.CreateLabel($"v{ProjectSettings.GetSetting("application/config/version")}", 14, UiStyle.MutedText,
+            HorizontalAlignment.Right);
+        version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
+        version.OffsetLeft = -200f;
+        version.OffsetTop = -36f;
+        version.OffsetRight = -16f;
+        version.OffsetBottom = -12f;
+        AddChild(version);
     }
 
     public override void _UnhandledInput(InputEvent inputEvent)
@@ -98,7 +108,8 @@ public partial class MainMenuController : Control
 
     private void Launch(RunSetup setup)
     {
-        GetNode<GameState>("/root/GameState").Setup = setup;
+        var assist = GetNode<SettingsService>("/root/Settings").CurrentSettings.AssistMode;
+        GetNode<GameState>("/root/GameState").Setup = setup.WithAssist(assist);
         GetTree().Paused = false;
         GetTree().ChangeSceneToFile("res://scenes/game/Game.tscn");
     }

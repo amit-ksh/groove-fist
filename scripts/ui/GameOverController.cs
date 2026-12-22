@@ -115,13 +115,14 @@ public partial class GameOverController : Control
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
             $"KILLS  {runState.Kills}\n" +
             $"TIME SURVIVED  {timeSurvived}";
-        _statusLabel.Text = _setup.Mode switch
+        _statusLabel.Text = _setup.Assisted ? "ASSISTED run: marked Assisted and not saved to a leaderboard." : _setup.Mode switch
         {
             GameMode.Practice => "Practice run: scores are not saved.",
             GameMode.Daily when !_setup.Ranked => "Daily retry: only the first attempt of the day is saved.",
             GameMode.Daily => "First Daily attempt today: save it to the Daily board.",
             _ => "Save this score to the local top 10."
         };
+        _retryButton.Text = $"RETRY  ({GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("retry")})";
         UpdateLeaderboard();
         Show();
         (_setup.Ranked ? _saveScoreButton : _retryButton).GrabFocus();

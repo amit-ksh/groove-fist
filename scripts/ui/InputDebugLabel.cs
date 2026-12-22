@@ -5,9 +5,17 @@ using PulseRonin.Inputs;
 
 namespace PulseRonin.Ui;
 
+/// <summary>
+/// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, tier, seed, render scale, held keys and
+/// recent input frames. F3 toggles god mode (no life loss). Release builds remove it entirely.
+/// </summary>
 public partial class InputDebugLabel : Label
 {
     private const int MaxVisibleFrames = 8;
+    private const double HeaderSeconds = 0.25;
+
+    private double _untilHeader;
+    private string _header = string.Empty;
 
     private readonly Dictionary<GameKey, string> _keyLabels = new();
     private readonly List<string> _frameLines = new();
@@ -17,6 +25,14 @@ public partial class InputDebugLabel : Label
 
     public override void _Ready()
     {
+        if (!OS.IsDebugBuild())
+        {
+            QueueFree();
+            return;
+        }
+
+        Hide();
+        SetProcess(false);
         _inputBuffer = GetNode<InputBuffer>("%InputBuffer");
         foreach (var key in System.Enum.GetValues<GameKey>())
         {
@@ -36,8 +52,40 @@ public partial class InputDebugLabel : Label
         }
     }
 
+    public override void _UnhandledInput(InputEvent inputEvent)
+    {
+        if (inputEvent is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        if (key.Keycode == Key.F1)
+        {
+            Visible = !Visible;
+            SetProcess(Visible);
+            GetViewport().SetInputAsHandled();
+        }
+        else if (key.Keycode == Key.F3)
+        {
+            var lives = GetNode<PulseRonin.Gameplay.LivesManager>("%LivesManager");
+            lives.Enabled = !lives.Enabled;
+            GetNode<HudController>("%Hud").ShowHint(lives.Enabled ? "GOD MODE OFF" : "GOD MODE ON (debug)");
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     public override void _Process(double delta)
     {
+        if ((_untilHeader -= delta) <= 0d)
+        {
+            _untilHeader = HeaderSeconds;
+            var director = GetNode<PulseRonin.Gameplay.DifficultyDirector>("%DifficultyDirector");
+            var state = GetNode<PulseRonin.Core.GameState>("/root/GameState");
+            _header = $"FPS {Engine.GetFramesPerSecond():0}  TIER {director.CurrentTier}  SEED {state.Seed}  " +
+                      $"3D {GetViewport().Scaling3DScale:0.0}  {state.Setup.Mode}";
+            UpdateText();
+        }
+
         var heldText = GetHeldText();
         if (heldText != _heldText)
         {
@@ -117,7 +165,7 @@ public partial class InputDebugLabel : Label
     private void UpdateText()
     {
         Text = _frameLines.Count == 0
-            ? _heldText
-            : $"{string.Join("\n", _frameLines)}\n{_heldText}";
+            ? $"{_header}\n{_heldText}"
+            : $"{_header}\n{string.Join("\n", _frameLines)}\n{_heldText}";
     }
 }

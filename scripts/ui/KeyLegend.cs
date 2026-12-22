@@ -1,22 +1,51 @@
 using System;
 using Godot;
 using PulseRonin.Combos;
+using PulseRonin.Core;
+using PulseRonin.Inputs;
 using PulseRonin.Gameplay.Core;
 
 namespace PulseRonin.Ui;
 
 public partial class KeyLegend : RichTextLabel
 {
+    private static readonly string[] Actions =
+        { "dir_up", "dir_down", "dir_left", "dir_right", "act_a", "act_b", "act_c", "act_d" };
+
+    private DeviceGlyphService _glyphs = null!;
+    private SettingsService _settings = null!;
+
     public override void _Ready()
     {
         FitContent = true;
         ScrollActive = false;
-        Clear();
+        _glyphs = GetNode<DeviceGlyphService>("/root/DeviceGlyphs");
+        _settings = GetNode<SettingsService>("/root/Settings");
+        _glyphs.DeviceChanged += OnDeviceChanged;
+        _settings.Changed += OnSettingsChanged;
+        Rebuild();
+    }
 
+    public override void _ExitTree()
+    {
+        _glyphs.DeviceChanged -= OnDeviceChanged;
+        _settings.Changed -= OnSettingsChanged;
+    }
+
+    private void OnDeviceChanged(InputDevice device) => Rebuild();
+
+    private void OnSettingsChanged(GameSettings settings) => Rebuild();
+
+    /// <summary>Keyboard: every mark with its key. Gamepad: the four arrows share the D-pad, then the face buttons.</summary>
+    private void Rebuild()
+    {
+        Clear();
         var keys = Enum.GetValues<GameKey>();
+        var pad = _glyphs.Device == InputDevice.Gamepad;
         for (var index = 0; index < keys.Length; index++)
         {
-            if (index > 0)
+            var direction = index < 4;
+            if (index > 0 && !(pad && direction))
             {
                 AddText("    ");
             }
@@ -27,42 +56,15 @@ public partial class KeyLegend : RichTextLabel
             AddText(appearance.Symbol);
             Pop();
             Pop();
+            if (pad && direction && index < 3)
+            {
+                continue;
+            }
+
             AddText(" ");
             PushColor(new Color(0.97f, 0.94f, 0.97f));
-            AddText(GetKeyLabel(keys[index]));
+            AddText(pad && direction ? "D-PAD" : _glyphs.LabelFor(Actions[index]));
             Pop();
         }
-    }
-
-    /// <summary>The physical key label for the player's layout (e.g. J, or M on AZERTY), as the legend shows it.</summary>
-    public static string GetKeyLabel(GameKey key)
-    {
-        if (DisplayServer.GetName() == "headless")
-        {
-            return key.ToString();
-        }
-
-        var action = key switch
-        {
-            GameKey.Up => new StringName("dir_up"),
-            GameKey.Down => new StringName("dir_down"),
-            GameKey.Left => new StringName("dir_left"),
-            GameKey.Right => new StringName("dir_right"),
-            GameKey.A => new StringName("act_a"),
-            GameKey.B => new StringName("act_b"),
-            GameKey.C => new StringName("act_c"),
-            GameKey.D => new StringName("act_d"),
-            _ => throw new ArgumentOutOfRangeException(nameof(key), key, null)
-        };
-
-        foreach (var inputEvent in InputMap.ActionGetEvents(action))
-        {
-            if (inputEvent is InputEventKey keyEvent)
-            {
-                return DisplayServer.KeyboardGetLabelFromPhysical(keyEvent.PhysicalKeycode).ToString();
-            }
-        }
-
-        return key.ToString();
     }
 }

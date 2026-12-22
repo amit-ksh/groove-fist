@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using PulseRonin.Combos;
 using PulseRonin.Gameplay.Core;
 using PulseRonin.Ui;
@@ -13,6 +15,8 @@ public partial class DifficultyDirector : Node
     private HudController _hud = null!;
     private double _bannerSecondsRemaining;
     private int _lastProgressPercent = -1;
+    private string[][] _enemyTypes = Array.Empty<string[]>();
+    private int _wardenEveryTiers;
 
     [Export] public DifficultyConfig Config { get; set; } = null!;
 
@@ -25,10 +29,13 @@ public partial class DifficultyDirector : Node
     public int CurrentTier => _clock.CurrentTier;
 
     /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
-    public bool IsWardenTier(int tier) => Config.WardenEveryTiers > 0 && tier % Config.WardenEveryTiers == 0;
+    public bool IsWardenTier(int tier) => _wardenEveryTiers > 0 && tier % _wardenEveryTiers == 0;
 
-    public Godot.Collections.Array<string> CurrentEnemyTypes =>
-        Config.Tiers[Math.Min(CurrentTier, Config.Tiers.Count) - 1].EnemyTypes;
+    /// <summary>Enemy names the current tier may spawn; tiers past the configured ones keep the last list.</summary>
+    public IReadOnlyList<string> CurrentEnemyTypes => _enemyTypes[Math.Min(CurrentTier, _enemyTypes.Length) - 1];
+
+    /// <summary>Every tier's enemy names, copied out of the resource once (no Godot collections at run time).</summary>
+    public IReadOnlyList<IReadOnlyList<string>> AllEnemyTypes => _enemyTypes;
     public double TierProgress => _clock.Progress;
 
     public override void _Ready()
@@ -39,10 +46,14 @@ public partial class DifficultyDirector : Node
             throw new InvalidOperationException("DifficultyConfig must contain at least one tier.");
         }
 
-        var tiers = new TierSettings[Config.Tiers.Count];
+        var tierData = Config.Tiers;
+        var tiers = new TierSettings[tierData.Count];
+        _enemyTypes = new string[tierData.Count][];
+        _wardenEveryTiers = Config.WardenEveryTiers;
         for (var index = 0; index < tiers.Length; index++)
         {
-            var data = Config.Tiers[index] ?? throw new InvalidOperationException($"Difficulty tier {index + 1} is missing.");
+            var data = tierData[index] ?? throw new InvalidOperationException($"Difficulty tier {index + 1} is missing.");
+            _enemyTypes[index] = data.EnemyTypes.ToArray();
             var unlocks = ComboUnlockParser.Parse(string.Join(",", data.Unlocks));
             tiers[index] = new TierSettings(
                 data.Tier,

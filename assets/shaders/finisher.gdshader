@@ -8,6 +8,8 @@ uniform float sweep_seconds = 0.28;
 uniform float wave_seconds = 0.7;
 uniform vec4 ribbon : source_color = vec4(1.0, 0.165, 0.302, 1.0);
 uniform vec4 core : source_color = vec4(1.0, 0.86, 0.9, 1.0);
+// Lowered by the "Reduce flashes" setting.
+uniform float intensity : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
     vec2 p = UV * 2.0 - 1.0;
@@ -27,5 +29,5 @@ void fragment() {
     float wave_radius = mix(0.12, 1.0, t);
     float wave = (1.0 - smoothstep(0.0, 0.045 + aa, abs(r - wave_radius))) * (1.0 - t) * step(0.0001, t);
 
-    ALBEDO = ribbon_colour + core.rgb * wave * 1.6;
+    ALBEDO = (ribbon_colour + core.rgb * wave * 1.6) * intensity;
 }

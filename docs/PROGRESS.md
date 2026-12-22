@@ -16,7 +16,8 @@
 | 12. Advanced combos | Done | `f2ec889` | Reverse (tier 5) and Mirror/Decoy (tier 6) unlocked with ↺/⇄/✕ tag frames; decoys pass harmlessly for +250 and cost the streak if struck; Dasher pause-and-burst, two-phase Brute whose armour breaks off, Splitter bursting into two one-key Gremlins; Tab/RB lock-on cycles clockwise; per-tier weighted enemy types from `difficulty_config.tres`. |
 | 13. Overdrive and crimson grade | Done | `e90cc82` | Meter (+8% per kill, +15% for 5+ glyphs) on a bottom-centre HUD bar that pulses with a SPACE prompt when full; 8 real seconds of 0.6× time, ×2 score, red hero rim, music low-pass and Peak layer, mastered-only tags; a wrong key or struck decoy ends it. Crimson lighting grade cross-fades in 0.4 s during Overdrive and at one life. |
 | 14. Warden mini-boss | Done | `4aee98c` | Hooded Warden (1,232 tris) arrives on every 5th tier (`DifficultyConfig.WardenEveryTiers`) with a banner and stinger; 0.4× speed, 3–4 phase combo at 1.5× budget shown one row per phase; summons two one-key Gremlins every 5 s (Cast animation, capped at 8 on screen); kill triggers the full-circle red sweep and shockwave, 0.5 s of 0.3× slow motion and a heavy shake. |
-| 15. Daily seed, practice mode, tutorial | Done | This commit | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held tier 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
+| 15. Daily seed, practice mode, tutorial | Done | `8f63698` | Daily Seed from the UTC date (first attempt ranked on a separate daily board, later ones unranked); Practice at a held tier 1–15 with unranked Game Over; 30 s first-launch tutorial (○, ← ○, [○+△]) that hands over to Endless; 3-2-1-GO countdown from the menu (Retry stays instant); one-time lock-on hint; save gains daily board, tutorial flag, hint flag and run stats. |
+| 16. Polish and ship | Done | This commit | Accessibility (shake 0–100%, reduce flashes, glyph size S/M/L, high-contrast tags, Assist mode +30% approach and dynamic easing, unranked), keyboard rebinding with swap-on-conflict, device glyph switching (keyboard or Xbox-style pad labels), F1 debug overlay and F3 god mode in debug builds only, GDD §6 tag layout pass (overlap avoidance, leader lines, compact tags beyond the 4 nearest), version label, game icon, Windows export preset and a verified release export, CREDITS check. |
 
 ## Visual direction decisions
 
@@ -98,6 +99,29 @@
 - The lock-on hint (GDD 13.2) fires once, when two non-decoy enemies come within 2.4 m. It is checked twice a second, not every frame.
 - Sliders get a visible track and fill (`UiStyle.CreateSlider`), which also fixes the Settings sliders.
 - Not built: Zen mode (GDD 10 stretch) and Practice combo-type toggles. The tier picker defines the types.
+
+## Step 16 decisions and known limits
+
+- `GameSettings` (still `user://settings.json`) gains shake scale, reduce flashes, glyph size, high contrast, Assist mode and keyboard rebinds, with value equality. Rebinding replaces each action's first keyboard key; the arrow-key alternates and gamepad buttons stay fixed. A key already in use swaps actions (`KeyBindingRules`). Changes apply live through `SettingsService.Changed`. High contrast applies from the next tag bound.
+- Assist mode (GDD 8.3 and 14) applies to Endless and Practice, never Daily or the tutorial. It adds 30% approach time, eases the next three enemies after two lives are lost within 20 s (`AssistTracker`), and is never ranked.
+- `DeviceGlyphService` follows the last device used. The legend, the Overdrive prompt, the lock-on hint, the Retry button, the tutorial and the Controls panel all name keys for the player's layout or use Xbox-style pad names.
+- The tag layout (`TagLayout`, unit-tested; `TagLayoutDirector`) runs every frame on fixed arrays. The targeted tag never moves, sits on top and scales 1.2×. Other tags take the smallest vertical shift up to 48 px, displaced tags get a leader line, tags beyond the four nearest go compact, and everything stays 24 px inside the screen.
+- Windows export: `export_presets.cfg` "Windows Desktop", PCK embedded, .NET runtime in `data_PulseRonin_windows_x86_64`. The output goes to `build/windows/` (ignored). Export templates are the official 4.3 .NET set in `%APPDATA%/Godot/export_templates/4.3.stable.mono`. Command: `Godot_v4.3-stable_mono_win64_console.exe --headless --path . --export-release "Windows Desktop" build/windows/PulseRonin.exe`.
+- **Known engine issue, worked around:** the Godot 4.3 release template intermittently faults (0xC0000005, fixed offset) inside its own teardown once gameplay has run. Debug templates and release C# on the debug template exit cleanly.
+  - Bisection: it first appears at Step 12. Model warm-up, glyph font sizes, render-time measurement and Godot collection wrappers were each ruled out.
+  - Workaround: release builds end the process inside `GameState.Quit` after audio stops. All saves are synchronous, so nothing is lost. Verified 8/8 clean exits from menu and live runs.
+- **Engine bug avoided:** a C#-scripted Resource with C#-scripted sub-resources (`DifficultyConfig` and its tiers) crashed with `gchandle.is_released()` when the GC finalised the graph (Practice panel, then other menus: 4/4). `GameState` pins only that config, since pinning the enemy definitions too kept every model scene resident and made release exits crash 2/2. It is unpinned when the app exits. `ButtonGroup` was replaced by explicit toggling while bisecting; it was not the cause, but the replacement is simpler.
+- `config/name` stays `PulseRonin` because it names the `user://` folder, and renaming it would orphan existing saves. The window title is set to "Pulse Ronin" in code.
+- Not built: ART_STYLE §8 fonts (Chakra Petch, Inter) and parallelogram panels, which need bundled font files. No exe icon is embedded, because `rcedit` is not installed; the window icon uses `icon.svg`.
+
+## Verification of the finished build
+
+- `dotnet build PulseRonin.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.
+- `tests\run-godot-tests.ps1` runs 9 headless scene checks: Audio, CombatFeedback, EnemyContact, Models, AdvancedCombos, Overdrive, Warden, Modes, Settings. All pass, and each starts from its own empty save and default settings.
+- Eight-enemy benchmark on Intel UHD (`tests/Godot/benchmark/EightEnemyBenchmark.tscn`):
+  - 1280×720 at native resolution: 103 FPS.
+  - 1920×1080: 63 FPS, with the adaptive 3D scale at 0.7.
+- Release export launched, played and closed 8/8 cleanly. Visual reviews used `Capture.tscn` and `MenuCapture.tscn`.
 
 ## Open design questions
 

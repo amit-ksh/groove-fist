@@ -43,7 +43,8 @@ public partial class HintDirector : Node
 
         SetProcess(false);
         _save.MarkTargetHintShown();
-        _hud.ShowHint("Enemies bunched up? Press TAB (RB) to cycle targets clockwise.");
+        var key = GetNode<PulseRonin.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("lock_on");
+        _hud.ShowHint($"Enemies bunched up? Press {key} to cycle targets clockwise.");
         await ToSignal(GetTree().CreateTimer(HintSeconds), SceneTreeTimer.SignalName.Timeout);
         _hud.HideHint();
     }

@@ -31,6 +31,16 @@ public partial class MenuCapture : Node
             await Save("menu");
             await Open(main, "PRACTICE", "practice");
             await Open(main, "LEADERBOARD", "leaderboard");
+            Press(main, "SETTINGS");
+            await Wait(0.3);
+            await Save("settings");
+            Press(main, "CONTROLS");
+            await Wait(0.3);
+            await Save("controls");
+            Press(main, "BACK");
+            await Wait(0.2);
+            Press(main, "BACK");
+            await Wait(0.2);
             main.QueueFree();
 
             var state = GetNode<GameState>("/root/GameState");
@@ -68,6 +78,10 @@ public partial class MenuCapture : Node
         back.EmitSignal(BaseButton.SignalName.Pressed);
         await Wait(0.2);
     }
+
+    private static void Press(Node root, string text) =>
+        root.FindChildren("*", nameof(Button), true, false).Cast<Button>().Last(b => b.Text == text && b.IsVisibleInTree())
+            .EmitSignal(BaseButton.SignalName.Pressed);
 
     private async Task Save(string name)
     {

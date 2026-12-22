@@ -46,6 +46,7 @@ public partial class CombatFeedback : Node3D
     private GameController _game = null!;
     private HudController _hud = null!;
     private OverdriveController _overdrive = null!;
+    private PulseRonin.Core.SettingsService _settings = null!;
     private float _shakeRemaining;
     private float _shakeDuration;
     private float _shakeStrength;
@@ -76,7 +77,10 @@ public partial class CombatFeedback : Node3D
         _game = GetNode<GameController>("%GameController");
         _hud = GetNode<HudController>("%Hud");
         _overdrive = GetNode<OverdriveController>("%Overdrive");
+        _settings = GetNode<PulseRonin.Core.SettingsService>("/root/Settings");
+        _settings.Changed += ApplySettings;
         CreateEffects();
+        ApplySettings(_settings.CurrentSettings);
         _spawner.EnemySpawned += AttachTag;
         _spawner.EnemyRemoved += DetachTag;
         _spawner.EnemyDefeated += OnDefeated;
@@ -87,6 +91,7 @@ public partial class CombatFeedback : Node3D
 
     public override void _ExitTree()
     {
+        _settings.Changed -= ApplySettings;
         ResetMotion();
         _game.MissedWithoutTarget -= Fumble;
         _hud.HeartLost -= OnHeartLost;
@@ -100,6 +105,13 @@ public partial class CombatFeedback : Node3D
     }
 
     /// <summary>Hit-stop or the boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
+    /// <summary>GDD 14: shake slider 0-100% and the flash-reduction toggle.</summary>
+    private void ApplySettings(PulseRonin.Core.GameSettings settings)
+    {
+        ShakeScale = (float)settings.ShakeScale;
+        ((ShaderMaterial)((PlaneMesh)_finisher.Mesh).Material).SetShaderParameter("intensity", settings.ReduceFlashes ? 0.35f : 1f);
+    }
+
     public bool IsSlowingTime => _hitStop.Active || _finisherSlowUntil > Time.GetTicksUsec();
 
     public override void _Notification(int what)

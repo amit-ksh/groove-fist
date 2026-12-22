@@ -9,6 +9,7 @@ namespace PulseRonin.Ui;
 /// <summary>GDD 10 Practice: pick a tier (held, never advancing), no score saved. Also replays the tutorial.</summary>
 public partial class PracticePanel : Control
 {
+    // The cached instance GameState pins for the app lifetime (see GameState.PinnedResources).
     private DifficultyConfig _config = null!;
     private Label _description = null!;
     private HSlider _tier = null!;
@@ -75,7 +76,8 @@ public partial class PracticePanel : Control
 
     private void Launch(RunSetup setup)
     {
-        GetNode<GameState>("/root/GameState").Setup = setup;
+        var assist = GetNode<SettingsService>("/root/Settings").CurrentSettings.AssistMode;
+        GetNode<GameState>("/root/GameState").Setup = setup.WithAssist(assist);
         GetTree().Paused = false;
         GetTree().ChangeSceneToFile("res://scenes/game/Game.tscn");
     }

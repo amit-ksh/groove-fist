@@ -8,13 +8,14 @@ try {
     dotnet build PulseRonin.csproj --nologo -v q
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $failed = 0
-    # Every scene starts from an empty save of its own, never the player's user://save.json.
+    # Every scene starts from an empty save and default settings of its own, never the player's files.
     $saveDir = Join-Path ([IO.Path]::GetTempPath()) 'pulse-ronin-tests'
     New-Item -ItemType Directory -Force $saveDir | Out-Null
     foreach ($scene in Get-ChildItem tests/Godot -Filter '*Test.tscn') {
         $save = Join-Path $saveDir "$($scene.BaseName).json"
-        Remove-Item $save -ErrorAction SilentlyContinue
-        $output = & $Godot --headless --path . --fixed-fps 60 "tests/Godot/$($scene.Name)" -- "save=$($save -replace '\\', '/')" 2>&1 | ForEach-Object { "$_" } | Out-String
+        $settings = Join-Path $saveDir "$($scene.BaseName).settings.json"
+        Remove-Item $save, $settings -ErrorAction SilentlyContinue
+        $output = & $Godot --headless --path . --fixed-fps 60 "tests/Godot/$($scene.Name)" -- "save=$($save -replace '\\', '/')" "settings=$($settings -replace '\\', '/')" 2>&1 | ForEach-Object { "$_" } | Out-String
         # The dummy renderer's mesh_get_surface_count error is a known headless artifact (.junie/learnings.md).
         $errors = $output -split "`n" | Where-Object { $_ -match 'ERROR|SCRIPT ERROR' -and $_ -notmatch 'Parameter "m" is null' }
         if ($LASTEXITCODE -ne 0 -or $errors -or $output -notmatch 'PASS:') {

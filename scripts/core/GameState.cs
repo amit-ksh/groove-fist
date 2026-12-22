@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using PulseRonin.Gameplay.Core;
 
@@ -14,7 +15,24 @@ public partial class GameState : Node
 
     private const ulong AudioReleaseMsec = 150;
 
-    public override void _Ready() => GetTree().AutoAcceptQuit = false;
+    // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its tiers) must outlive
+    // every C# reference to it. If the GC finalises such a graph in one collection, Godot 4.3 frees the children
+    // natively before their own finalisers run and aborts with "gchandle.is_released()". Only that graph is pinned:
+    // EnemyDefinition has no scripted children, and keeping its model scenes resident crashed release builds on exit.
+    private static readonly string[] PinnedResources = { "res://data/difficulty_config.tres" };
+
+    private readonly System.Collections.Generic.List<Resource> _pinned = new();
+
+    public override void _Ready()
+    {
+        GetTree().AutoAcceptQuit = false;
+        // config/name stays "PulseRonin": it names the user:// folder, and renaming it would orphan existing saves.
+        DisplayServer.WindowSetTitle("Pulse Ronin");
+        foreach (var path in PinnedResources)
+        {
+            _pinned.Add(GD.Load<Resource>(path));
+        }
+    }
 
     public override void _Notification(int what)
     {
@@ -43,7 +61,36 @@ public partial class GameState : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
+        // Godot 4.3's release template intermittently faults (0xC0000005) inside its own teardown once gameplay
+        // has run; debug builds of the same code exit cleanly. Every save is already written synchronously, so a
+        // release build ends the process here instead. Debug builds keep the normal teardown, so checks still see leaks.
+        if (!OS.IsDebugBuild() && OperatingSystem.IsWindows())
+        {
+            TerminateProcess(GetCurrentProcess(), (uint)exitCode);
+        }
+
         GetTree().Quit(exitCode);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+
+    /// <summary>
+    /// Autoloads leave the tree last, after every scene. Unpin here, while the engine is still running: resources
+    /// still referenced from C# when Godot tears its resources down crash Godot 4.3 release builds on exit.
+    /// </summary>
+    public override void _ExitTree()
+    {
+        foreach (var resource in _pinned)
+        {
+            resource.Dispose();
+        }
+
+        _pinned.Clear();
     }
 
     public RunState BeginRun(long seed)

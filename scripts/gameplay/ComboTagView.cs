@@ -19,21 +19,35 @@ public partial class ComboTagView : Node3D
     private const float IconGap = 0.62f;
     private const float RowGap = 1.05f;
     private const int StackedPhases = 3;
+    private const float TargetedScale = 1.2f;
+    private const float RowHeight = 1.1f;
+    private const float CompactWidth = 1.5f;
 
     private static readonly Color ReverseColor = new("ff3b5c");
     private static readonly Color MirrorColor = new("a626ff");
     private static readonly Color DecoyColor = new(0.6f, 0.62f, 0.68f);
-    private static Shader? _frameShader;
+    private static readonly Color ContrastBorder = new(0.96f, 0.94f, 1f, 0.9f);
+    private static readonly Color ContrastFill = new(0.02f, 0.015f, 0.04f, 0.92f);
+    private Shader? _frameShader;
 
     private readonly List<PipView> _pips = new();
     private Node3D _pipRoot = null!;
     private Vector3 _restPosition;
+    private Vector3 _layoutOffset;
+    private float _rowWidth;
+    private int _rows = 1;
+    private bool _compact;
+    private Label3D _compactCount = null!;
+    private int _glyphTotal;
     private Vector3 _scenePosition;
     private double _shakeElapsed;
     private bool _isShaking;
     private bool _isTargeted;
     private bool _isWrong;
     private bool _isDecoy;
+    private float _glyphScale = 1f;
+    private bool _highContrast;
+    private PulseRonin.Core.SettingsService _settings = null!;
     private int _currentPhaseIndex;
     private int _currentElementIndex;
     private int _mashCount;
@@ -46,6 +60,23 @@ public partial class ComboTagView : Node3D
         _restPosition = _scenePosition = Position;
         _pipRoot = new Node3D { Name = "Pips" };
         AddChild(_pipRoot);
+        _compactCount = CreateLabel(string.Empty, 40);
+        _compactCount.Name = "CompactCount";
+        _compactCount.Modulate = new Color(1f, 0.91f, 0.94f);
+        _compactCount.Visible = false;
+        AddChild(_compactCount);
+        _settings = GetNode<PulseRonin.Core.SettingsService>("/root/Settings");
+        _settings.Changed += ApplySettings;
+        ApplySettings(_settings.CurrentSettings);
+    }
+
+    public override void _ExitTree() => _settings.Changed -= ApplySettings;
+
+    /// <summary>GDD 14: glyph size applies at once; high contrast applies from the next combo bound.</summary>
+    private void ApplySettings(PulseRonin.Core.GameSettings settings)
+    {
+        _glyphScale = (float)settings.GlyphScale;
+        _highContrast = settings.HighContrast;
         UpdateStyle();
     }
 
@@ -61,14 +92,14 @@ public partial class ComboTagView : Node3D
         {
             _isShaking = false;
             _isWrong = false;
-            Position = _restPosition;
+            Position = _restPosition + _layoutOffset;
             UpdateStyle();
             return;
         }
 
         var progress = (float)(_shakeElapsed / ShakeDurationSeconds);
         var offset = MathF.Sin((float)_shakeElapsed * ShakeFrequency) * ShakeAmplitude * (1f - progress);
-        Position = _restPosition + new Vector3(offset, 0f, 0f);
+        Position = _restPosition + _layoutOffset + new Vector3(offset, 0f, 0f);
     }
 
     public void Bind(Combo combo)
@@ -81,7 +112,7 @@ public partial class ComboTagView : Node3D
         _isWrong = false;
         _isShaking = false;
         _isDecoy = combo.IsDecoy;
-        Position = _restPosition;
+        Position = _restPosition + _layoutOffset;
 
         // Show the combo as written. Reverse and Mirror ask the player to transform it, so each pip
         // records the input position (expected element index) it answers, not where it is drawn.
@@ -125,6 +156,12 @@ public partial class ComboTagView : Node3D
             cursor += phaseWidth + PhaseGap;
         }
 
+        _rowWidth = totalWidth + (combo.Modifier != ComboModifier.None || combo.IsDecoy || _highContrast ? FramePaddingX * 2f + IconGap : 0f);
+        _rows = rows;
+        _glyphTotal = combo.GlyphCount;
+        _compact = false;
+        _compactCount.Visible = false;
+        _pipRoot.Position = Vector3.Zero;
         AddModifierMarks(combo, totalWidth, rows);
         UpdateStyle();
     }
@@ -135,18 +172,23 @@ public partial class ComboTagView : Node3D
         var reverse = (combo.Modifier & ComboModifier.Reverse) != 0;
         var mirror = (combo.Modifier & ComboModifier.Mirror) != 0;
         var icons = (reverse ? "↺" : string.Empty) + (mirror ? "⇄" : string.Empty) + (combo.IsDecoy ? "✕" : string.Empty);
-        if (icons.Length == 0)
+        if (icons.Length == 0 && !_highContrast)
         {
             return;
         }
 
-        var color = combo.IsDecoy ? DecoyColor : reverse ? ReverseColor : MirrorColor;
+        // High contrast: every tag sits on a near-opaque plate; plain tags get a dark border.
+        var color = combo.IsDecoy ? DecoyColor : reverse ? ReverseColor : mirror ? MirrorColor : ContrastBorder;
         var iconWidth = IconGap * icons.Length;
         var width = rowWidth + iconWidth + FramePaddingX * 2f;
         var left = -rowWidth * 0.5f - iconWidth - FramePaddingX;
         _frameShader ??= GD.Load<Shader>("res://assets/shaders/tag_frame.gdshader");
         var frameMaterial = new ShaderMaterial { Shader = _frameShader, RenderPriority = -1 };
         frameMaterial.SetShaderParameter("color", color);
+        if (_highContrast)
+        {
+            frameMaterial.SetShaderParameter("fill", ContrastFill);
+        }
         var height = FrameHeight + (rows - 1) * RowGap;
         var middle = (rows - 1) * RowGap * 0.5f;
         frameMaterial.SetShaderParameter("size", new Vector2(width, height));
@@ -168,11 +210,55 @@ public partial class ComboTagView : Node3D
         }
     }
 
+    /// <summary>Approximate size in world units (before the layout offset), for screen-space layout.</summary>
+    public float WorldWidth => (_compact ? CompactWidth : _rowWidth) * _pipRoot.Scale.X;
+
+    public float WorldHeight => (_compact ? 1 : _rows) * RowHeight * _pipRoot.Scale.Y;
+
+    /// <summary>Anchor of the tag without any layout shift, in world space.</summary>
+    public Vector3 AnchorPosition => GetParentNode3D().GlobalTransform * _restPosition;
+
+    public bool IsTargeted => _isTargeted;
+
+    /// <summary>World-space shift chosen by the tag layout pass.</summary>
+    public void SetLayoutOffset(Vector3 worldOffset)
+    {
+        _layoutOffset = worldOffset;
+        if (!_isShaking)
+        {
+            Position = _restPosition + _layoutOffset;
+        }
+    }
+
+    /// <summary>GDD 6: beyond the four nearest, show only the first glyph and a "+N" count.</summary>
+    public void SetCompact(bool compact)
+    {
+        if (compact == _compact || _pips.Count == 0)
+        {
+            return;
+        }
+
+        _compact = compact;
+        var first = _pips[0];
+        foreach (var child in _pipRoot.GetChildren())
+        {
+            if (child is Node3D node)
+            {
+                node.Visible = !compact || node == first.Group;
+            }
+        }
+
+        _pipRoot.Position = compact ? new Vector3(-first.Group.Position.X, -first.Group.Position.Y, 0f) : Vector3.Zero;
+        _compactCount.Visible = compact && _glyphTotal > 1;
+        _compactCount.Text = $"+{_glyphTotal - 1}";
+        _compactCount.Position = new Vector3(CompactWidth * 0.5f * _pipRoot.Scale.X, 0f, 0f);
+    }
+
     /// <summary>Keeps the tag above tall models; never lower than its scene height.</summary>
     public void SetMinimumHeight(float height)
     {
         _restPosition = _scenePosition with { Y = Math.Max(_scenePosition.Y, height) };
-        Position = _restPosition;
+        Position = _restPosition + _layoutOffset;
     }
 
     public void SetTargeted(bool isTargeted)
@@ -203,7 +289,7 @@ public partial class ComboTagView : Node3D
         _mashCount = mashCount;
         _isWrong = false;
         _isShaking = false;
-        Position = _restPosition;
+        Position = _restPosition + _layoutOffset;
         UpdateStyle();
     }
 
@@ -293,7 +379,7 @@ public partial class ComboTagView : Node3D
 
     private void UpdateStyle()
     {
-        _pipRoot.Scale = _isTargeted ? new Vector3(1.15f, 1.15f, 1.15f) : Vector3.One;
+        _pipRoot.Scale = Vector3.One * ((_isTargeted ? TargetedScale : 1f) * _glyphScale);
         for (var pipIndex = 0; pipIndex < _pips.Count; pipIndex++)
         {
             var pip = _pips[pipIndex];
@@ -310,7 +396,9 @@ public partial class ComboTagView : Node3D
                         ? new Color(DecoyColor, alpha)
                         : new Color(appearance.Red, appearance.Green, appearance.Blue, alpha);
                 pip.Symbols[keyIndex].Modulate = color;
-                pip.Symbols[keyIndex].OutlineSize = _isTargeted ? 12 : 8;
+                pip.Symbols[keyIndex].OutlineSize = (_isTargeted ? 12 : 8) + (_highContrast ? 6 : 0);
+                // GDD 6: the targeted tag is always drawn on top of the others.
+                pip.Symbols[keyIndex].RenderPriority = _isTargeted ? 3 : 0;
                 pip.Symbols[keyIndex].OutlineModulate = _isTargeted
                     ? new Color(0.25f, 0.045f, 0.13f, 1f)
                     : new Color(0.09f, 0.045f, 0.075f, 1f);
