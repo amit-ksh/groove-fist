@@ -12,6 +12,7 @@ public partial class GameOverController : Control
     private LineEdit _nameInput = null!;
     private Button _saveScoreButton = null!;
     private Button _retryButton = null!;
+    private Button _menuButton = null!;
     private Label _statusLabel = null!;
     private Label _leaderboardLabel = null!;
     private SaveSystem _saveSystem = null!;
@@ -27,11 +28,13 @@ public partial class GameOverController : Control
         _nameInput = GetNode<LineEdit>("%NameInput");
         _saveScoreButton = GetNode<Button>("%SaveScoreButton");
         _retryButton = GetNode<Button>("%RetryButton");
+        _menuButton = GetNode<Button>("%MenuButton");
         _statusLabel = GetNode<Label>("%StatusLabel");
         _leaderboardLabel = GetNode<Label>("%LeaderboardLabel");
         _saveSystem = GetNode<SaveSystem>("/root/SaveSystem");
         _saveScoreButton.Pressed += SaveScore;
         _retryButton.Pressed += Retry;
+        _menuButton.Pressed += ReturnToMenu;
         _nameInput.TextSubmitted += OnNameSubmitted;
         Hide();
     }
@@ -46,6 +49,11 @@ public partial class GameOverController : Control
         if (_retryButton is not null)
         {
             _retryButton.Pressed -= Retry;
+        }
+
+        if (_menuButton is not null)
+        {
+            _menuButton.Pressed -= ReturnToMenu;
         }
 
         if (_nameInput is not null)
@@ -163,6 +171,14 @@ public partial class GameOverController : Control
 
         _restarting = true;
         GetTree().Paused = false;
+        GetNode<GameState>("/root/GameState").IsPaused = false;
         GetTree().ReloadCurrentScene();
+    }
+
+    private void ReturnToMenu()
+    {
+        GetTree().Paused = false;
+        GetNode<GameState>("/root/GameState").IsPaused = false;
+        GetTree().ChangeSceneToFile("res://scenes/main/Main.tscn");
     }
 }

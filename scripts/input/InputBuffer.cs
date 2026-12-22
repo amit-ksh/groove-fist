@@ -49,6 +49,23 @@ public partial class InputBuffer : Node
         _buffer.Tick(GetRealTimeSeconds());
     }
 
+    public override void _Notification(int what)
+    {
+        if (what != NotificationUnpaused)
+        {
+            return;
+        }
+
+        var now = GetRealTimeSeconds();
+        foreach (var binding in ActionBindings)
+        {
+            if (!Input.IsActionPressed(binding.Action))
+            {
+                _buffer.SetKeyState(binding.Key, false, now);
+            }
+        }
+    }
+
     public bool TryDequeue(double now, out InputFrame frame) => _buffer.TryDequeue(now, out frame);
 
     public bool IsDown(GameKey key) => _buffer.IsDown(key);

@@ -1,0 +1,90 @@
+using Godot;
+
+namespace PulseRonin.Ui;
+
+public static class UiStyle
+{
+    public static readonly Color Text = new(0.98f, 0.94f, 0.98f);
+    public static readonly Color MutedText = new(0.82f, 0.75f, 0.84f);
+    public static readonly Color Accent = new(1f, 0.31f, 0.72f);
+
+    public static PanelContainer CreatePanel(Vector2 minimumSize)
+    {
+        var panel = new PanelContainer { CustomMinimumSize = minimumSize };
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.045f, 0.025f, 0.065f, 0.98f),
+            BorderColor = new Color(0.72f, 0.25f, 0.53f),
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 8,
+            CornerRadiusTopRight = 8,
+            CornerRadiusBottomLeft = 8,
+            CornerRadiusBottomRight = 8,
+            ShadowColor = new Color(0.02f, 0.008f, 0.024f, 0.75f),
+            ShadowSize = 12
+        });
+        return panel;
+    }
+
+    public static Button CreateButton(string text)
+    {
+        var button = new Button
+        {
+            Text = text,
+            CustomMinimumSize = new Vector2(400, 52),
+            FocusMode = Control.FocusModeEnum.All
+        };
+        button.AddThemeColorOverride("font_color", Text);
+        button.AddThemeColorOverride("font_hover_color", Text);
+        button.AddThemeColorOverride("font_pressed_color", Text);
+        button.AddThemeStyleboxOverride("normal", CreateButtonStyle(new Color(0.09f, 0.045f, 0.1f), new Color(0.72f, 0.25f, 0.53f)));
+        button.AddThemeStyleboxOverride("hover", CreateButtonStyle(new Color(0.16f, 0.06f, 0.13f), Accent));
+        button.AddThemeStyleboxOverride("pressed", CreateButtonStyle(new Color(0.22f, 0.07f, 0.16f), Accent));
+        button.AddThemeStyleboxOverride("focus", CreateButtonStyle(new Color(0.09f, 0.045f, 0.1f), Text));
+        return button;
+    }
+
+    public static Label CreateLabel(string text, int fontSize, Color color, HorizontalAlignment alignment = HorizontalAlignment.Left)
+    {
+        var label = new Label
+        {
+            Text = text,
+            HorizontalAlignment = alignment,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeFontSizeOverride("font_size", fontSize);
+        return label;
+    }
+
+    public static ColorRect CreateDimmer()
+    {
+        var dimmer = new ColorRect
+        {
+            Color = new Color(0.025f, 0.012f, 0.035f, 0.84f),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
+        dimmer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return dimmer;
+    }
+
+    private static StyleBoxFlat CreateButtonStyle(Color background, Color border)
+    {
+        return new StyleBoxFlat
+        {
+            BgColor = background,
+            BorderColor = border,
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 5,
+            CornerRadiusTopRight = 5,
+            CornerRadiusBottomLeft = 5,
+            CornerRadiusBottomRight = 5
+        };
+    }
+}

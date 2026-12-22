@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/gameplay/ScoreManager.cs" id="13_score_manager"]
 [ext_resource type="Script" path="res://scripts/gameplay/LivesManager.cs" id="14_lives_manager"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameOver.tscn" id="15_game_over"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Pause.tscn" id="16_pause"]
 
 [node name="Game" type="Node3D"]
 
@@ -89,4 +90,9 @@ script = ExtResource("8_key_legend")
 [node name="GameOverLayer" type="CanvasLayer" parent="."]
 
 [node name="GameOver" parent="GameOverLayer" instance=ExtResource("15_game_over")]
+unique_name_in_owner = true
+
+[node name="PauseLayer" type="CanvasLayer" parent="."]
+
+[node name="PauseMenu" parent="PauseLayer" instance=ExtResource("16_pause")]
 unique_name_in_owner = true

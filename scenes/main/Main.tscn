@@ -1,7 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/game/Game.tscn" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MainMenu.tscn" id="3_menu"]
+[ext_resource type="Script" path="res://scripts/core/MainController.cs" id="4_main_controller"]
 
 [node name="Main" type="Node3D"]
+script = ExtResource("4_main_controller")
 
-[node name="Game" parent="." instance=ExtResource("1_game")]
+[node name="Backdrop" type="Node3D" parent="."]
+
+[node name="Arena" parent="Backdrop" instance=ExtResource("1_arena")]
+
+[node name="Player" parent="Backdrop" instance=ExtResource("2_player")]
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+
+[node name="MainMenu" parent="MenuLayer" instance=ExtResource("3_menu")]

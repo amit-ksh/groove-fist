@@ -20,9 +20,38 @@ run/main_scene="res://scenes/main/Main.tscn"
 Events="*res://scripts/core/Events.cs"
 GameState="*res://scripts/core/GameState.cs"
 SaveSystem="*res://scripts/core/SaveSystem.cs"
+Settings="*res://scripts/core/SettingsService.cs"
+
+[audio]
+
+default_bus_layout="res://default_bus_layout.tres"
 
 [input]
 
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194309,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194310,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":32,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":0,"script":null)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194305,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":1,"script":null)]
+}
+ui_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":87,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194320,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":11,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0,"script":null)]
+}
+ui_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":83,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194322,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":12,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0,"script":null)]
+}
+ui_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":65,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194319,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":13,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0,"script":null)]
+}
+ui_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":68,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194321,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":14,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0,"script":null)]
+}
 dir_up={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":87,"keycode":0,"script":null), Object(InputEventKey,"device":-1,"physical_keycode":4194320,"keycode":0,"script":null), Object(InputEventJoypadButton,"device":-1,"button_index":11,"script":null), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0,"script":null)]

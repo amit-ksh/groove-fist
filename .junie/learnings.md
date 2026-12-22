@@ -17,3 +17,5 @@
 - **Rule:** Keep temporary tier banners outside the hero's central combat area. **Why:** Centered text obscures the ring and incoming enemies during the most important feedback moment. **Found:** Step 5.
 - **Rule:** Insert eligible tied scores before existing entries at a capped leaderboard cutoff. **Why:** Trimming the tail can discard a new score that was accepted as qualifying if equal scores are placed after the older entry. **Found:** Step 6.
 - **Rule:** Validate deserialized leaderboard entries before reading their fields. **Why:** Syntactically valid but incomplete save data can otherwise crash startup. **Found:** Step 6.
+- **Rule:** Explicitly bind gamepad accept/cancel as well as UI navigation actions. **Why:** A controller can move focus while having no action that activates the focused control. **Found:** Step 7.
+- **Rule:** Route every settings-panel exit through the same save path. **Why:** Keyboard cancel can bypass a Back-button-only persistence handler. **Found:** Step 7.
