@@ -7,7 +7,7 @@ namespace RoninRumble.Fx;
 
 /// <summary>
 /// ART_STYLE "Night" and "Crimson" grades, cross-faded over 0.4 s. Crimson shows during Overdrive and at
-/// one life. It recolours the arena's light, ambient, background, sky backdrop and fog only: the toon shader ignores light colour,
+/// one life. It recolours the arena's light, ambient, background, backdrop and fog only: the toon shader ignores light colour,
 /// so the hero, enemies and combo tags keep their key colours and stay readable.
 /// </summary>
 public partial class ColorGradeController : Node
@@ -29,6 +29,7 @@ public partial class ColorGradeController : Node
     private Color _nightAmbient;
     private Color _nightBackground;
     private Color _nightFog;
+    private Color _nightSky;
     private Tween? _fade;
     private float _weight;
     private bool _lastLife;
@@ -52,6 +53,7 @@ public partial class ColorGradeController : Node
         _nightAmbient = _environment.AmbientLightColor;
         _nightBackground = _environment.BackgroundColor;
         _nightFog = _environment.FogLightColor;
+        _nightSky = _sky.AlbedoColor;
         _overdrive = GetNode<OverdriveController>("%Overdrive");
         _events = GetNode<Events>("/root/Events");
         _overdrive.ActiveChanged += OnOverdriveChanged;
@@ -92,6 +94,6 @@ public partial class ColorGradeController : Node
         _environment.AmbientLightColor = _nightAmbient.Lerp(CrimsonAmbient, weight);
         _environment.BackgroundColor = _nightBackground.Lerp(CrimsonBackground, weight);
         _environment.FogLightColor = _nightFog.Lerp(CrimsonFog, weight);
-        _sky.AlbedoColor = Colors.White.Lerp(CrimsonSky, weight);
+        _sky.AlbedoColor = _nightSky.Lerp(_nightSky * CrimsonSky, weight);
     }
 }

@@ -60,8 +60,8 @@ public static class RenderFeatures
                         }
 
                         break;
-                    case "skyline":
-                        game.GetNode<Node3D>("Arena/Street/Skyline").Visible = false;
+                    case "walls":
+                        game.GetNode<Node3D>("Arena/Club/Walls").Visible = false;
                         break;
                     case "labels":
                         foreach (var label in game.FindChildren("*", nameof(Label3D), true, false))

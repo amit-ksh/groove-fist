@@ -5,6 +5,7 @@
 - **Platform:** Windows PC first (keyboard, gamepad, arcade stick). Linux/Steam Deck later.
 - **Engine:** Godot 4.3+ (.NET build, C#)
 - **Session length:** 2–10 minutes per run
+- **Setting:** a retro arcade disco club at night: the hero holds the light-up dance floor while the gang pours in past the DJ booth, the bar and the row of arcade cabinets (ART_STYLE section 12).
 - **Player fantasy:** "I'm a blade master whose fingers move faster than the swarm."
 - **Core promise:** easy to start (tap one key), very hard to master (chords, reversals, decoys at speed). Every run ends in a score you want to beat.
 
@@ -95,10 +96,10 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 | **Decoy Ghost** (Phantom) | translucent hooded ninja, only the eyes solid | 0.8× | must be ignored | 5:00 |
 | **Warden** (mini-boss) | the gang boss: long crimson coat with gold trim, red visor, cane, key-coloured mantles | 0.4× | walks in every 3 minutes as an extra enemy, 3–4 phase combo, summons Gremlins | 3:00, 6:00, 9:00… |
 
-- Enemies spawn at the arena edge from **8 directions** (N, NE, E…). No two enemies on the street share a pattern: a new combo never starts any of its phases with a key that starts a phase still to come on another enemy (a Brute's or Warden's later phases count too), so a first key always picks exactly one target. Only when all eight keys are taken does a fallback repeat one.
+- Enemies spawn at the arena edge from **8 directions** (N, NE, E…). No two enemies on the floor share a pattern: a new combo never starts any of its phases with a key that starts a phase still to come on another enemy (a Brute's or Warden's later phases count too), so a first key always picks exactly one target. Only when all eight keys are taken does a fallback repeat one.
 - **Reaching the hero:** an enemy that gets within 0.95 m stops and swings. The 0.2 s wind-up is a last chance: finishing its combo then still kills it. A Splitter's twins swing together; the Decoy Ghost never attacks and walks through. Taking a life knocks the other enemies back, which also cancels their wind-ups.
 - **Approach time** = time from spawn to contact: 6.0 s at the start, falling smoothly to 3.4 s at the ceiling.
-- **Kill-driven spawning:** the street holds a set **population**. Every enemy that falls (killed or reaching the hero) is replaced after the **respawn delay**, so the faster the player kills, the faster enemies come. Replacements are staggered at least 0.3 s apart and each gets a 0.5 s edge warning (visual only: no spawn sound).
+- **Kill-driven spawning:** the dance floor holds a set **population**. Every enemy that falls (killed or reaching the hero) is replaced after the **respawn delay**, so the faster the player kills, the faster enemies come. Replacements are staggered at least 0.3 s apart and each gets a 0.5 s edge warning (visual only: no spawn sound).
 
 ## 8. Difficulty system
 

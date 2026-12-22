@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using RoninRumble.Audio;
@@ -6,12 +7,16 @@ using RoninRumble.Audio.Core;
 using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
+using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Tests;
 
 public partial class CombatFeedbackTest : Node
 {
+    // Long enough for every kill's strike and shake to finish before the damage checks.
+    private const double StrikeExpirySeconds = 0.6;
+
     public override async void _Ready()
     {
         try
@@ -108,7 +113,17 @@ public partial class CombatFeedbackTest : Node
         Check(Engine.TimeScale == 1d && camera.HOffset == 0 && camera.VOffset == 0, "Pause leaked the shake.");
         GetTree().Paused = false;
         spawner.SetSpawningEnabled(false);
-        await Wait(0.6);
+        // Clear the rest of the opening now, so no enemy reaches the hero and costs a life during the damage checks.
+        foreach (var other in spawner.ActiveEnemies.ToArray())
+        {
+            foreach (Tap tap in other.Combo.ExpectedInputs()[0].Elements)
+            {
+                Press(other, tap.Key);
+            }
+        }
+
+        Check(spawner.ActiveEnemies.Count == 0 && run.Lives == RunState.StartingLives, "Opening enemies left on the street.");
+        await Wait(StrikeExpirySeconds);
         var timeout = Time.GetTicksMsec() + 1500;
         while (sfx.CountPlaying(SfxId.SlashLight) > 0 && Time.GetTicksMsec() < timeout)
         {

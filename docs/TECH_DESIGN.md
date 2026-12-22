@@ -103,7 +103,7 @@ public sealed class ComboGenerator {
 ```
 - `DifficultyCurve` (pure C#) samples the stages at a run time: budgets, respawn delay, approach time and modifier chance are interpolated; population, unlocks and enemy types step at each stage; the last stage is the ceiling.
 - The **DifficultyDirector** runs the curve on game time (held in Practice, the tutorial and the countdown), raises `StageReached` and `WardenDue`, and drives the HUD clock and speed bar. There are no waves.
-- The **EnemySpawner** is kill-driven: whenever the street holds fewer enemies than the population, it queues a replacement `RespawnDelay` later (staggered 0.3 s), with a 0.5 s edge warning.
+- The **EnemySpawner** is kill-driven: whenever the floor holds fewer enemies than the population, it queues a replacement `RespawnDelay` later (staggered 0.3 s), with a 0.5 s edge warning.
 - Input is never batched: `InputFrameBuffer` emits each press and release the instant it happens; `ComboMatcher` times chords across frames. Kills apply no hit-stop.
 ## 8. Enemies
 - `EnemyDefinition` resource: Name, Model PackedScene, Speed multiplier, Phases count, IsDecoy, Splits, ScoreValue.

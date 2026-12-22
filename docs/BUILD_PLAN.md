@@ -152,6 +152,11 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 - **User decision:** music in the style of a bright, upbeat arcade track the user supplied, composed fresh (not the file itself).
 - All music and stingers regenerated as original chiptune over a four-on-the-floor disco beat: run A 140 BPM F major, run B 150 BPM G major, same three stems; menu and game over loops; chip jingles for the stingers.
 - **Accept:** key and brightness close to the reference; each added layer makes the music louder through the Music bus compressor (`AudioTest`); all scene tests pass.
+
+### Step 32. Retro arcade disco arena
+- **User decision:** the arena becomes a disco club fight scene; asked which look, the user chose a retro arcade disco (a disco floor mixed with arcade cabinets and neon).
+- Light-up dance floor, blacklight carpet, club walls with neon, DJ stage and speakers, arcade row with animated screens, bar with bottles and stools, lounge booths, mirror ball and flecks, sweeping coloured spots, neon floor signs. The street set and its textures are retired.
+- **Accept:** a top-down screenshot reads as a disco club at 720p and 1080p with the fighters readable over the floor; 60 FPS with 8 enemies at 1080p; all tests pass.
 ---
 
 ## Hackathon timeline (example 48 h)
