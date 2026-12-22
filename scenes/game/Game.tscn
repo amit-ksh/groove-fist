@@ -65,7 +65,7 @@ GremlinDefinition = ExtResource("7_gremlin")
 Definitions = Array[Resource]([ExtResource("7_gremlin"), ExtResource("25_dasher"), ExtResource("26_brute"), ExtResource("27_splitter"), ExtResource("28_ghost")])
 WardenDefinition = ExtResource("31_warden")
 Seed = 0
-SpawnRadius = 14.0
+SpawnRadius = 11.0
 
 [node name="FloorResponses" type="Node" parent="."]
 script = ExtResource("17_floor_responses")

@@ -1,197 +1,354 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=26 format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/grid_floor.gdshader" id="1_grid"]
-[ext_resource type="PackedScene" path="res://scenes/game/CityBlock.tscn" id="2_block"]
+[ext_resource type="Shader" path="res://assets/shaders/street_floor.gdshader" id="1_street"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt.png" id="2_asphalt"]
+[ext_resource type="Texture2D" path="res://assets/textures/sidewalk.png" id="3_sidewalk"]
+[ext_resource type="Texture2D" path="res://assets/textures/barrier.png" id="4_barrier"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade_brick.png" id="5_brick"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade_teal.png" id="6_teal"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade_sand.png" id="7_sand"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof.png" id="8_roof"]
+[ext_resource type="Texture2D" path="res://assets/textures/palm.png" id="9_palm"]
+[ext_resource type="Texture2D" path="res://assets/textures/lamp.png" id="10_lamp"]
+[ext_resource type="Texture2D" path="res://assets/textures/sky.png" id="11_sky"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
-background_color = Color(0.095, 0.055, 0.135, 1)
+background_color = Color(0.172, 0.118, 0.376, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.56, 0.5, 0.66, 1)
-ambient_light_energy = 0.65
-tonemap_mode = 3
+ambient_light_color = Color(0.62, 0.52, 0.74, 1)
+ambient_light_energy = 0.75
 glow_enabled = true
-glow_intensity = 0.8
-glow_bloom = 0.1
+glow_intensity = 0.5
+glow_bloom = 0.05
 glow_hdr_threshold = 1.0
-fog_enabled = true
-fog_light_color = Color(0.22, 0.11, 0.24, 1)
-fog_light_energy = 0.22
-fog_density = 0.002
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
-size = Vector2(30, 30)
+size = Vector2(24, 24)
 
-[sub_resource type="ShaderMaterial" id="Grid"]
+[sub_resource type="ShaderMaterial" id="Street"]
 resource_local_to_scene = true
-shader = ExtResource("1_grid")
+shader = ExtResource("1_street")
+shader_parameter/asphalt = ExtResource("2_asphalt")
+shader_parameter/sidewalk = ExtResource("3_sidewalk")
 
-[sub_resource type="StandardMaterial3D" id="Trim"]
-albedo_color = Color(0.105, 0.065, 0.12, 1)
-roughness = 0.86
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(140, 140)
 
-[sub_resource type="BoxMesh" id="Foundation"]
-material = SubResource("Trim")
-size = Vector3(32, 3, 32)
+[sub_resource type="ShaderMaterial" id="Streets"]
+shader = ExtResource("1_street")
+shader_parameter/asphalt = ExtResource("2_asphalt")
+shader_parameter/sidewalk = ExtResource("3_sidewalk")
 
-[sub_resource type="BoxMesh" id="Coping"]
-material = SubResource("Trim")
-size = Vector3(31, 0.12, 0.18)
+[sub_resource type="BoxMesh" id="Unit"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_wall"]
-size = Vector3(30, 0.6, 0.5)
+[sub_resource type="StandardMaterial3D" id="Barrier"]
+albedo_texture = ExtResource("4_barrier")
+uv1_scale = Vector3(0.25, 1.6667, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_color = Color(0.721569, 0.247059, 0.533333, 1)
-emission_enabled = true
-emission = Color(0.721569, 0.247059, 0.533333, 1)
-emission_energy_multiplier = 0.12
-roughness = 0.8
+[sub_resource type="StandardMaterial3D" id="Brick"]
+albedo_texture = ExtResource("5_brick")
+uv1_scale = Vector3(0.25, 0.125, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Teal"]
+albedo_texture = ExtResource("6_teal")
+uv1_scale = Vector3(0.25, 0.125, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Sand"]
+albedo_texture = ExtResource("7_sand")
+uv1_scale = Vector3(0.25, 0.125, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Roof"]
+albedo_texture = ExtResource("8_roof")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="SkyQuad"]
+size = Vector2(192, 72)
+
+[sub_resource type="StandardMaterial3D" id="Sky"]
+shading_mode = 0
+albedo_texture = ExtResource("11_sky")
+texture_filter = 0
 
 [node name="Arena" type="Node3D"]
 
 [node name="Floor" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_floor")
-surface_material_override/0 = SubResource("Grid")
+surface_material_override/0 = SubResource("Street")
 
-[node name="Foundation" type="MeshInstance3D" parent="."]
-position = Vector3(0, -1.54, 0)
-mesh = SubResource("Foundation")
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.02, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("Streets")
 
 [node name="Walls" type="Node3D" parent="."]
 
 [node name="North" type="MeshInstance3D" parent="Walls"]
-position = Vector3(0, 0.3, -15.25)
-scale = Vector3(1.033333, 1, 1)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("StandardMaterial3D_wall")
-
-[node name="Trim" type="MeshInstance3D" parent="Walls/North"]
-position = Vector3(0, 0.32, -0.18)
-scale = Vector3(0.967742, 1, 1)
-mesh = SubResource("Coping")
+transform = Transform3D(24.5, 0, 0, 0, 0.6, 0, 0, 0, 0.5, 0, 0.3, -12.25)
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Barrier")
 
 [node name="South" type="MeshInstance3D" parent="Walls"]
-position = Vector3(0, 0.3, 15.25)
-scale = Vector3(1.033333, 1, 1)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("StandardMaterial3D_wall")
-
-[node name="Trim" type="MeshInstance3D" parent="Walls/South"]
-position = Vector3(0, 0.32, 0.18)
-scale = Vector3(0.967742, 1, 1)
-mesh = SubResource("Coping")
+transform = Transform3D(24.5, 0, 0, 0, 0.6, 0, 0, 0, 0.5, 0, 0.3, 12.25)
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Barrier")
 
 [node name="East" type="MeshInstance3D" parent="Walls"]
-position = Vector3(15.25, 0.3, 0)
-rotation_degrees = Vector3(0, 90, 0)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("StandardMaterial3D_wall")
-
-[node name="Trim" type="MeshInstance3D" parent="Walls/East"]
-position = Vector3(0, 0.32, 0.18)
-scale = Vector3(0.98, 1, 1)
-mesh = SubResource("Coping")
+transform = Transform3D(0.5, 0, 0, 0, 0.6, 0, 0, 0, 24.5, 12.25, 0.3, 0)
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Barrier")
 
 [node name="West" type="MeshInstance3D" parent="Walls"]
-position = Vector3(-15.25, 0.3, 0)
-rotation_degrees = Vector3(0, 90, 0)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("StandardMaterial3D_wall")
-
-[node name="Trim" type="MeshInstance3D" parent="Walls/West"]
-position = Vector3(0, 0.32, -0.18)
-scale = Vector3(0.98, 1, 1)
-mesh = SubResource("Coping")
+transform = Transform3D(0.5, 0, 0, 0, 0.6, 0, 0, 0, 24.5, -12.25, 0.3, 0)
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Barrier")
 
 [node name="Skyline" type="Node3D" parent="."]
 
-[node name="NorthWest" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-16, 2, -24)
-scale = Vector3(1.4, 1, 1.2)
+[node name="NorthA" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, 10, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Brick")
 
-[node name="NorthWestLow" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-8.5, -2.5, -23)
-rotation_degrees = Vector3(0, 90, 0)
+[node name="NorthB" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(10, 0, 0, 0, 8, 0, 0, 0, 6, 19, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Teal")
 
-[node name="North" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-1, -3, -28)
-rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.65, 1, 1.3)
+[node name="NorthC" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, 28, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Sand")
 
-[node name="NorthEastLow" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(7, -3, -24)
-scale = Vector3(0.7, 1, 1.3)
+[node name="NorthD" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, -10, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Sand")
 
-[node name="NorthEast" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(14.5, 3, -25)
-scale = Vector3(1.45, 1, 1)
+[node name="NorthE" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(10, 0, 0, 0, 8, 0, 0, 0, 6, -19, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Brick")
 
-[node name="WestFar" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-25, -0.5, -17)
-scale = Vector3(1.6, 1, 1.4)
+[node name="NorthF" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 6, -28, 4, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Teal")
 
-[node name="WestMid" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-22, -2, -6)
-rotation_degrees = Vector3(0, 90, 0)
-scale = Vector3(1.7, 1, 1)
+[node name="EastA" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, -19)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Teal")
 
-[node name="WestHigh" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-29, 2, 0)
-scale = Vector3(1, 1, 1.3)
+[node name="EastB" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 9, 20, 4, -10.5)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Brick")
 
-[node name="WestNear" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-22.5, 0, 6)
-scale = Vector3(1.1, 1, 1.6)
+[node name="EastC" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, 10)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Sand")
 
-[node name="SouthWest" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(-23, -5, 16)
-rotation_degrees = Vector3(0, 180, 0)
+[node name="EastD" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, 20, 4, 18)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Teal")
 
-[node name="EastFar" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(24, 1.5, -16)
-rotation_degrees = Vector3(0, -90, 0)
-scale = Vector3(1.4, 1, 1.6)
+[node name="WestA" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, -19)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Brick")
 
-[node name="EastLow" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(22, -3, -7.5)
-scale = Vector3(1, 1, 1.1)
+[node name="WestB" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 9, -20, 4, -10.5)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Sand")
 
-[node name="EastHigh" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(30, 1, -4)
-scale = Vector3(1.25, 1, 1.4)
+[node name="WestC" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, 10)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Teal")
 
-[node name="EastMid" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(24, -0.5, 1)
-rotation_degrees = Vector3(0, -90, 0)
-scale = Vector3(1.2, 1, 1.65)
+[node name="WestD" type="MeshInstance3D" parent="Skyline"]
+transform = Transform3D(6, 0, 0, 0, 8, 0, 0, 0, 8, -20, 4, 18)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Brick")
 
-[node name="EastNear" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(22, -2, 9)
-scale = Vector3(1.15, 1, 1.15)
+[node name="Roofs" type="Node3D" parent="Skyline"]
 
-[node name="SouthEast" parent="Skyline" instance=ExtResource("2_block")]
-position = Vector3(24, -1, 17)
-rotation_degrees = Vector3(0, -90, 0)
-scale = Vector3(0.9, 1, 1.45)
+[node name="North" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(26.4, 0, 0, 0, 0.3, 0, 0, 0, 6.4, 19, 8.15, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="North2" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(26.4, 0, 0, 0, 0.3, 0, 0, 0, 6.4, -19, 8.15, -20)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="East" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 17.4, 20, 8.15, -14.5)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="East2" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 16.4, 20, 8.15, 14)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="West" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 17.4, -20, 8.15, -14.5)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="West2" type="MeshInstance3D" parent="Skyline/Roofs"]
+transform = Transform3D(6.4, 0, 0, 0, 0.3, 0, 0, 0, 16.4, -20, 8.15, 14)
+cast_shadow = 0
+mesh = SubResource("Unit")
+surface_material_override/0 = SubResource("Roof")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="PalmNW" type="Sprite3D" parent="Props"]
+position = Vector3(-15, 3, -15)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("9_palm")
+
+[node name="PalmNE" type="Sprite3D" parent="Props"]
+position = Vector3(15, 3, -15)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("9_palm")
+
+[node name="PalmW" type="Sprite3D" parent="Props"]
+position = Vector3(-15.5, 3, 6.5)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("9_palm")
+
+[node name="PalmE" type="Sprite3D" parent="Props"]
+position = Vector3(15.5, 3, 6.5)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("9_palm")
+
+[node name="LampN1" type="Sprite3D" parent="Props"]
+position = Vector3(-7.5, 3, -14)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("10_lamp")
+
+[node name="LampN2" type="Sprite3D" parent="Props"]
+position = Vector3(7.5, 3, -14)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("10_lamp")
+
+[node name="LampW" type="Sprite3D" parent="Props"]
+position = Vector3(-14, 3, -7.5)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("10_lamp")
+
+[node name="LampE" type="Sprite3D" parent="Props"]
+position = Vector3(14, 3, -7.5)
+cast_shadow = 0
+pixel_size = 0.125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("10_lamp")
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 6, -40)
+cast_shadow = 0
+mesh = SubResource("SkyQuad")
+surface_material_override/0 = SubResource("Sky")
 
 [node name="CameraPivot" type="Node3D" parent="."]
-rotation_degrees = Vector3(-55, 0, 0)
+position = Vector3(0, 0, 1.5)
+rotation_degrees = Vector3(-32, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot"]
-position = Vector3(0, 0, 50)
+position = Vector3(0, 0, 30)
 current = true
-fov = 40.0
+fov = 50.0
 far = 200.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -62, 0)
+rotation_degrees = Vector3(-38, -37, 0)
 light_cull_mask = 1
-light_color = Color(1, 0.915, 0.94, 1)
-light_energy = 1.15
+light_color = Color(1, 0.84, 0.66, 1)
+light_energy = 1.1
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 75.0
+directional_shadow_max_distance = 60.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_arena")

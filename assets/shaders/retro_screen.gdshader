@@ -6,8 +6,8 @@ shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
 uniform float pixel_size = 3.0;
 // Levels per channel: 8 is the 9-bit colour of early-90s consoles, 32 the 15-bit of the later ones.
-uniform float levels = 12.0;
-uniform float dither_strength = 0.75;
+uniform float levels = 16.0;
+uniform float dither_strength = 0.5;
 
 const float BAYER[16] = float[](
     0.0, 8.0, 2.0, 10.0,

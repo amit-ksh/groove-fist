@@ -11,7 +11,7 @@ public partial class FloorResponses : Node
     private static readonly StringName SpawnColor = new("spawn_color");
     private static readonly StringName KillRipples = new("kill_ripples");
 
-    private readonly Vector4[] _KillRipples = new Vector4[8];
+    private readonly Vector4[] _killRipples = new Vector4[8];
     private EnemySpawner _spawner = null!;
     private Node3D _player = null!;
     private MeshInstance3D _floor = null!;
@@ -75,9 +75,9 @@ public partial class FloorResponses : Node
     private void OnEnemyDefeated(EnemyController enemy)
     {
         var hero = _floor.ToLocal(_player.GlobalPosition);
-        _KillRipples[_nextKill] = StartRipple(new Vector2(hero.X, hero.Z), KillDurationSeconds);
-        _nextKill = (_nextKill + 1) % _KillRipples.Length;
-        _grid.SetShaderParameter(KillRipples, _KillRipples);
+        _killRipples[_nextKill] = StartRipple(new Vector2(hero.X, hero.Z), KillDurationSeconds);
+        _nextKill = (_nextKill + 1) % _killRipples.Length;
+        _grid.SetShaderParameter(KillRipples, _killRipples);
     }
 
     private Vector4 StartRipple(Vector2 origin, float duration)
