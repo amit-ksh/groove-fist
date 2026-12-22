@@ -43,44 +43,53 @@ public partial class SettingsTest : Node
         var panel = new ControlsPanel();
         AddChild(panel);
         await Frame();
-        var button = panel.FindChild("Bind_dir_up", true, false) as Button;
-        Check(button is not null && button.Text == "W", $"dir_up should show W, shows {button?.Text}.");
+        var button = panel.FindChild("Bind_act_a", true, false) as Button;
+        Check(button is not null && button.Text == "J", $"act_a should show J, shows {button?.Text}.");
         button!.EmitSignal(BaseButton.SignalName.Pressed);
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.F, Keycode = Key.F, Pressed = true });
         await Frame();
-        Check(_settings.KeyFor("dir_up") == Key.F && button.Text == "F", "Capturing F did not rebind dir_up.");
+        Check(_settings.KeyFor("act_a") == Key.F && button.Text == "F", "Capturing F did not rebind act_a.");
 
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.F, Pressed = true });
         await Frame();
-        Check(Input.IsActionPressed("dir_up"), "The game does not respond to the new key.");
+        Check(Input.IsActionPressed("act_a"), "The game does not respond to the new key.");
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.F, Pressed = false });
-        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = true });
         await Frame();
-        Check(!Input.IsActionPressed("dir_up"), "The old key still triggers dir_up.");
-        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = false });
+        Check(!Input.IsActionPressed("act_a"), "The old key still triggers act_a.");
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = false });
 
-        // Taking S (dir_down's key) swaps dir_down onto F.
+        // Taking K (act_b's key) swaps act_b onto F.
         button.EmitSignal(BaseButton.SignalName.Pressed);
-        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.S, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.K, Pressed = true });
         await Frame();
-        Check(_settings.KeyFor("dir_up") == Key.S && _settings.KeyFor("dir_down") == Key.F, "A taken key must swap.");
+        Check(_settings.KeyFor("act_a") == Key.K && _settings.KeyFor("act_b") == Key.F, "A taken key must swap.");
 
         var game = await StartGame(RunSetup.Default);
         var legend = game.GetNode<RichTextLabel>("DebugOverlay/KeyLegend").GetParsedText();
-        Check(legend.Contains("↑ S") && legend.Contains("↓ F"), $"The legend ignores rebinds: '{legend}'.");
+        Check(legend.Contains("○ K") && legend.Contains("△ F"), $"The legend ignores rebinds: '{legend}'.");
         game.QueueFree();
 
         _settings.ResetBindings();
-        Check(_settings.KeyFor("dir_up") == Key.W && _settings.KeyFor("dir_down") == Key.S, "Reset did not restore defaults.");
+        Check(_settings.KeyFor("act_a") == Key.J && _settings.KeyFor("act_b") == Key.K, "Reset did not restore defaults.");
         panel.QueueFree();
         await Frame();
     }
 
     private async Task CheckAccessibility()
     {
-        _settings.Update(_settings.CurrentSettings with { ShakeScale = 0.25 });
+        _settings.Update(_settings.CurrentSettings with { ShakeScale = 0.25, GlyphSize = GlyphSize.Large, HighContrast = true });
         var game = await StartGame(RunSetup.Default);
         Check(Math.Abs(game.GetNode<CombatFeedback>("CombatFeedback").ShakeScale - 0.25f) < 1e-6, "Shake slider not applied.");
+        var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
+        await Until(() => spawner.ActiveEnemies.Count > 0);
+        var tag = spawner.ActiveEnemies[0].Tag;
+        var pips = tag.GetNode<Node3D>("Pips");
+        Check(pips.Scale.X > 1.2f, $"Large glyphs not applied (scale {pips.Scale.X}).");
+        Check(tag.FindChild("ModifierFrame", true, false) is not null, "High contrast must give every tag a backplate.");
+        var large = pips.Scale.X;
+        _settings.Update(_settings.CurrentSettings with { GlyphSize = GlyphSize.Small });
+        Check(pips.Scale.X < large * 0.85f, "Glyph size must apply to live tags.");
 
         _settings.Update(_settings.CurrentSettings with { ReduceFlashes = true });
         var debug = game.GetNode<Label>("DebugOverlay/InputDebugLabel");
@@ -101,8 +110,7 @@ public partial class SettingsTest : Node
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         await Until(() => spawner.ActiveEnemies.Count > 0);
         var enemy = spawner.ActiveEnemies[0];
-        Check(Math.Abs(spawner.WindowScale - Judge.AssistScale) < 1e-9, "Assist must widen the timing windows.");
-        Check(RhythmKit.Strike(game, enemy, 0.16) == Judgment.Good, "With Assist a strike 160 ms late is still Good.");
+        Check(enemy.EffectiveApproachTimeSeconds > 7.7f, $"Assist should slow wave 1 to 7.8 s, got {enemy.EffectiveApproachTimeSeconds:0.00}.");
         var run = _state.CurrentRun;
         while (!run.IsGameOver)
         {
@@ -125,18 +133,18 @@ public partial class SettingsTest : Node
         var glyphs = GetNode<DeviceGlyphService>("/root/DeviceGlyphs");
         var game = await StartGame(RunSetup.Default);
         var legend = game.GetNode<RichTextLabel>("DebugOverlay/KeyLegend");
-        Check(glyphs.LabelFor("overdrive") == "SPACE" && glyphs.LabelFor("dir_up") == "W", "Keyboard labels wrong.");
+        Check(glyphs.LabelFor("overdrive") == "SPACE" && glyphs.LabelFor("lock_on") == "TAB", "Keyboard labels wrong.");
         Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
         Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = false });
         await Frame();
         Check(glyphs.Device == InputDevice.Gamepad, "A pad button must switch to gamepad glyphs.");
-        Check(glyphs.LabelFor("overdrive") == "LB" && glyphs.LabelFor("dir_up") == "D-PAD ↑" && glyphs.LabelFor("retry") == "A",
+        Check(glyphs.LabelFor("overdrive") == "LB" && glyphs.LabelFor("act_a") == "X" && glyphs.LabelFor("retry") == "A",
             "Gamepad labels wrong.");
-        Check(legend.GetParsedText().Contains("D-PAD") && legend.GetParsedText().Contains("diagonal"), $"Legend: '{legend.GetParsedText()}'.");
+        Check(legend.GetParsedText().Contains("D-PAD") && legend.GetParsedText().Contains("○ X"), $"Legend: '{legend.GetParsedText()}'.");
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = true });
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.W, Pressed = false });
         await Frame();
-        Check(glyphs.Device == InputDevice.Keyboard && legend.GetParsedText().Contains("↑ W"), "Keys must switch back.");
+        Check(glyphs.Device == InputDevice.Keyboard && legend.GetParsedText().Contains("○ J"), "Keys must switch back.");
         game.QueueFree();
         await Frame();
     }

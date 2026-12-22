@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using RoninRumble.Audio;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Fx;
 using RoninRumble.Gameplay;
@@ -46,11 +47,18 @@ public partial class OverdriveTest : Node
         _game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
         _spawner = _game.GetNode<EnemySpawner>("EnemySpawner");
         _spawner.Seed = 9;
-        _game.GetNode<DifficultyDirector>("DifficultyDirector").Config =
-            RhythmKit.Config("Gremlin", notesPerBar: 2f, approachBeats: 8f, maxOnScreen: 2);
+        _game.GetNode<DifficultyDirector>("DifficultyDirector").Config = new DifficultyConfig
+        {
+            Waves = new Godot.Collections.Array<DifficultyWaveData>
+            {
+                new()
+                {
+                    Wave = 1, BudgetMin = 2, BudgetMax = 3, MaxOnScreen = 2, SpawnInterval = 0.4f, ApproachTime = 30f,
+                    Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord", "Reverse" }, ModifierChance = 1f
+                }
+            }
+        };
         AddChild(_game);
-        // Unstruck enemies walk through; life loss is driven by hand in CheckLastLifeAndExit.
-        _game.GetNode<LivesManager>("LivesManager").Enabled = false;
         _overdrive = _game.GetNode<OverdriveController>("Overdrive");
         _grade = _game.GetNode<ColorGradeController>("ColorGrade");
         _score = _game.GetNode<ScoreManager>("ScoreManager");
@@ -63,8 +71,8 @@ public partial class OverdriveTest : Node
     {
         await Kill();
         await Kill();
-        Check(Math.Abs(_overdrive.Meter.Charge - 2 * OverdriveMeter.PerfectCharge) < 1e-6, $"Two Perfects charged {_overdrive.Meter.Charge}.");
-        Check(Bar() == 12 && Label().Text == "OVERDRIVE", $"HUD shows {Bar()} '{Label().Text}'.");
+        Check(Math.Abs(_overdrive.Meter.Charge - 2 * OverdriveMeter.KillCharge) < 1e-6, $"Two kills charged {_overdrive.Meter.Charge}.");
+        Check(Bar() == 16 && Label().Text == "OVERDRIVE", $"HUD shows {Bar()} '{Label().Text}'.");
         PressOverdrive();
         await Frame();
         Check(!_overdrive.IsActive, "Overdrive started before the meter was full.");
@@ -85,9 +93,14 @@ public partial class OverdriveTest : Node
         await Wait(0.3);
         Check(_grade.Weight > 0.99f, $"Crimson grade at {_grade.Weight} after 0.4 real seconds.");
 
+        await Until(() => _spawner.ActiveEnemies.Any(e => e.Combo.Modifier == ComboModifier.None && !e.Combo.HasChord));
+        var spawned = _spawner.ActiveEnemies.Last();
+        Check(spawned.Combo.Modifier == ComboModifier.None && !spawned.Combo.HasChord,
+            "Overdrive spawns must use mastered types only (no newest type, no modifiers).");
+
         var charge = _overdrive.Meter.Charge;
         await Kill();
-        Check(_overdrive.Meter.Charge == charge, "Hits must not charge the meter during Overdrive.");
+        Check(_overdrive.Meter.Charge == charge, "Kills must not charge the meter during Overdrive.");
         await Until(() => Engine.TimeScale > 0.1);
         Check(Math.Abs(Engine.TimeScale - OverdriveMeter.TimeScale) < 1e-6, $"Hit-stop returned to {Engine.TimeScale}, not 0.6.");
         Check(Label().Text == "OVERDRIVE ×2", $"Active HUD shows '{Label().Text}'.");
@@ -96,18 +109,18 @@ public partial class OverdriveTest : Node
     private async Task CheckWrongKeyEnds()
     {
         await Until(() => _spawner.ActiveEnemies.Count > 0);
-        // Through the real input path, in a lane with nobody arriving in it: a miss.
-        var empty = Enum.GetValues<GameKey>().First(key =>
-            _spawner.ActiveEnemies.All(e => e.Lane != Lanes.FromKeys(new[] { key })));
-        var action = empty switch
+        // Through the real input path, with a key no visible enemy starts with (else smart targeting retargets).
+        var wrong = Enum.GetValues<GameKey>().First(key => _spawner.ActiveEnemies.All(e => e.FirstKey != key));
+        var action = wrong switch
         {
-            GameKey.Up => "dir_up", GameKey.Down => "dir_down", GameKey.Left => "dir_left", _ => "dir_right"
+            GameKey.Up => "dir_up", GameKey.Down => "dir_down", GameKey.Left => "dir_left", GameKey.Right => "dir_right",
+            GameKey.A => "act_a", GameKey.B => "act_b", GameKey.C => "act_c", _ => "act_d"
         };
         Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
         await Frame();
         Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
         await Until(() => !_overdrive.IsActive);
-        Check(!_overdrive.IsActive && Engine.TimeScale == 1d && !_score.IsOverdriveActive, "A miss must end Overdrive.");
+        Check(!_overdrive.IsActive && Engine.TimeScale == 1d && !_score.IsOverdriveActive, "A wrong key must end Overdrive.");
         Check(!_music.IsLowPassEnabled && HeroRim() < 0.2f, "Overdrive effects leaked after it ended.");
         await Wait(0.5);
         Check(_grade.Weight < 0.01f, $"Grade did not return to Night ({_grade.Weight}).");
@@ -144,7 +157,7 @@ public partial class OverdriveTest : Node
     {
         while (!_overdrive.Meter.IsFull)
         {
-            _overdrive.Meter.RecordHit(Judgment.Perfect);
+            _overdrive.Meter.RecordKill(OverdriveMeter.BigComboGlyphs);
         }
 
         _game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1d, true, false);
@@ -154,7 +167,21 @@ public partial class OverdriveTest : Node
     {
         await Until(() => _spawner.ActiveEnemies.Count > 0);
         var enemy = _spawner.ActiveEnemies[0];
-        Check(RhythmKit.Strike(_game, enemy) == Judgment.Perfect, "An on-beat strike was not Perfect.");
+        foreach (var phase in enemy.Combo.ExpectedInputs())
+        {
+            foreach (var element in phase.Elements)
+            {
+                if (element is Chord chord)
+                {
+                    enemy.Feed(new InputFrame(chord.Keys.ToArray(), Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
+                }
+                else
+                {
+                    Press(enemy, ((Tap)element).Key);
+                }
+            }
+        }
+
         Check(!enemy.IsActive, "Kill failed.");
         await Frame();
     }
@@ -174,6 +201,9 @@ public partial class OverdriveTest : Node
         Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = true });
         Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = false });
     }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
 
     private async Task Until(Func<bool> condition)
     {

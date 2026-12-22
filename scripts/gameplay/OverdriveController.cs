@@ -42,6 +42,7 @@ public partial class OverdriveController : Node
         _hero = GetNode<HeroAnimator>("%Player");
         _combat = GetNode<CombatFeedback>("%CombatFeedback");
         _events = GetNode<Events>("/root/Events");
+        _spawner.EnemyDefeated += OnDefeated;
         _events.GameOver += OnGameOver;
         UpdateHud();
     }
@@ -51,16 +52,15 @@ public partial class OverdriveController : Node
         ArgumentNullException.ThrowIfNull(run);
         _run = run;
         _run.MistakeMade += OnMistake;
-        _run.HitRecorded += OnHit;
     }
 
     public override void _ExitTree()
     {
+        _spawner.EnemyDefeated -= OnDefeated;
         _events.GameOver -= OnGameOver;
         if (_run is not null)
         {
             _run.MistakeMade -= OnMistake;
-            _run.HitRecorded -= OnHit;
         }
 
         // Time scale is global: never leak the slow-motion into the menu or the next run.
@@ -99,10 +99,13 @@ public partial class OverdriveController : Node
         UpdateHud();
     }
 
-    private void OnHit(Judgment judgment)
+    private void OnDefeated(EnemyController enemy)
     {
-        _meter.RecordHit(judgment);
-        UpdateHud();
+        if (!enemy.IsDecoy)
+        {
+            _meter.RecordKill(enemy.Combo.GlyphCount);
+            UpdateHud();
+        }
     }
 
     private void OnMistake()

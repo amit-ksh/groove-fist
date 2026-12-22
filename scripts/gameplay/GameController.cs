@@ -1,5 +1,6 @@
-using System;
+using System.Collections.Generic;
 using Godot;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
@@ -7,16 +8,12 @@ using RoninRumble.Ui;
 
 namespace RoninRumble.Gameplay;
 
-/// <summary>
-/// The rhythm loop (GDD 3–5): each press strikes the lane its keys point to, timed from when the key went down. The
-/// enemy in that lane arriving nearest the press is judged; nothing within the Good window is a miss.
-/// </summary>
 public partial class GameController : Node
 {
+    private readonly List<TargetSelector.Candidate> _candidates = new();
     private InputBuffer _inputBuffer = null!;
     private EnemySpawner _enemySpawner = null!;
     private DifficultyDirector _difficultyDirector = null!;
-    private RhythmConductor _conductor = null!;
     private ScoreManager _scoreManager = null!;
     private LivesManager _livesManager = null!;
     private HudController _hud = null!;
@@ -27,15 +24,13 @@ public partial class GameController : Node
     private HeroAnimator _player = null!;
     private Tween? _dashTween;
     private Vector3 _playerHomePosition;
+    private EnemyController? _target;
     private double _elapsedRunSeconds;
     private bool _gameOverShown;
+    private bool _lockedOn;
     private int _displayedLives = RunState.StartingLives;
 
-    /// <summary>A strike landed: the enemy, its judgement, and whether it was the last hit.</summary>
-    public event Action<EnemyController, Judgment, bool>? Struck;
-
-    /// <summary>A strike found nothing in its window (the lane, if the keys named one).</summary>
-    public event Action<int?>? Missed;
+    public event System.Action? MissedWithoutTarget;
 
     public int LivesRemaining => _runState.Lives;
     public int ActiveEnemyCount => _enemySpawner.ActiveEnemies.Count;
@@ -45,7 +40,6 @@ public partial class GameController : Node
         _inputBuffer = GetNode<InputBuffer>("%InputBuffer");
         _enemySpawner = GetNode<EnemySpawner>("%EnemySpawner");
         _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
-        _conductor = GetNode<RhythmConductor>("%Conductor");
         _scoreManager = GetNode<ScoreManager>("%ScoreManager");
         _livesManager = GetNode<LivesManager>("%LivesManager");
         _hud = GetNode<HudController>("%Hud");
@@ -59,10 +53,12 @@ public partial class GameController : Node
         GetNode<OverdriveController>("%Overdrive").Initialize(_runState);
         _playerHomePosition = _player.GlobalPosition;
         _inputBuffer.FrameEmitted += OnInputFrameEmitted;
+        _enemySpawner.EnemyRemoved += OnEnemyRemoved;
         _enemySpawner.EnemyDefeated += OnEnemyDefeated;
         _runState.Changed += PublishRunStateChanged;
         _runState.MilestoneReached += _events.PublishStreakMilestone;
         _events.RunStateChanged += OnRunStateChanged;
+        _events.StreakMilestoneReached += OnStreakMilestoneReached;
         _events.GameOver += OnGameOver;
         _hud.UpdateRunState(_runState);
         _hud.SetWave(_difficultyDirector.CurrentWave, (int)(_difficultyDirector.WaveProgress * 100d));
@@ -77,6 +73,7 @@ public partial class GameController : Node
 
         if (_enemySpawner is not null)
         {
+            _enemySpawner.EnemyRemoved -= OnEnemyRemoved;
             _enemySpawner.EnemyDefeated -= OnEnemyDefeated;
         }
 
@@ -89,70 +86,106 @@ public partial class GameController : Node
         if (_events is not null)
         {
             _events.RunStateChanged -= OnRunStateChanged;
+            _events.StreakMilestoneReached -= OnStreakMilestoneReached;
             _events.GameOver -= OnGameOver;
         }
     }
 
     public override void _Process(double delta)
     {
-        if (!_runState.IsGameOver)
+        if (_runState.IsGameOver)
         {
-            _elapsedRunSeconds += delta;
+            return;
+        }
+
+        _elapsedRunSeconds += delta;
+        if (_target?.HasStartedCombo != true && !_lockedOn)
+        {
+            SelectTarget(null);
         }
     }
 
-    /// <summary>Judges a press of <paramref name="keys"/> made at <paramref name="pressTime"/> on the conductor's clock.</summary>
-    public Judgment Strike(System.Collections.Generic.IReadOnlyList<GameKey> keys, double pressTime)
+    public override void _UnhandledInput(InputEvent inputEvent)
     {
-        if (_runState.IsGameOver || !_conductor.Running)
+        if (_runState.IsGameOver || !inputEvent.IsActionPressed("lock_on") || inputEvent is InputEventKey { Echo: true })
         {
-            return Judgment.Miss;
+            return;
         }
 
-        var lane = Lanes.FromKeys(keys);
-        var enemy = lane is { } value ? _enemySpawner.FindInLane(value, pressTime) : null;
-        var judgment = enemy is null ? Judgment.Miss : Judge.Of(enemy.OffsetFrom(pressTime), _enemySpawner.WindowScale);
-        if (enemy is null || judgment == Judgment.Miss)
+        GetViewport().SetInputAsHandled();
+        CollectCandidates();
+        var currentId = _target is { IsActive: true } ? _target.Id : (int?)null;
+        if (TargetSelector.NextClockwise(_candidates, currentId) is { } id && FindEnemy(id) is { } enemy)
         {
-            _runState.RecordMiss();
-            _hud.ShowJudgment(Judgment.Miss);
-            Missed?.Invoke(lane);
-            return Judgment.Miss;
+            SetTarget(enemy);
+            _lockedOn = true;
         }
-
-        if (enemy.IsDecoy)
-        {
-            // GDD 7: striking a Phantom is a miss; it walks on and passes regardless.
-            _runState.RecordDecoyStruck();
-            _hud.ShowJudgment(Judgment.Miss);
-            _player.Strike(enemy.GlobalPosition, false);
-            Missed?.Invoke(lane);
-            return Judgment.Miss;
-        }
-
-        _scoreManager.RecordHit(judgment);
-        _hud.ShowJudgment(judgment);
-        var position = enemy.GlobalPosition;
-        _player.Strike(position, Lanes.IsDiagonal(enemy.Lane));
-        StartPlayerDash(position);
-        _enemySpawner.Strike(enemy);
-        Struck?.Invoke(enemy, judgment, !enemy.IsActive);
-        return judgment;
     }
 
     private void OnInputFrameEmitted(InputFrame emittedFrame)
     {
-        var realNow = Time.GetTicksUsec() / 1_000_000.0;
-        while (_inputBuffer.TryDequeue(realNow, out var frame))
+        while (_inputBuffer.TryDequeue(Time.GetTicksUsec() / 1_000_000.0, out var frame))
         {
-            if (frame.Pressed.Count > 0)
+            ProcessInputFrame(frame);
+        }
+    }
+
+    private void ProcessInputFrame(InputFrame frame)
+    {
+        if (_runState.IsGameOver)
+        {
+            return;
+        }
+
+        GameKey? firstPressedKey = frame.Pressed.Count == 0 ? null : frame.Pressed[0];
+        SelectTarget(firstPressedKey);
+        var result = _target?.Feed(frame) ?? MatchResult.Failed;
+        if (frame.Pressed.Count > 0)
+        {
+            _runState.RecordInput(result != MatchResult.Failed);
+            if (result == MatchResult.Failed && _target is null)
             {
-                Strike(frame.Pressed, _conductor.GameTimeAt(frame.Timestamp));
+                MissedWithoutTarget?.Invoke();
             }
         }
     }
 
-    private void OnEnemyDefeated(EnemyController enemy) => _runState.RecordKill();
+    private void SelectTarget(GameKey? firstPressedKey)
+    {
+        CollectCandidates();
+        var currentTargetId = _target is { IsActive: true } ? _target.Id : (int?)null;
+        var isLocked = _target?.HasStartedCombo == true || _lockedOn && currentTargetId is not null;
+        var targetId = TargetSelector.Select(_candidates, currentTargetId, firstPressedKey, isLocked);
+        var target = targetId is { } id ? FindEnemy(id) : null;
+        SetTarget(target);
+    }
+
+    private void CollectCandidates()
+    {
+        _candidates.Clear();
+        var enemies = _enemySpawner.ActiveEnemies;
+        for (var index = 0; index < enemies.Count; index++)
+        {
+            var enemy = enemies[index];
+            if (!enemy.IsActive)
+            {
+                continue;
+            }
+
+            var displacement = enemy.GlobalPosition - _player.GlobalPosition;
+            displacement.Y = 0f;
+            // Clockwise as seen from the camera, which looks north (-Z): 0 = up, tau/4 = right.
+            var angle = Mathf.PosMod(Mathf.Atan2(displacement.X, -displacement.Z), Mathf.Tau);
+            _candidates.Add(new TargetSelector.Candidate(
+                enemy.Id, displacement.LengthSquared(), enemy.FirstKey, true, enemy.IsDecoy, angle));
+        }
+    }
+
+    private void OnEnemyDefeated(EnemyController enemy)
+    {
+        _player.Strike(enemy.GlobalPosition, enemy.Combo.HasChord);
+        StartPlayerDash(enemy.GlobalPosition);
+    }
 
     private void OnRunStateChanged(RunState runState)
     {
@@ -171,6 +204,8 @@ public partial class GameController : Node
 
     private void PublishRunStateChanged() => _events.PublishRunStateChanged(_runState);
 
+    private void OnStreakMilestoneReached(int streak) => GD.Print($"Streak milestone: {streak}");
+
     private void OnGameOver(RunState runState)
     {
         if (_gameOverShown)
@@ -186,18 +221,53 @@ public partial class GameController : Node
         GetTree().Paused = true;
     }
 
-    /// <summary>The hero lunges to the ring edge, slashes and springs back to the centre.</summary>
+    private void OnEnemyRemoved(EnemyController enemy)
+    {
+        if (_target == enemy)
+        {
+            _lockedOn = false;
+            SetTarget(null);
+        }
+    }
+
+    private void SetTarget(EnemyController? enemy)
+    {
+        if (_target == enemy)
+        {
+            return;
+        }
+
+        _target?.SetTargeted(false);
+        _target = enemy;
+        _target?.SetTargeted(true);
+        if (_target is not null)
+        {
+            _player.FaceToward(_target.GlobalPosition);
+        }
+    }
+
+    private EnemyController? FindEnemy(int id)
+    {
+        var enemies = _enemySpawner.ActiveEnemies;
+        for (var index = 0; index < enemies.Count; index++)
+        {
+            if (enemies[index].Id == id && enemies[index].IsActive)
+            {
+                return enemies[index];
+            }
+        }
+
+        return null;
+    }
+
     private void StartPlayerDash(Vector3 enemyPosition)
     {
-        var toward = enemyPosition - _playerHomePosition;
-        toward.Y = 0f;
-        var reach = _playerHomePosition + toward.LimitLength(EnemyController.RingRadius - 0.6f);
         _dashTween?.Kill();
         _dashTween = CreateTween();
-        _dashTween.TweenProperty(_player, "global_position", reach, 0.09)
+        _dashTween.TweenProperty(_player, "global_position", enemyPosition, 0.125)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.Out);
-        _dashTween.TweenProperty(_player, "global_position", _playerHomePosition, 0.16)
+        _dashTween.TweenProperty(_player, "global_position", _playerHomePosition, 0.125)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.In);
     }

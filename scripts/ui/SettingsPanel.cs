@@ -53,6 +53,8 @@ public partial class SettingsPanel : Control
         var access = Column(columns, "ACCESSIBILITY");
         AddSlider(access, "Screen shake", current.ShakeScale, value => _settingsService.CurrentSettings with { ShakeScale = value });
         AddToggle(access, "Reduce flashes", current.ReduceFlashes, on => _settingsService.CurrentSettings with { ReduceFlashes = on });
+        AddGlyphSize(access, current.GlyphSize);
+        AddToggle(access, "High-contrast tags", current.HighContrast, on => _settingsService.CurrentSettings with { HighContrast = on });
         AddToggle(access, "Assist: slower, unranked", current.AssistMode, on => _settingsService.CurrentSettings with { AssistMode = on });
 
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -124,6 +126,43 @@ public partial class SettingsPanel : Control
         var toggle = UiStyle.CreateToggle(text, initialValue);
         toggle.Toggled += on => _settingsService.Update(change(on));
         content.AddChild(toggle);
+    }
+
+    /// <summary>
+    /// S/M/L as exclusive toggle buttons. Exclusivity is handled here rather than by a C#-created ButtonGroup,
+    /// whose wrapper Godot 4.3 can finalise after the engine has already freed it (a fatal crash on close).
+    /// </summary>
+    private void AddGlyphSize(VBoxContainer content, GlyphSize initial)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        var label = UiStyle.CreateLabel("Glyph size", 17, UiStyle.Text);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(label);
+        var buttons = new Button[3];
+        foreach (var size in Enum.GetValues<GlyphSize>())
+        {
+            var button = UiStyle.CreateButton(size.ToString()[..1]);
+            button.Name = $"Glyph{size}";
+            button.CustomMinimumSize = new Vector2(56, 38);
+            button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            button.ToggleMode = true;
+            button.ButtonPressed = size == initial;
+            button.Pressed += () =>
+            {
+                foreach (var other in buttons)
+                {
+                    other.SetPressedNoSignal(other == button);
+                }
+
+                _settingsService.Update(_settingsService.CurrentSettings with { GlyphSize = size });
+            };
+            buttons[(int)size] = button;
+            row.AddChild(button);
+        }
+
+        content.AddChild(row);
     }
 
     private void OpenControls()

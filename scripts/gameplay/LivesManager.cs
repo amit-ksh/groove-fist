@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 
 namespace RoninRumble.Gameplay;
@@ -7,6 +8,7 @@ namespace RoninRumble.Gameplay;
 public partial class LivesManager : Node
 {
     private const double InvulnerabilitySeconds = 1d;
+    private const float ContactKnockbackFraction = 0.15f;
 
     private EnemySpawner _enemySpawner = null!;
     private DifficultyDirector _difficultyDirector = null!;
@@ -45,7 +47,8 @@ public partial class LivesManager : Node
 
     private void OnEnemyContacted(EnemyController enemy)
     {
-        if (_runState is null || _runState.IsGameOver || !Enabled)
+        // Decoys walk through the hero harmlessly; ScoreManager pays the restraint bonus.
+        if (_runState is null || _runState.IsGameOver || enemy.IsDecoy || !Enabled)
         {
             return;
         }
@@ -57,10 +60,11 @@ public partial class LivesManager : Node
         }
 
         _invulnerableUntil = now + InvulnerabilitySeconds;
+        _enemySpawner.KnockBackActiveEnemies(ContactKnockbackFraction);
         _runState.LoseLife();
     }
 
-    private void OnWaveChanged(RhythmWave settings)
+    private void OnWaveChanged(WaveSettings settings)
     {
         while (_runState.WaveReached < settings.Wave)
         {

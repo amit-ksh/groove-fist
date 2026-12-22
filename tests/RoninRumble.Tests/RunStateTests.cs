@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using RoninRumble.Gameplay.Core;
 using Xunit;
 
@@ -7,134 +7,157 @@ namespace RoninRumble.Tests;
 public sealed class RunStateTests
 {
     [Fact]
-    public void HitsScoreAndExtendTheStreak()
+    public void RecordKillAddsPointsAndAdvancesTheCurrentAndBestStreaks()
     {
         var state = new RunState();
-        state.RecordHit(Judgment.Perfect, 300);
-        state.RecordHit(Judgment.Good, 105);
-        Assert.Equal(405, state.Score);
-        Assert.Equal(2, state.Streak);
+
+        state.RecordKill(150);
+        state.RecordKill(225);
+
+        Assert.Equal(375, state.Score);
+        Assert.Equal(2, state.CleanKills);
         Assert.Equal(2, state.BestStreak);
-        Assert.Equal((1, 0, 1), (state.Perfects, state.Greats, state.Goods));
-        Assert.Equal(0, state.Kills);
-        state.RecordKill();
+        Assert.Equal(2, state.Kills);
+    }
+
+    [Fact]
+    public void WrongInputResetsTheStreakAndContributesToAccuracy()
+    {
+        var state = new RunState();
+        state.RecordKill(100);
+        state.RecordInput(true);
+        state.RecordInput(true);
+
+        state.RecordInput(false);
+
+        Assert.Equal(0, state.CleanKills);
+        Assert.Equal(3, state.InputAttempts);
+        Assert.Equal(2, state.CorrectInputs);
+        Assert.Equal(200d / 3d, state.AccuracyPercent, 5);
+    }
+
+    [Fact]
+    public void LifeLossResetsStreakAndEndsTheRunAtZeroLives()
+    {
+        var state = new RunState();
+        state.RecordKill(100);
+        state.LoseLife();
+        state.LoseLife();
+
+        Assert.Equal(1, state.Lives);
+        Assert.Equal(0, state.CleanKills);
+        Assert.False(state.IsGameOver);
+
+        state.LoseLife();
+
+        Assert.Equal(0, state.Lives);
+        Assert.True(state.IsGameOver);
+    }
+
+    [Fact]
+    public void ScoreThresholdsAwardLivesAndRespectTheMaximum()
+    {
+        var state = new RunState();
+        state.AddPoints(150_000);
+
+        Assert.Equal(5, state.Lives);
+
+        state.LoseLife();
+        state.AddPoints(50_000);
+
+        Assert.Equal(5, state.Lives);
+    }
+
+    [Fact]
+    public void WaveAdvanceAwardsClearAndNoHitBonusesAndResetsWaveDamage()
+    {
+        var state = new RunState();
+
+        state.AdvanceWave();
+        Assert.Equal(2, state.WaveReached);
+        Assert.Equal(3_000, state.Score);
+
+        state.LoseLife();
+        state.AdvanceWave();
+
+        Assert.Equal(3, state.WaveReached);
+        Assert.Equal(6_000, state.Score);
+    }
+
+    [Fact]
+    public void StrikingADecoyResetsTheStreakWithoutScoring()
+    {
+        var state = new RunState();
+        state.RecordKill(100);
+        state.RecordKill(100);
+
+        state.RecordDecoyStruck();
+
+        Assert.Equal(200, state.Score);
+        Assert.Equal(0, state.CleanKills);
+        Assert.Equal(2, state.BestStreak);
+        Assert.Equal(2, state.Kills);
+    }
+
+    [Fact]
+    public void DecoyPassAwardsBonusWithoutAdvancingTheKillStreak()
+    {
+        var state = new RunState();
+        state.RecordKill(100);
+
+        state.RecordDecoyPassed();
+
+        Assert.Equal(350, state.Score);
+        Assert.Equal(1, state.CleanKills);
         Assert.Equal(1, state.Kills);
     }
 
     [Fact]
-    public void AMissResetsTheStreakAndCountsAgainstAccuracy()
+    public void CleanKillMilestonesAreRaisedAtTheirExactStreaks()
     {
         var state = new RunState();
-        var mistakes = 0;
-        state.MistakeMade += () => mistakes++;
-        state.RecordHit(Judgment.Great, 200);
-        state.RecordHit(Judgment.Great, 210);
-        state.RecordMiss();
-        Assert.Equal(0, state.Streak);
-        Assert.Equal(2, state.BestStreak);
-        Assert.Equal(1, mistakes);
-        Assert.Equal(200d / 3d, state.AccuracyPercent, 6);
-    }
+        var milestones = new List<int>();
+        state.MilestoneReached += milestones.Add;
 
-    [Fact]
-    public void AMissIsNotAHit()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RunState().RecordHit(Judgment.Miss, 0));
-    }
-
-    [Fact]
-    public void LifeLossResetsTheStreakAndEndsTheRunAtZeroLives()
-    {
-        var state = new RunState();
-        state.RecordHit(Judgment.Perfect, 300);
-        state.LoseLife();
-        Assert.Equal(0, state.Streak);
-        state.LoseLife();
-        state.LoseLife();
-        Assert.True(state.IsGameOver);
-        state.LoseLife();
-        Assert.Equal(0, state.Lives);
-    }
-
-    [Fact]
-    public void ScoreThresholdsAwardLivesUpToTheMaximum()
-    {
-        var state = new RunState();
-        state.AddPoints(RunState.ExtraLifeScoreInterval);
-        Assert.Equal(4, state.Lives);
-        state.AddPoints(RunState.ExtraLifeScoreInterval * 3);
-        Assert.Equal(RunState.MaximumLives, state.Lives);
-    }
-
-    [Fact]
-    public void WaveAdvanceAwardsTheClearAndNoHitBonuses()
-    {
-        var state = new RunState();
-        state.AdvanceWave();
-        Assert.Equal(3_000, state.Score);
-        state.LoseLife();
-        state.AdvanceWave();
-        Assert.Equal(6_000, state.Score);
-        Assert.Equal(3, state.WaveReached);
-    }
-
-    [Fact]
-    public void StrikingADecoyIsAMissWithoutPoints()
-    {
-        var state = new RunState();
-        var mistakes = 0;
-        state.MistakeMade += () => mistakes++;
-        state.RecordHit(Judgment.Perfect, 300);
-        state.RecordDecoyStruck();
-        Assert.Equal(300, state.Score);
-        Assert.Equal(0, state.Streak);
-        Assert.Equal(1, mistakes);
-        Assert.Equal(2, state.InputAttempts);
-    }
-
-    [Fact]
-    public void LettingADecoyPassPaysWithoutTouchingTheStreak()
-    {
-        var state = new RunState();
-        state.RecordHit(Judgment.Good, 100);
-        state.RecordDecoyPassed();
-        Assert.Equal(100 + RunState.DecoyPassBonus, state.Score);
-        Assert.Equal(1, state.Streak);
-    }
-
-    [Fact]
-    public void StreakMilestonesFireAtTheirExactCounts()
-    {
-        var state = new RunState();
-        var reached = new System.Collections.Generic.List<int>();
-        state.MilestoneReached += reached.Add;
-        for (var hit = 0; hit < 26; hit++)
+        for (var index = 0; index < 25; index++)
         {
-            state.RecordHit(Judgment.Good, 0);
+            state.RecordKill(0);
         }
 
-        Assert.Equal(new[] { 10, 25 }, reached);
+        Assert.Equal(new[] { 10, 25 }, milestones);
     }
 
     [Fact]
-    public void AccuracyIsFullBeforeAnyStrike()
-    {
-        Assert.Equal(100d, new RunState().AccuracyPercent);
-    }
-
-    [Fact]
-    public void NothingChangesAfterGameOver()
+    public void AccuracyIsPerfectUntilAnInputAttemptIsRecorded()
     {
         var state = new RunState();
+
+        Assert.Equal(100d, state.AccuracyPercent);
+
+        state.RecordInput(false);
+
+        Assert.Equal(0d, state.AccuracyPercent);
+    }
+
+    [Fact]
+    public void RunStateCannotChangeAfterGameOver()
+    {
+        var state = new RunState();
+        state.AddPoints(49_000);
         state.LoseLife();
         state.LoseLife();
         state.LoseLife();
-        state.RecordHit(Judgment.Perfect, 1_000);
-        state.RecordMiss();
-        state.RecordKill();
+
+        state.AddPoints(1_000);
+        state.RecordKill(1_000);
+        state.RecordInput(true);
         state.AdvanceWave();
-        Assert.Equal(0, state.Score);
-        Assert.Equal(0, state.InputAttempts);
+
+        Assert.True(state.IsGameOver);
+        Assert.Equal(0, state.Lives);
+        Assert.Equal(49_000, state.Score);
+        Assert.Equal(0, state.Kills);
         Assert.Equal(1, state.WaveReached);
+        Assert.Equal(0, state.InputAttempts);
     }
 }

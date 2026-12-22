@@ -92,7 +92,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 
 ## Phase 5 — Redesign 🟢
 
-The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of painted feature animation with original designs only, then rhythm combat instead of combo typing (Step 23). ART_STYLE §11 is the visual target from Step 22 on; §10 records the retro pass it replaces.
+The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of the Arcane animated series with original designs only, and target-only combo tags. ART_STYLE §11 is the target from Step 22 on; §10 records the retro pass it replaces.
 
 ### Step 17. Rename and waves ✅
 - The game is called Ronin Rumble everywhere (window, menu, export, code namespace, docs). Difficulty levels are called **waves** in the UI, the code, the data and the docs.
@@ -117,21 +117,25 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 - No pixel pass or dither. Hand-painted, brush-stroke textures for the plaza and buildings (stone, brass, wood, smog), a painterly post filter, warm-against-cool lighting with glowing blue arcane lamps, characters shaded like painted figures, and OFL serif/sans fonts with the pad glyphs.
 - **Accept:** a screenshot reads as a painting at 720p and 1080p; UI text is sharp; 60 FPS with 8 enemies.
 
-### Step 23. Rhythm combat
-- **User decision:** the combo-typing loop is replaced by rhythm combat in the genre of the user's reference video, as an original design (GDD 3–7). The game's own beat clock schedules every enemy to reach the hero's ring on a beat from one of 8 lanes; the player strikes that direction (two keys for a diagonal) and is judged Perfect, Great, Good or Miss. Combos, tags, targeting, lock-on and the action keys are removed. Jacket colours name each lane's keys; the ring pulses on the beat and lights each lane as an enemy closes in. Every enemy type, the tutorial, Overdrive, Practice, settings and the tests move to the new loop.
-- **Accept:** every arrival lands on the beat grid; presses are judged from their key-down time at any frame rate; all unit and scene tests pass.
+### Step 23. Rhythm combat ↩ (reverted in Step 27)
+- Tried a rhythm loop (strike the lane on the beat) in place of combo typing. After playing it the user preferred combo typing.
 
-### Step 24. Painted animation and effects
-- Character animation stepped "on twos" (12 poses a second) like painted feature animation, brush-textured slash smears and impact bursts, arcane sparks, and a hit flash that respects Reduce flashes.
-- **Accept:** strikes read clearly at 60 FPS with 8 enemies; motion is visibly stepped; the combat scene tests still pass.
+### Step 24. Painted animation and effects ✅
+- Animation stepped on twos, brush-broken slash smears in teal and gold, gold sparks, and an impact frame on big kills (off with Reduce flashes).
 
-### Step 25. Title screen and UI
-- A painted title screen with an original arcane-styled logo, then the main menu. Menus, HUD, Game Over and pause reskinned in brass, deep teal and gold with the display serif.
-- **Accept:** keyboard-only and gamepad-only navigation still work; nothing overlaps at 720p and 1080p.
+### Step 25. Title screen and UI ✅
+- A painted title screen with an original logo, then the main menu; menus, HUD, Game Over and pause in brass, deep teal and gold with the display serif.
 
-### Step 26. Redesign verification
-- Gameplay review of full runs, perf on the benchmark (including 60 FPS at 1080p), release export, and the docs brought up to date.
-- **Accept:** all tests pass, 60 FPS with 8 enemies, release build launches, plays and quits cleanly.
+### Step 26. Redesign verification ✅
+- UI scales with the window; perf and release export verified.
+
+### Step 27. Combo combat restored, top-down camera
+- **User decision:** the combo-typing gameplay comes back (with Step 21's target-only tags, which fixed the overlap), keeping every visual step since. The camera returns to a high top-down view.
+- **Accept:** all unit and scene tests pass; the whole playfield fits under the camera at 720p and 1080p.
+
+### Step 28. Environment polish
+- The arena loses its low-poly, unfinished feel: shaped building silhouettes (bays, cornices, chimneys, pipes, signs, balconies), bevelled kerbs and barriers, street dressing, lamp light pools and richer materials.
+- **Accept:** a top-down screenshot reads as a finished, detailed painted street at 720p and 1080p; 60 FPS with 8 enemies.
 ---
 
 ## Hackathon timeline (example 48 h)

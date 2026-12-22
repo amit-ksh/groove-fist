@@ -1,6 +1,6 @@
 using System;
+using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
 using Xunit;
 
 namespace RoninRumble.Tests;
@@ -10,24 +10,31 @@ public sealed class KeyPaletteTests
     private const float MinimumColorDistance = 0.35f;
 
     [Fact]
-    public void EveryDirectionHasADistinctColourAndArrow()
+    public void EveryGameKeyHasADistinctColorAndMark()
     {
         var keys = Enum.GetValues<GameKey>();
-        Assert.Equal(4, keys.Length);
-        for (var first = 0; first < keys.Length; first++)
+        var appearances = new KeyAppearance[keys.Length];
+
+        for (var index = 0; index < keys.Length; index++)
         {
-            for (var second = first + 1; second < keys.Length; second++)
+            appearances[index] = KeyPalette.Get(keys[index]);
+        }
+
+        Assert.Equal(8, appearances.Length);
+        for (var first = 0; first < appearances.Length; first++)
+        {
+            Assert.InRange(appearances[first].ShapeId, 0, 7);
+            for (var second = first + 1; second < appearances.Length; second++)
             {
-                var a = KeyPalette.Get(keys[first]);
-                var b = KeyPalette.Get(keys[second]);
-                Assert.True(ColorDistance(a, b) >= MinimumColorDistance, $"{keys[first]} and {keys[second]} look alike.");
-                Assert.NotEqual(a.Symbol, b.Symbol);
+                Assert.True(ColorDistance(appearances[first], appearances[second]) >= MinimumColorDistance);
+                Assert.NotEqual(appearances[first].ShapeId, appearances[second].ShapeId);
+                Assert.NotEqual(appearances[first].Symbol, appearances[second].Symbol);
             }
         }
     }
 
     [Fact]
-    public void UnknownKeysAreRejected()
+    public void UnknownGameKeyIsRejected()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => KeyPalette.Get((GameKey)99));
     }

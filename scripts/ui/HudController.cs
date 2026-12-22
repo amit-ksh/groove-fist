@@ -13,8 +13,6 @@ public partial class HudController : Control
     private ProgressBar _waveProgress = null!;
     private Label _waveBanner = null!;
     private Label _hintLabel = null!;
-    private Label _judgmentLabel = null!;
-    private Tween? _judgmentTween;
     private DeviceGlyphService _glyphs = null!;
     private ProgressBar _overdriveBar = null!;
     private Label _overdriveLabel = null!;
@@ -28,10 +26,6 @@ public partial class HudController : Control
     private static readonly Color OverdriveActive = new("ff2a4d");
     private static readonly Color OverdriveLabel = new(0.85f, 0.95f, 0.93f);
     private static readonly Color PulseDim = new(1f, 1f, 1f, 0.65f);
-    private static readonly Color PerfectColor = new("ffd56b");
-    private static readonly Color GreatColor = new("5ef2e0");
-    private static readonly Color GoodColor = new("f4efe6");
-    private static readonly Color MissColor = new("ff4d5e");
 
     public event System.Action<Vector2, bool>? HeartLost;
 
@@ -53,7 +47,8 @@ public partial class HudController : Control
         var lives = state.Lives == 0 ? "0" : string.Join(" ", new string('♥', state.Lives).ToCharArray());
         _livesLabel.Text = $"LIVES  {lives}";
         _scoreLabel.Text = $"{state.Score:N0}";
-        _streakLabel.Text = $"×{ScoreCalculator.StreakMultiplier(state.Streak):0.0}  STREAK {state.Streak}";
+        var multiplier = System.Math.Min(1d + 0.1d * state.CleanKills, ScoreCalculator.MaximumStreakMultiplier);
+        _streakLabel.Text = $"×{multiplier:0.0}  STREAK {state.CleanKills}";
     }
 
     public void SetWave(int wave, int progressPercent)
@@ -87,31 +82,6 @@ public partial class HudController : Control
             _overdrivePulse.TweenProperty(_overdriveBar, "modulate", Colors.White, 0.35).SetTrans(Tween.TransitionType.Sine);
         }
     }
-
-    /// <summary>GDD 9.2: the judgement pops above the hero, then fades. A new one replaces the last at once.</summary>
-    public void ShowJudgment(Judgment judgment)
-    {
-        EnsureControls();
-        _judgmentLabel.Text = judgment.ToString().ToUpperInvariant();
-        _judgmentLabel.AddThemeColorOverride("font_color", judgment switch
-        {
-            Judgment.Perfect => PerfectColor,
-            Judgment.Great => GreatColor,
-            Judgment.Good => GoodColor,
-            _ => MissColor
-        });
-        _judgmentLabel.PivotOffset = _judgmentLabel.Size * 0.5f;
-        _judgmentLabel.Scale = Vector2.One * (judgment == Judgment.Perfect ? 1.35f : 1.15f);
-        _judgmentLabel.Modulate = Colors.White;
-        _judgmentLabel.Show();
-        _judgmentTween?.Kill();
-        _judgmentTween = CreateTween();
-        _judgmentTween.TweenProperty(_judgmentLabel, "scale", Vector2.One, 0.12).SetTrans(Tween.TransitionType.Back);
-        _judgmentTween.TweenInterval(0.25);
-        _judgmentTween.TweenProperty(_judgmentLabel, "modulate", new Color(1f, 1f, 1f, 0f), 0.25);
-    }
-
-    public string JudgmentText => _judgmentLabel?.Text ?? string.Empty;
 
     /// <summary>Tutorial instructions and one-off hints, below the wave banner and clear of the hero's ring.</summary>
     public void ShowHint(string text)
@@ -161,17 +131,5 @@ public partial class HudController : Control
         _overdriveBar.AddThemeStyleboxOverride("fill", _overdriveFill);
         _overdriveBar.MaxValue = 100;
         _waveProgress.MaxValue = 100;
-        _judgmentLabel = UiStyle.CreateLabel(string.Empty, 44, Colors.White, HorizontalAlignment.Center);
-        _judgmentLabel.Name = "JudgmentLabel";
-        _judgmentLabel.AutowrapMode = TextServer.AutowrapMode.Off;
-        _judgmentLabel.AddThemeConstantOverride("outline_size", 10);
-        _judgmentLabel.AddThemeColorOverride("font_outline_color", new Color(0.06f, 0.04f, 0.08f, 0.9f));
-        _judgmentLabel.SetAnchorsPreset(LayoutPreset.CenterTop);
-        _judgmentLabel.AnchorTop = _judgmentLabel.AnchorBottom = 0.3f;
-        _judgmentLabel.OffsetLeft = -200;
-        _judgmentLabel.OffsetRight = 200;
-        _judgmentLabel.MouseFilter = MouseFilterEnum.Ignore;
-        _judgmentLabel.Hide();
-        AddChild(_judgmentLabel);
     }
 }

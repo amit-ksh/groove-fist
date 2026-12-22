@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
 using RoninRumble.Gameplay.Core;
@@ -42,9 +43,15 @@ public partial class ModelsTest : Node
         var walk = model.GetChild(0).GetNode<AnimationPlayer>("AnimationPlayer");
         Check(walk.IsPlaying() && walk.CurrentAnimation == "Walk", "Enemy is not walking.");
         Check(walk.GetAnimation("Walk").LoopMode == Animation.LoopModeEnum.Linear, "Walk must loop.");
-        CheckAttire(enemy);
-        Check(!Lanes.IsDiagonal(enemy.Lane), "Wave 1 sends straight lanes only.");
-        Check(RhythmKit.Strike(game, enemy) == Judgment.Perfect, "An on-beat strike was not Perfect.");
+        CheckAttire(enemy, enemy.FirstKey);
+
+        var taps = enemy.Combo.ExpectedInputs()[0].Elements;
+        Press(enemy, ((Tap)taps[0]).Key);
+        if (taps.Count > 1)
+        {
+            CheckAttire(enemy, ((Tap)taps[1]).Key);
+            Press(enemy, ((Tap)taps[1]).Key);
+        }
 
         Check(run.Kills == 1, "Kill did not register.");
         Check(!walk.IsPlaying(), "A pooled enemy kept animating.");
@@ -56,7 +63,7 @@ public partial class ModelsTest : Node
         var reused = await NextEnemy(spawner);
         Check(reused == enemy && model.GetChildCount() == 1, "Pool reuse must keep a single cached model.");
         Check(walk.IsPlaying(), "A reused enemy did not walk.");
-        CheckAttire(reused);
+        CheckAttire(reused, reused.FirstKey);
 
         run.LoseLife();
         await Frames(1);
@@ -91,19 +98,16 @@ public partial class ModelsTest : Node
         return sequence;
     }
 
-    /// <summary>The jacket wears the lane's keys: one colour on both halves for a straight lane, two for a diagonal.</summary>
-    private static void CheckAttire(EnemyController enemy)
+    private static void CheckAttire(EnemyController enemy, GameKey key)
     {
-        var keys = Lanes.Keys(enemy.Lane);
+        var appearance = KeyPalette.Get(key);
+        var expected = new Color(appearance.Red, appearance.Green, appearance.Blue);
         var mesh = (MeshInstance3D)enemy.GetNode("Model").FindChildren("*", nameof(MeshInstance3D), true, false)[0];
         var found = 0;
         for (var surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
         {
             if (mesh.Mesh.SurfaceGetMaterial(surface).ResourceName.StartsWith("Attire", StringComparison.Ordinal))
             {
-                var key = mesh.Mesh.SurfaceGetMaterial(surface).ResourceName == "AttireLeft" ? keys[0] : keys[^1];
-                var appearance = KeyPalette.Get(key);
-                var expected = new Color(appearance.Red, appearance.Green, appearance.Blue);
                 var tint = (Color)((ShaderMaterial)mesh.GetSurfaceOverrideMaterial(surface)).GetShaderParameter("tint");
                 Check(tint.IsEqualApprox(expected), $"Attire {tint} does not match key {key} ({expected}).");
                 found++;
@@ -123,6 +127,8 @@ public partial class ModelsTest : Node
         return spawner.ActiveEnemies[0];
     }
 
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
 
     private async Task Frames(int count)
     {

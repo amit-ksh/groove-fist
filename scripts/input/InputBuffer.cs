@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using RoninRumble.Combos;
 
 namespace RoninRumble.Inputs;
 
@@ -10,7 +11,11 @@ public partial class InputBuffer : Node
         (new StringName("dir_up"), GameKey.Up),
         (new StringName("dir_down"), GameKey.Down),
         (new StringName("dir_left"), GameKey.Left),
-        (new StringName("dir_right"), GameKey.Right)
+        (new StringName("dir_right"), GameKey.Right),
+        (new StringName("act_a"), GameKey.A),
+        (new StringName("act_b"), GameKey.B),
+        (new StringName("act_c"), GameKey.C),
+        (new StringName("act_d"), GameKey.D)
     };
 
     private readonly InputFrameBuffer _buffer = new();

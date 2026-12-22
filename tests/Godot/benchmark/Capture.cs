@@ -1,9 +1,9 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Tests;
@@ -11,7 +11,7 @@ namespace RoninRumble.Tests;
 /// <summary>
 /// Windowed screenshot tool for visual review. Saves PNGs of the menu, a busy run and a kill in progress:
 /// Godot --path . tests/Godot/benchmark/Capture.tscn -- out=C:/path/prefix size=1280x720 waves=0
-///     types=Gremlin,Brute approach=12 (beats)
+///     types=Gremlin,Brute unlocks=Tap,Chord,Reverse modifiers=0.5
 /// </summary>
 public partial class Capture : Node
 {
@@ -24,7 +24,9 @@ public partial class Capture : Node
             var size = new Vector2I(1280, 720);
             var waves = 0;
             var types = "Gremlin";
-            var approach = 12f;
+            var unlocks = "Tap,Chord";
+            var modifiers = 0f;
+            var approach = 30f;
             var wait = 2.5;
             foreach (var argument in OS.GetCmdlineUserArgs())
             {
@@ -48,18 +50,24 @@ public partial class Capture : Node
                     case "types":
                         types = pair[1];
                         break;
+                    case "unlocks":
+                        unlocks = pair[1];
+                        break;
                     case "approach":
                         approach = float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
                         break;
                     case "wait":
                         wait = double.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
                         break;
+                    case "modifiers":
+                        modifiers = float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
+                        break;
                 }
             }
 
             DisplayServer.WindowSetSize(size);
             await CaptureMenu();
-            await CaptureRun(waves, CaptureConfig(types, approach), wait);
+            await CaptureRun(waves, CaptureConfig(types, unlocks, modifiers, approach), wait);
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -103,19 +111,15 @@ public partial class Capture : Node
         await Wait(wait);
         await Save("run");
         var overdrive = game.GetNode<OverdriveController>("Overdrive");
-        for (var hit = 0; hit < 12; hit++)
+        for (var kill = 0; kill < 12; kill++)
         {
-            overdrive.Meter.RecordHit(Judgment.Great);
+            overdrive.Meter.RecordKill(1);
         }
 
         game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(overdrive.Meter.Charge, false, false);
         await Wait(0.1);
         await Save("charging");
-        while (!overdrive.Meter.IsFull)
-        {
-            overdrive.Meter.RecordHit(Judgment.Perfect);
-        }
-
+        overdrive.Meter.RecordKill(5);
         game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1, true, false);
         await Wait(0.2);
         await Save("ready");
@@ -123,7 +127,24 @@ public partial class Capture : Node
         Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = false });
         await Wait(0.8);
         await Save("overdrive");
-        RhythmKit.Strike(game, spawner.ActiveEnemies[0]);
+        var target = spawner.ActiveEnemies[0];
+        foreach (var phase in target.Combo.ExpectedInputs())
+        {
+            foreach (var element in phase.Elements)
+            {
+                switch (element)
+                {
+                    case Tap tap:
+                        Press(target, tap.Key);
+                        break;
+                    case Chord chord:
+                        target.Feed(new InputFrame(new[] { chord.Keys[0], chord.Keys[1] }, Array.Empty<GameKey>(),
+                            Time.GetTicksUsec() / 1_000_000d));
+                        break;
+                }
+            }
+        }
+
         await Wait(0.09);
         await Save("slash");
         await Wait(0.6);
@@ -138,8 +159,17 @@ public partial class Capture : Node
         await Save("gameover");
     }
 
-    private static DifficultyConfig CaptureConfig(string types, float approach) =>
-        RhythmKit.Config(types, notesPerBar: 3f, approachBeats: approach, diagonalChance: 0.5f, maxOnScreen: 8, bpm: 70f);
+    private static DifficultyConfig CaptureConfig(string types, string unlocks, float modifiers, float approach)
+    {
+        var wave = new DifficultyWaveData
+        {
+            Wave = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = approach,
+            Unlocks = new Godot.Collections.Array<string>(unlocks.Split(',')),
+            EnemyTypes = new Godot.Collections.Array<string>(types.Split(',')),
+            ModifierChance = modifiers
+        };
+        return new DifficultyConfig { Waves = new Godot.Collections.Array<DifficultyWaveData> { wave } };
+    }
 
     private async Task Save(string name)
     {
@@ -148,6 +178,9 @@ public partial class Capture : Node
         GetViewport().GetTexture().GetImage().SavePng(path);
         GD.Print($"CAPTURE {path}");
     }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
 
     private SignalAwaiter Wait(double seconds) =>
         ToSignal(GetTree().CreateTimer(seconds, true, false, true), SceneTreeTimer.SignalName.Timeout);

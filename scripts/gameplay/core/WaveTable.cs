@@ -1,20 +1,14 @@
 using System;
 using System.Collections.Generic;
+using RoninRumble.Combos;
 
 namespace RoninRumble.Gameplay.Core;
 
-/// <summary>The configured waves, extrapolated past the last one per GDD 8.1 (row 7+).</summary>
 public sealed class WaveTable
 {
-    public const double MinApproachBeats = 3d;
-    public const double MaxNotesPerBar = 6d;
-    public const double MaxOffbeatChance = 0.5d;
-    public const double MaxDoubleChance = 0.35d;
-    public const int MaxOnScreen = 8;
+    private readonly WaveSettings[] _waves;
 
-    private readonly RhythmWave[] _waves;
-
-    public WaveTable(IReadOnlyList<RhythmWave> waves)
+    public WaveTable(IReadOnlyList<WaveSettings> waves)
     {
         ArgumentNullException.ThrowIfNull(waves);
         if (waves.Count == 0)
@@ -22,7 +16,7 @@ public sealed class WaveTable
             throw new ArgumentException("At least one wave must be configured.", nameof(waves));
         }
 
-        _waves = new RhythmWave[waves.Count];
+        _waves = new WaveSettings[waves.Count];
         for (var index = 0; index < waves.Count; index++)
         {
             if (waves[index].Wave != index + 1)
@@ -34,7 +28,7 @@ public sealed class WaveTable
         }
     }
 
-    public RhythmWave Get(int wave)
+    public WaveSettings Get(int wave)
     {
         if (wave < 1)
         {
@@ -47,15 +41,15 @@ public sealed class WaveTable
         }
 
         var last = _waves[^1];
-        var steps = wave - last.Wave;
-        return last with
-        {
-            Wave = wave,
-            ApproachBeats = Math.Max(MinApproachBeats, last.ApproachBeats - 0.25d * steps),
-            NotesPerBar = Math.Min(MaxNotesPerBar, last.NotesPerBar + 0.25d * steps),
-            OffbeatChance = Math.Min(MaxOffbeatChance, last.OffbeatChance + 0.05d * steps),
-            DoubleChance = Math.Min(MaxDoubleChance, last.DoubleChance + 0.05d * steps),
-            MaxOnScreen = Math.Min(MaxOnScreen, last.MaxOnScreen + steps / 2)
-        };
+        var stepsPastLast = wave - last.Wave;
+        return new WaveSettings(
+            wave,
+            last.BudgetMin + 0.75f * stepsPastLast,
+            last.BudgetMax + 0.75f * stepsPastLast,
+            Math.Min(8, last.MaxOnScreen + stepsPastLast / 2),
+            Math.Max(0.6f, last.SpawnInterval - 0.08f * stepsPastLast),
+            Math.Max(2.2f, last.ApproachTime - 0.35f * stepsPastLast),
+            last.Unlocks,
+            Math.Min(0.4f, last.ModifierChance + 0.05f * stepsPastLast));
     }
 }

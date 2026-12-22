@@ -8,8 +8,9 @@ namespace RoninRumble.Tests;
 
 public partial class EnemyContactTest : Node
 {
-    // Wave 1: the first Punk sets out at about 1.9 s and reaches the ring 8 beats later; the next reuses it.
+    // Wave 1: spawn at 2.5 s, contact after 6 s / 0.85 (the targeted enemy walks at 85%), respawn 2.5 s later.
     private const double TimeoutSeconds = 16d;
+    private const float ContactRadius = 0.95f;
     private bool _finished;
 
     public override void _Ready()
@@ -26,25 +27,18 @@ public partial class EnemyContactTest : Node
         spawner.EnemyDefeated += _ => Fail("Contact must not count as a defeat.");
         spawner.EnemyContacted += enemy =>
         {
-            // An unstruck enemy strikes once the late window closes, just inside the ring.
-            if (enemy.GlobalPosition.DistanceTo(player.GlobalPosition) > EnemyController.RingRadius)
+            if (enemy.GlobalPosition.DistanceTo(player.GlobalPosition) > ContactRadius)
             {
-                Fail("Contact occurred outside the hero's ring.");
+                Fail("Contact occurred outside the hero's contact radius.");
             }
 
-            // Only the first contact is checked: later ones can land inside its invulnerability second.
-            contacted ??= enemy;
+            contacted = enemy;
         };
         spawner.EnemyRemoved += enemy =>
         {
-            if (enemy != contacted || returned is not null)
+            if (enemy != contacted || enemy.IsActive || enemy.CollisionLayer != 0 || enemy.CollisionMask != 0)
             {
-                return;
-            }
-
-            if (enemy.IsActive || enemy.Visible)
-            {
-                Fail("Contact should return the enemy to the pool, hidden.");
+                Fail("Contact should return the enemy to the pool with collisions disabled.");
             }
             else if (game.LivesRemaining != 2)
             {
@@ -59,13 +53,17 @@ public partial class EnemyContactTest : Node
         };
         spawner.EnemySpawned += enemy =>
         {
-            if (!enemy.IsActive || !enemy.Visible)
+            if (!enemy.IsActive || enemy.CollisionLayer == 0 || enemy.CollisionMask == 0)
             {
-                Fail("Spawned enemies must be live and visible.");
+                Fail("Spawned enemies must participate in collisions.");
+            }
+            else if (damage.Visible)
+            {
+                Fail("Damage flash persisted until the next spawn.");
             }
             else if (enemy == returned)
             {
-                Finish(0, "PASS: enemy contact at the ring, life loss and pooled reuse.");
+                Finish(0, "PASS: enemy contact, life loss and pooled collision restoration.");
             }
         };
     }

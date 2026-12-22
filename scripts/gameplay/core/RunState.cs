@@ -15,10 +15,7 @@ public sealed class RunState
     public event Action? Changed;
     public event Action<int>? MilestoneReached;
 
-    /// <summary>A strike landed (Overdrive charges on it).</summary>
-    public event Action<Judgment>? HitRecorded;
-
-    /// <summary>A miss or a struck decoy. Overdrive ends on either.</summary>
+    /// <summary>A wrong key or a struck decoy. Overdrive ends on either.</summary>
     public event Action? MistakeMade;
 
     /// <summary>Practice can start above wave 1; wave bonuses then count from the starting wave.</summary>
@@ -34,27 +31,17 @@ public sealed class RunState
 
     public long Score { get; private set; }
     public int Lives { get; private set; } = StartingLives;
-    /// <summary>Hits in a row; any miss, struck decoy or lost life resets it.</summary>
-    public int Streak { get; private set; }
+    public int CleanKills { get; private set; }
     public int BestStreak { get; private set; }
     public int Kills { get; private set; }
     public int WaveReached { get; private set; }
     public int InputAttempts { get; private set; }
     public int CorrectInputs { get; private set; }
-    public int Perfects { get; private set; }
-    public int Greats { get; private set; }
-    public int Goods { get; private set; }
     public bool IsGameOver => Lives == 0;
     public double AccuracyPercent => InputAttempts == 0 ? 100d : CorrectInputs * 100d / InputAttempts;
 
-    /// <summary>A strike that landed: scores, extends the streak and counts toward accuracy.</summary>
-    public void RecordHit(Judgment judgment, long points)
+    public void RecordKill(long points)
     {
-        if (judgment == Judgment.Miss)
-        {
-            throw new ArgumentOutOfRangeException(nameof(judgment), "A miss is not a hit; use RecordMiss.");
-        }
-
         if (points < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(points));
@@ -65,41 +52,20 @@ public sealed class RunState
             return;
         }
 
-        InputAttempts = checked(InputAttempts + 1);
-        CorrectInputs = checked(CorrectInputs + 1);
-        switch (judgment)
-        {
-            case Judgment.Perfect: Perfects++; break;
-            case Judgment.Great: Greats++; break;
-            default: Goods++; break;
-        }
-
         AddPoints(points);
-        Streak = checked(Streak + 1);
-        BestStreak = Math.Max(BestStreak, Streak);
-        HitRecorded?.Invoke(judgment);
-        if (Streak is 10 or 25 or 50 or 100)
-        {
-            MilestoneReached?.Invoke(Streak);
-        }
-
-        Changed?.Invoke();
-    }
-
-    /// <summary>An enemy was defeated (its last hit landed).</summary>
-    public void RecordKill()
-    {
-        if (IsGameOver)
-        {
-            return;
-        }
-
+        CleanKills = checked(CleanKills + 1);
+        BestStreak = Math.Max(BestStreak, CleanKills);
         Kills = checked(Kills + 1);
+
+        if (CleanKills is 10 or 25 or 50 or 100)
+        {
+            MilestoneReached?.Invoke(CleanKills);
+        }
+
         Changed?.Invoke();
     }
 
-    /// <summary>A strike that found nothing in its window: the streak resets.</summary>
-    public void RecordMiss()
+    public void RecordInput(bool correct)
     {
         if (IsGameOver)
         {
@@ -107,10 +73,19 @@ public sealed class RunState
         }
 
         InputAttempts = checked(InputAttempts + 1);
-        Streak = 0;
-        MistakeMade?.Invoke();
+        if (correct)
+        {
+            CorrectInputs = checked(CorrectInputs + 1);
+        }
+        else
+        {
+            CleanKills = 0;
+            MistakeMade?.Invoke();
+        }
+
         Changed?.Invoke();
     }
+
     public void LoseLife()
     {
         if (Lives == 0)
@@ -119,7 +94,7 @@ public sealed class RunState
         }
 
         Lives--;
-        Streak = 0;
+        CleanKills = 0;
         _lifeLostThisWave = true;
         Changed?.Invoke();
     }
@@ -151,7 +126,7 @@ public sealed class RunState
 
     public void RecordDecoyPassed() => AddPoints(DecoyPassBonus);
 
-    /// <summary>Striking a decoy is a miss: no points, and the streak resets.</summary>
+    /// <summary>Attacking a decoy is a mistake: no points, and the clean streak resets.</summary>
     public void RecordDecoyStruck()
     {
         if (IsGameOver)
@@ -159,8 +134,7 @@ public sealed class RunState
             return;
         }
 
-        InputAttempts = checked(InputAttempts + 1);
-        Streak = 0;
+        CleanKills = 0;
         MistakeMade?.Invoke();
         Changed?.Invoke();
     }

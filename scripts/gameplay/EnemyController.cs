@@ -1,103 +1,97 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using RoninRumble.Combos;
 using RoninRumble.Fx;
 using RoninRumble.Gameplay.Core;
+using RoninRumble.Inputs;
 
 namespace RoninRumble.Gameplay;
 
-/// <summary>
-/// One gang member walking in on the beat (GDD 5–7). Its position is a pure function of the conductor's clock: a
-/// straight line from where it set out to the ring, reached exactly at its arrival time, so arrivals never drift.
-/// It is struck, knocked back to return later, passes (decoys), or strikes the hero once the late window closes.
-/// </summary>
 public partial class EnemyController : CharacterBody3D
 {
-    /// <summary>The hero's ring (Player.tscn TargetRing): enemies touch it on their beat.</summary>
-    public const float RingRadius = 2.4f;
-
+    private const float ContactDistance = 0.95f;
     private const float ReferenceWalkSpeed = 2.2f;
-    private const float MinWalkScale = 0.6f;
-    private const float MaxWalkScale = 2.2f;
-    private const float KnockbackDistance = 4.5f;
-
-    /// <summary>
-    /// A press is judged from its key-down but processed once the chord window closes, so an enemy waits this long past
-    /// the late limit before striking; a key-down inside the window always still finds it.
-    /// </summary>
-    public const double ContactGraceSeconds = RoninRumble.Inputs.InputFrameBuffer.ChordWindowSeconds + 0.03;
+    private const float MinWalkScale = 0.75f;
+    private const float MaxWalkScale = 2f;
+    private const float TargetedSpeedFactor = 0.85f;
+    private const float TagClearance = 0.6f;
 
     private readonly Dictionary<PackedScene, ModelView> _models = new();
+    private ComboTagView _tag = null!;
     private Node3D _modelRoot = null!;
     private ModelView? _model;
     private Vector3 _modelRootScale;
-    private RhythmConductor _conductor = null!;
-    private Node3D _hero = null!;
-    private Vector3 _from;
-    private float _fromDistance;
-    private double _departTime;
-    private double _lateLimit;
+    private uint _activeCollisionLayer;
+    private uint _activeCollisionMask;
+    private Node3D? _target;
+    private ComboMatcher? _matcher;
+    private IReadOnlyList<ComboPhase> _expectedPhases = Array.Empty<ComboPhase>();
+    private ApproachPlan _plan;
+    private float _pauseAtRemaining;
+    private double _pauseLeft;
+    private Stride _stride;
+    private double _elapsedApproachSeconds;
     private bool _isActive;
+    private bool _isHolding;
+    private bool _isTargeted;
     private double _summonLeft;
     private double _stepAccumulated;
 
+    private enum Stride
+    {
+        Cruise,
+        Paused,
+        Dash
+    }
+
     public event Action<EnemyController>? Defeated;
     public event Action<EnemyController>? Contacted;
-    public event Action<EnemyController>? Passed;
-    public event Action<EnemyController>? Staggered;
+    public event Action<EnemyController, double>? HoldStarted;
+    public event Action<EnemyController>? HoldEnded;
+    public event Action<EnemyController>? PhaseBroken;
     public event Action<EnemyController>? SummonRequested;
 
     public int Id { get; private set; }
     public EnemyDefinition Definition { get; private set; } = null!;
-    public int Lane { get; private set; }
-    public double ArrivalBeat { get; private set; }
-    public double ArrivalTime { get; private set; }
-    public int HitsLeft { get; private set; }
+    public Combo Combo { get; private set; } = null!;
+    public GameKey FirstKey { get; private set; }
+    public double ElapsedApproachSeconds => _elapsedApproachSeconds;
+    public float EffectiveApproachTimeSeconds { get; private set; }
     public bool IsActive => _isActive;
+    public bool HasStartedCombo { get; private set; }
     public bool IsDecoy => Definition.IsDecoy;
+    public ComboTagView Tag => _tag;
 
     public override void _Ready()
     {
+        _tag = GetNode<ComboTagView>("ComboTagView");
         _modelRoot = GetNode<Node3D>("Model");
         _modelRootScale = _modelRoot.Scale;
-        CollisionLayer = 0;
-        CollisionMask = 0;
+        _activeCollisionLayer = CollisionLayer;
+        _activeCollisionMask = CollisionMask;
     }
 
     public void Deactivate()
     {
         _isActive = false;
+        HasStartedCombo = false;
+        _target = null;
+        _matcher = null;
+        Velocity = Vector3.Zero;
+        CollisionLayer = 0;
+        CollisionMask = 0;
+        UpdateHold();
+        _tag?.SetTargeted(false);
         _model?.Animation?.Stop();
         Hide();
         SetProcess(false);
-    }
-
-    /// <summary>Sets out from <paramref name="distance"/> metres along <paramref name="lane"/> to reach the ring on <paramref name="arrivalBeat"/>.</summary>
-    public void Activate(int id, EnemyDefinition definition, int lane, double arrivalBeat, float distance,
-        RhythmConductor conductor, Node3D hero, double lateLimit, int hits)
-    {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(conductor);
-        ArgumentNullException.ThrowIfNull(hero);
-        Id = id;
-        Definition = definition;
-        _conductor = conductor;
-        _hero = hero;
-        _lateLimit = lateLimit;
-        HitsLeft = Math.Max(1, hits);
-        _summonLeft = definition.SummonInterval;
-        _isActive = true;
-        Show();
-        SetProcess(true);
-        UseModel(definition);
-        _modelRoot.Scale = _modelRootScale * definition.ModelScale;
-        _model!.Armor?.Show();
-        SetOut(lane, arrivalBeat, distance);
+        SetPhysicsProcess(false);
     }
 
     public override void _Process(double delta)
     {
-        if (!_isActive)
+        if (!_isActive || _matcher is null)
         {
             return;
         }
@@ -110,8 +104,17 @@ public partial class EnemyController : CharacterBody3D
             _stepAccumulated = 0d;
         }
 
-        var now = _conductor.Now;
-        if (Definition.SummonInterval > 0f && (_summonLeft -= delta) <= 0d)
+        HandleResult(_matcher.Tick(Time.GetTicksUsec() / 1_000_000.0));
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!_isActive || _target is null)
+        {
+            return;
+        }
+
+        _elapsedApproachSeconds += delta;        if (Definition.SummonInterval > 0f && (_summonLeft -= delta) <= 0d)
         {
             _summonLeft = Definition.SummonInterval;
             if (_model?.Animation is { } caster && caster.HasAnimation("Cast"))
@@ -123,91 +126,214 @@ public partial class EnemyController : CharacterBody3D
             SummonRequested?.Invoke(this);
         }
 
-        if (now > ArrivalTime + _lateLimit + ContactGraceSeconds)
+        var toTarget = _target.GlobalPosition - GlobalPosition;
+        toTarget.Y = 0f;
+        var distance = toTarget.Length();
+        if (distance <= ContactDistance)
         {
             _isActive = false;
-            if (IsDecoy)
-            {
-                Passed?.Invoke(this);
-            }
-            else
-            {
-                Contacted?.Invoke(this);
-            }
-
+            Contacted?.Invoke(this);
             return;
         }
 
-        Place(now);
-    }
-
-    /// <summary>A landed strike. Returns true if it was the last hit; otherwise the enemy is knocked back.</summary>
-    public bool Hit(double returnBeats, int nextLane)
-    {
-        if (!_isActive)
+        if (_stride == Stride.Cruise && distance <= _pauseAtRemaining)
         {
-            return false;
+            // The Dasher's telegraph: stop dead, then burst forward.
+            _stride = Stride.Paused;
+            _pauseLeft = _plan.PauseSeconds;
+            SetWalkSpeed(0f);
         }
 
-        HitsLeft--;
-        if (HitsLeft <= 0)
+        if (_stride == Stride.Paused)
         {
-            _isActive = false;
-            Defeated?.Invoke(this);
-            return true;
+            _pauseLeft -= delta;
+            if (_pauseLeft > 0d)
+            {
+                Velocity = Vector3.Zero;
+                return;
+            }
+
+            _stride = Stride.Dash;
+            SetWalkSpeed(_plan.DashSpeed);
         }
 
-        _model?.Armor?.Hide();
-        SetOut(nextLane, ArrivalBeat + returnBeats, RingRadius + KnockbackDistance);
-        Staggered?.Invoke(this);
-        return false;
+        var speed = _stride == Stride.Dash ? _plan.DashSpeed : _plan.CruiseSpeed;
+        Velocity = toTarget / distance * speed * (_isTargeted ? TargetedSpeedFactor : 1f);
+        MoveAndSlide();
     }
 
-    /// <summary>Signed seconds from arrival: negative while it is still walking in.</summary>
-    public double OffsetFrom(double time) => time - ArrivalTime;
-
-    private void SetOut(int lane, double arrivalBeat, float distance)
+    public void Activate(
+        int id,
+        EnemyDefinition definition,
+        Combo combo,
+        Vector3 spawnPosition,
+        Node3D target,
+        float approachTimeSeconds)
     {
-        Lane = Lanes.Wrap(lane);
-        ArrivalBeat = arrivalBeat;
-        ArrivalTime = _conductor.Clock.TimeOf(arrivalBeat);
-        _departTime = _conductor.Now;
-        _fromDistance = Math.Max(distance, RingRadius + 0.5f);
-        var (x, z) = Lanes.Direction(Lane);
-        var outward = new Vector3(x, 0f, z);
-        _from = _hero.GlobalPosition + outward * _fromDistance;
-        _modelRoot.Rotation = new Vector3(0f, Mathf.Atan2(-outward.X, -outward.Z), 0f);
-        var seconds = Math.Max(0.05, ArrivalTime - _departTime);
-        var speed = (float)((_fromDistance - RingRadius) / seconds);
-        _model?.Animation?.Play("Walk");
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(combo);
+        ArgumentNullException.ThrowIfNull(target);
+        if (!float.IsFinite(approachTimeSeconds) || approachTimeSeconds <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(approachTimeSeconds));
+        }
+
+        if (!float.IsFinite(definition.SpeedMultiplier) || definition.SpeedMultiplier <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(definition), "Speed multiplier must be positive and finite.");
+        }
+
+        Id = id;
+        Definition = definition;
+        Combo = combo;
+        _expectedPhases = combo.ExpectedInputs();
+        FirstKey = GetFirstKey(_expectedPhases);
+        _target = target;
+        Position = spawnPosition;
+        CollisionLayer = _activeCollisionLayer;
+        CollisionMask = _activeCollisionMask;
+        _matcher = new ComboMatcher(combo);
+        _elapsedApproachSeconds = 0d;
+        HasStartedCombo = false;
+        _isTargeted = false;
+        _summonLeft = definition.SummonInterval;
+        _isActive = true;
+        Velocity = Vector3.Zero;
+        Show();
+        SetProcess(true);
+        SetPhysicsProcess(true);
+
+        var displacement = target.GlobalPosition - GlobalPosition;
+        displacement.Y = 0f;
+        var approachDistance = MathF.Max(displacement.Length() - ContactDistance, 0f);
+        _plan = ApproachPlan.Create(approachDistance, approachTimeSeconds, definition.SpeedMultiplier,
+            definition.PauseAtFraction, definition.PauseSeconds, definition.DashMultiplier);
+        EffectiveApproachTimeSeconds = _plan.TotalSeconds(approachDistance);
+        _pauseAtRemaining = _plan.PauseSeconds > 0f ? approachDistance - _plan.PauseAtDistance + ContactDistance : -1f;
+        _stride = Stride.Cruise;
+        _modelRoot.Rotation = new Vector3(0f, Mathf.Atan2(displacement.X, displacement.Z), 0f);
+        UseModel(definition);
+        _modelRoot.Scale = _modelRootScale * definition.ModelScale;
+        _tag.SetMinimumHeight(_model!.Height * _modelRoot.Scale.Y + TagClearance);
+        _model!.Armor?.Show();
+        _model.Animation?.Play("Walk");
+        SetWalkSpeed(_plan.CruiseSpeed);
+
+        _tag.Bind(combo);
+        UpdateAttire();
+    }
+
+    public MatchResult Feed(InputFrame frame)
+    {
+        if (!_isActive || _matcher is null)
+        {
+            return MatchResult.None;
+        }
+
+        var result = _matcher.Feed(frame);
+        HandleResult(result);
+        return result;
+    }
+
+    public void SetTargeted(bool isTargeted)
+    {
+        _isTargeted = isTargeted && _isActive;
+        _tag.SetTargeted(isTargeted);
+    }
+
+    private void SetWalkSpeed(float speed)
+    {
         if (_model?.Animation is { } animation)
         {
-            animation.SpeedScale = Math.Clamp(speed / ReferenceWalkSpeed, MinWalkScale, MaxWalkScale);
+            animation.SpeedScale = speed <= 0f ? 0f : Math.Clamp(speed / ReferenceWalkSpeed, MinWalkScale, MaxWalkScale);
+        }
+    }
+
+    public void ApplyKnockback(float distanceFraction)
+    {
+        if (!_isActive || _target is null || !float.IsFinite(distanceFraction) || distanceFraction <= 0f)
+        {
+            return;
         }
 
-        UpdateAttire();
-        Place(_conductor.Now);
+        var awayFromTarget = GlobalPosition - _target.GlobalPosition;
+        awayFromTarget.Y = 0f;
+        if (awayFromTarget.LengthSquared() <= 0f)
+        {
+            return;
+        }
+
+        GlobalPosition += awayFromTarget.Normalized() * awayFromTarget.Length() * distanceFraction;
     }
 
-    /// <summary>Linear from the start point to the ring, continuing past it (into the hero) after the beat.</summary>
-    private void Place(double now)
+    private void HandleResult(MatchResult result)
     {
-        var span = Math.Max(1e-4, ArrivalTime - _departTime);
-        var t = (float)((now - _departTime) / span);
-        var distance = Mathf.Lerp(_fromDistance, RingRadius, t);
-        var (x, z) = Lanes.Direction(Lane);
-        GlobalPosition = _hero.GlobalPosition + new Vector3(x, 0f, z) * Math.Max(distance, 0.6f);
+        switch (result)
+        {
+            case MatchResult.PhaseCompleted:
+                _model?.Armor?.Hide();
+                PhaseBroken?.Invoke(this);
+                goto case MatchResult.Progress;
+            case MatchResult.Progress:
+                HasStartedCombo = true;
+                _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
+                UpdateAttire();
+                break;
+            case MatchResult.Failed:
+                HasStartedCombo = false;
+                _tag.ShowWrong(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex);
+                UpdateAttire();
+                break;
+            case MatchResult.Completed:
+                HasStartedCombo = false;
+                _isActive = false;
+                _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
+                _tag.SetTargeted(false);
+                UpdateHold();
+                Defeated?.Invoke(this);
+                return;
+        }
+
+        UpdateHold();
     }
 
-    /// <summary>The lane's keys dress the jacket: one colour for a straight lane, two halves for a diagonal.</summary>
+    private void UpdateHold()
+    {
+        var holding = _isActive && _matcher?.IsHolding == true;
+        if (holding == _isHolding)
+        {
+            return;
+        }
+
+        _isHolding = holding;
+        if (holding)
+        {
+            HoldStarted?.Invoke(this, _matcher!.CurrentHoldSeconds);
+        }
+        else
+        {
+            HoldEnded?.Invoke(this);
+        }
+    }
+
     private void UpdateAttire()
     {
-        var keys = Lanes.Keys(Lane);
+        if (_matcher is null ||
+            _matcher.CurrentPhaseIndex >= _expectedPhases.Count ||
+            _matcher.ElementIndex >= _expectedPhases[_matcher.CurrentPhaseIndex].Elements.Count)
+        {
+            return;
+        }
+
+        // Attire matches the pip as written on the tag, so a Mirror combo still has to be mirrored.
+        var written = Combo.Phases[_matcher.CurrentPhaseIndex].Elements;
+        var index = (Combo.Modifier & ComboModifier.Reverse) != 0 ? written.Count - 1 - _matcher.ElementIndex : _matcher.ElementIndex;
+        var keys = GetElementKeys(written[index]);
         SetAttireColor(_model?.Left, keys[0]);
-        SetAttireColor(_model?.Right, keys[^1]);
+        SetAttireColor(_model?.Right, keys.Length > 1 ? keys[1] : keys[0]);
     }
 
-    private static void SetAttireColor(ShaderMaterial? material, RoninRumble.Inputs.GameKey key)
+    private static void SetAttireColor(ShaderMaterial? material, GameKey key)
     {
         if (material is null)
         {
@@ -250,12 +376,28 @@ public partial class EnemyController : CharacterBody3D
             }
 
             var armor = root.FindChildren("*Armor", nameof(MeshInstance3D), true, false);
-            view = new ModelView(scene, root, left, right, animation, armor.Count > 0 ? (MeshInstance3D)armor[0] : null);
+            var height = 0f;
+            foreach (var mesh in root.FindChildren("*", nameof(MeshInstance3D), true, false))
+            {
+                height = Math.Max(height, ((MeshInstance3D)mesh).GetAabb().End.Y);
+            }
+
+            view = new ModelView(scene, root, left, right, animation, armor.Count > 0 ? (MeshInstance3D)armor[0] : null, height);
             _models[scene] = view;
         }
 
         view.Root.Show();
         _model = view;
+    }
+
+    private static GameKey GetFirstKey(IReadOnlyList<ComboPhase> phases)
+    {
+        if (phases.Count == 0 || phases[0].Elements.Count == 0)
+        {
+            throw new ArgumentException("An enemy combo must contain at least one input.", nameof(phases));
+        }
+
+        return GetElementKeys(phases[0].Elements[0])[0];
     }
 
     private sealed record ModelView(
@@ -264,5 +406,15 @@ public partial class EnemyController : CharacterBody3D
         ShaderMaterial? Left,
         ShaderMaterial? Right,
         AnimationPlayer? Animation,
-        MeshInstance3D? Armor);
+        MeshInstance3D? Armor,
+        float Height);
+
+    private static GameKey[] GetElementKeys(ComboElement element) => element switch
+    {
+        Tap tap => new[] { tap.Key },
+        Chord chord => new[] { chord.Keys[0], chord.Keys[1] },
+        Hold hold => new[] { hold.Key },
+        Mash mash => new[] { mash.Key },
+        _ => throw new NotSupportedException("Unsupported combo element type.")
+    };
 }

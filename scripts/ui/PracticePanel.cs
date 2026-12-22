@@ -68,10 +68,10 @@ public partial class PracticePanel : Control
     {
         var wave = (int)_wave.Value;
         var data = _config.Waves[Math.Min(wave, _config.Waves.Count) - 1];
-        var rhythm = $"{data.Bpm:0} BPM, {data.ApproachBeats:0.#}-beat approach";
+        var types = string.Join(", ", data.Unlocks);
         var enemies = string.Join(", ", data.EnemyTypes);
         var warden = _config.WardenEveryWaves > 0 && wave % _config.WardenEveryWaves == 0 ? " + the Warden" : string.Empty;
-        _description.Text = $"WAVE {wave}\n{rhythm}  ·  {enemies}{warden}";
+        _description.Text = $"WAVE {wave}\n{types}  ·  {enemies}{warden}";
     }
 
     private void Launch(RunSetup setup)

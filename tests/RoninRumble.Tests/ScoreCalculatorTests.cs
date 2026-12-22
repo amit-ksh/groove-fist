@@ -6,22 +6,39 @@ namespace RoninRumble.Tests;
 
 public sealed class ScoreCalculatorTests
 {
-    [Theory]
-    [InlineData(Judgment.Perfect, 0, false, 300)]
-    [InlineData(Judgment.Great, 0, false, 200)]
-    [InlineData(Judgment.Good, 10, false, 150)]
-    [InlineData(Judgment.Perfect, 20, true, 1_200)]
-    [InlineData(Judgment.Miss, 5, false, 0)]
-    public void HitsScoreValueTimesStreakTimesOverdrive(Judgment judgment, int streak, bool overdrive, long expected)
+    [Fact]
+    public void CalculateKillScoreAppliesGlyphStreakSpeedAndOverdriveMultipliers()
     {
-        Assert.Equal(expected, ScoreCalculator.HitScore(judgment, streak, overdrive));
+        var score = ScoreCalculator.CalculateKillScore(2, 3, 2, 6, true);
+
+        Assert.Equal(780, score);
+    }
+
+    [Theory]
+    [InlineData(4, 10, 150)]
+    [InlineData(7, 10, 125)]
+    [InlineData(7.001, 10, 100)]
+    public void CalculateKillScoreUsesTheExpectedSpeedBonusBoundaries(double elapsed, double approachTime, long expected)
+    {
+        Assert.Equal(expected, ScoreCalculator.CalculateKillScore(1, 0, elapsed, approachTime));
     }
 
     [Fact]
-    public void TheStreakMultiplierCapsAtFour()
+    public void CalculateKillScoreCapsTheStreakMultiplierAndRoundsHalfPointsUp()
     {
-        Assert.Equal(4d, ScoreCalculator.StreakMultiplier(500), 6);
-        Assert.Equal(1.5d, ScoreCalculator.StreakMultiplier(10), 6);
-        Assert.Throws<ArgumentOutOfRangeException>(() => ScoreCalculator.StreakMultiplier(-1));
+        Assert.Equal(500, ScoreCalculator.CalculateKillScore(1, 100, 8, 10));
+        Assert.Equal(138, ScoreCalculator.CalculateKillScore(1, 1, 7, 10));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 1)]
+    [InlineData(-1, 0, 0, 1)]
+    [InlineData(1, -1, 0, 1)]
+    [InlineData(1, 0, -1, 1)]
+    [InlineData(1, 0, 0, 0)]
+    public void CalculateKillScoreRejectsInvalidInputs(int glyphCount, int cleanKills, double elapsed, double approachTime)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ScoreCalculator.CalculateKillScore(glyphCount, cleanKills, elapsed, approachTime));
     }
 }

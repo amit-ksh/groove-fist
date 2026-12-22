@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Godot;
 using RoninRumble.Audio;
 using RoninRumble.Audio.Core;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Tests;
@@ -94,13 +94,20 @@ public partial class AudioTest : Node
         spawner.SetSpawningEnabled(false);
         Check(director.CurrentWave == 1, $"Game time raced ahead of real time to wave {director.CurrentWave}.");
         var enemy = spawner.ActiveEnemies[0];
-        RhythmKit.StrikeNow(game, Lanes.Offset(enemy.Lane, 4));
-        Check(_sfx.CountPlaying(SfxId.KeyWrong) == 1, "A strike into an empty lane had no buzzer.");
-        Check(RhythmKit.Strike(game, enemy) == Judgment.Perfect, "An on-beat strike was not Perfect.");
+        Press(enemy, enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up);
+        Check(_sfx.CountPlaying(SfxId.KeyWrong) == 1, "Wrong key had no buzzer.");
+        var glyphEvents = 0;
+        enemy.Tag.GlyphCleared += _ => glyphEvents++;
+        foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
+        {
+            Press(enemy, tap.Key);
+        }
+
         Check(run.Kills == 1, "Kill did not register.");
-        Check(_sfx.CountPlaying(SfxId.KeyCorrect) >= 1, "A hit had no tick.");
-        Check(_sfx.CountPlaying(SfxId.SlashHeavy) + _sfx.CountPlaying(SfxId.SlashLight) + _sfx.CountPlaying(SfxId.ChordSpin) >= 1 &&
-              _sfx.CountPlaying(SfxId.EnemyPop) == 1, "Kill had no slash and pop.");        for (var i = 0; i < 6; i++)
+        Check(_sfx.CountPlaying(SfxId.KeyCorrect) >= 1,
+            $"Correct key had no tick (combo {enemy.Combo.GlyphCount} glyphs, {glyphEvents} glyph events).");
+        Check(_sfx.CountPlaying(SfxId.SlashLight) == 1 && _sfx.CountPlaying(SfxId.EnemyPop) == 1, "Kill had no slash and pop.");
+        for (var i = 0; i < 6; i++)
         {
             _sfx.Play(SfxId.EnemyPop);
         }
@@ -185,6 +192,9 @@ public partial class AudioTest : Node
 
         Check(director.CurrentWave == target, $"Expected wave {target}, got {director.CurrentWave}.");
     }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
 
     private SignalAwaiter Wait(double seconds) =>
         ToSignal(GetTree().CreateTimer(seconds, processAlways: true), SceneTreeTimer.SignalName.Timeout);

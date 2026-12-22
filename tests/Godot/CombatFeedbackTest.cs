@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Godot;
 using RoninRumble.Audio;
 using RoninRumble.Audio.Core;
+using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Tests;
@@ -38,16 +38,12 @@ public partial class CombatFeedbackTest : Node
         var body = player.GetNode<Node3D>("Facing/Body");
         var rest = body.Transform;
         var run = GetNode<GameState>("/root/GameState").CurrentRun;
-        // A strike into an empty lane before anything has spawned is a scored miss with fumble feedback.
-        RhythmKit.StrikeNow(game, 0);
-        var missed = run.InputAttempts == 1 && run.CorrectInputs == 0;
-        // process_frame fires before nodes' _Process, so the stumble shows on the second.
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        missed &= body.Transform != rest;
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = false });
         var elapsed = 0d;
-        var warnedAt = -1d;
+        var warnedAt = 0d;
         var edge = Vector3.Zero;
+        var missed = false;
         var warnings = 0;
         spawner.SpawnWarningChanged += lane =>
         {
@@ -56,37 +52,48 @@ public partial class CombatFeedbackTest : Node
                 warnings++;
             }
         };
-        while (spawner.ActiveEnemies.Count == 0 && elapsed < 6)
+        while (spawner.ActiveEnemies.Count == 0 && elapsed < 2.6)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             elapsed += GetProcessDeltaTime();
-            if (game.GetNodeOrNull<Node3D>("SpawnWarning") is { Visible: true } warning && warnedAt < 0d)
+            missed |= run.InputAttempts == 1 && body.Transform != rest;
+            if (game.GetNodeOrNull<Node3D>("SpawnWarning") is { Visible: true } warning && warnedAt == 0d)
             {
                 warnedAt = elapsed;
                 edge = warning.GlobalPosition;
             }
         }
 
-        Check(missed, "A miss with no enemy had no fumble feedback.");
-        Check(warnedAt > 0d && Math.Abs(elapsed - warnedAt - EnemySpawner.WarningSeconds) < 0.04,
-            $"Expected the edge to warn half a second before the spawn (warned {warnedAt:0.00}, spawned {elapsed:0.00}).");
+        Check(missed && run.CorrectInputs == 0, "Scored miss with no target had no fumble feedback.");
+        Check(Math.Abs(warnedAt - 2d) < 0.05, $"Expected edge warning at 2 s, got {warnedAt}.");
+        Check(Math.Abs(elapsed - warnedAt - 0.5) < 0.03, "Expected a half-second lead.");
         Check(warnings == 1, "One spawn produced multiple warnings.");
         var enemy = spawner.ActiveEnemies[0];
         edge.Y = 0;
-        Check(edge.Normalized().Dot((enemy.GlobalPosition - player.GlobalPosition).Normalized()) > 0.99f, "Wrong edge warned.");
+        Check(edge.Normalized().Dot(enemy.GlobalPosition.Normalized()) > 0.99f, "Wrong edge reserved.");
         Check(!game.GetNode<Node3D>("SpawnWarning").Visible, "Warning persisted after spawn.");
-        Check(RhythmKit.Strike(game, enemy, -0.3) == Judgment.Miss, "A strike far before the beat must miss.");
+        var wrong = enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up;
+        Press(enemy, wrong);
         await Wait(0.05);
         Check(body.Transform != rest && player.Position == Vector3.Zero, "Fumble must move only the visual.");
-        Check(run.Kills == 0 && Engine.TimeScale == 1d, "A miss triggered kill effects.");
+        Check(run.Kills == 0 && Engine.TimeScale == 1d, "Wrong key triggered kill effects.");
         await Wait(0.3);
         Check(body.Transform == rest, "Fumble drifted.");
         var sfx = GetNode<SfxPlayer>("/root/SfxPlayer");
         var damage = game.GetNode<Control>("DamageLayer/Damage");
-        Check(RhythmKit.Strike(game, enemy, 0.06) == Judgment.Great, "A strike 60 ms late must be Great.");
+        var pops = 0;
+        enemy.Tag.GlyphCleared += _ => pops++;
+        foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
+        {
+            Press(enemy, tap.Key);
+        }
+
         Check(run.Kills == 1 && !enemy.Visible && !damage.Visible, "Defeat must not count as damage.");
-        Check(sfx.CountPlaying(SfxId.SlashLight) + sfx.CountPlaying(SfxId.ChordSpin) == 1, "No slash voice.");
-        Check(game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Missing impact after pooling.");        Check(Engine.TimeScale == 0.05 && camera.HOffset != 0, "No hit-stop or shake.");
+        Check(pops == 2, "Expected one pop per resolved tap, including the killing blow.");
+        Check(sfx.CountPlaying(SfxId.SlashLight) == 1, "No slash voice.");
+        Check(game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Missing impact after pooling.");
+        Check(game.GetNode<Label3D>("CombatFeedback/Pop0").Visible, "Missing glyph after pooling.");
+        Check(Engine.TimeScale == 0.05 && camera.HOffset != 0, "No hit-stop or shake.");
         GetTree().Paused = true;
         Check(Engine.TimeScale == 1d && camera.HOffset == 0 && camera.VOffset == 0, "Pause leaked hit-stop or shake.");
         GetTree().Paused = false;
@@ -118,7 +125,7 @@ public partial class CombatFeedbackTest : Node
         Check(damage.Visible, "User pause did not freeze the damage pulse.");
         GetTree().Paused = false;
         await Wait(0.7);
-        run.RecordMiss();
+        run.RecordInput(false);
         Check(!damage.Visible, "Repeated state notification flashed again.");
         run.LoseLife();
         run.LoseLife();
@@ -126,6 +133,9 @@ public partial class CombatFeedbackTest : Node
         await Wait(0.7);
         Check(GetTree().Paused && !damage.Visible, "Game Over froze the vignette.");
     }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
 
     private SignalAwaiter Wait(double seconds) => ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
 

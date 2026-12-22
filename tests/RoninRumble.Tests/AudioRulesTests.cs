@@ -40,12 +40,13 @@ public class AudioRulesTests
     }
 
     [Theory]
-    [InlineData(false, false, SfxId.SlashLight)]
-    [InlineData(true, false, SfxId.SlashHeavy)]
-    [InlineData(false, true, SfxId.ChordSpin)]
-    [InlineData(true, true, SfxId.ChordSpin)]
-    public void SlashMatchesTheStrike(bool heavy, bool diagonal, SfxId expected) =>
-        Assert.Equal(expected, SoundRules.SlashFor(heavy, diagonal));
+    [InlineData(1, false, SfxId.SlashLight)]
+    [InlineData(4, false, SfxId.SlashLight)]
+    [InlineData(5, false, SfxId.SlashHeavy)]
+    [InlineData(2, true, SfxId.ChordSpin)]
+    [InlineData(6, true, SfxId.ChordSpin)]
+    public void SlashMatchesTheKill(int glyphs, bool chord, SfxId expected) =>
+        Assert.Equal(expected, SoundRules.SlashFor(glyphs, chord));
 
     [Fact]
     public void PopPolyphonyIsCappedAtFourVoices()

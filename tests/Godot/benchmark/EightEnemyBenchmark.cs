@@ -79,9 +79,16 @@ public partial class EightEnemyBenchmark : Node
         return (frames / elapsed, cpu / frames, gpu / frames, worst);
     }
 
-    /// <summary>One wave that keeps eight enemies on screen: at 60 BPM a 12-beat approach is a 12 s walk.</summary>
-    private static DifficultyConfig BenchmarkConfig() =>
-        RhythmKit.Config("Gremlin", notesPerBar: 4f, approachBeats: 12f, maxOnScreen: Enemies, bpm: 60f);
+    /// <summary>One wave that keeps eight slow enemies on screen so none reaches the hero during the sample.</summary>
+    private static DifficultyConfig BenchmarkConfig()
+    {
+        var wave = new DifficultyWaveData
+        {
+            Wave = 1, BudgetMin = 4, BudgetMax = 6, MaxOnScreen = Enemies, SpawnInterval = 0.6f, ApproachTime = 60f,
+            Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord" }
+        };
+        return new DifficultyConfig { Waves = new Godot.Collections.Array<DifficultyWaveData> { wave } };
+    }
 
     private static Vector2I ParseSize()
     {

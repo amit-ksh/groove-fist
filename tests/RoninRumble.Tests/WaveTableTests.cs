@@ -1,4 +1,5 @@
 using System;
+using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 using Xunit;
 
@@ -6,51 +7,75 @@ namespace RoninRumble.Tests;
 
 public sealed class WaveTableTests
 {
-    private static readonly RhythmWave[] Configured =
-    {
-        new(1, 128, 8, 1.5, 0, 0, 0, 2),
-        new(2, 128, 7, 2, 0, 0, 0.3, 3),
-        new(3, 128, 6, 2.5, 0.15, 0, 0.35, 4),
-        new(4, 128, 5.5, 3, 0.2, 0, 0.4, 4),
-        new(5, 128, 5, 3, 0.25, 0.1, 0.45, 5),
-        new(6, 128, 4, 3.5, 0.3, 0.15, 0.5, 6)
-    };
-
     [Fact]
-    public void ConfiguredWavesComeBackUnchanged()
+    public void GetReturnsConfiguredWaveSettings()
     {
-        Assert.Equal(Configured[2], new WaveTable(Configured).Get(3));
+        var expected = Wave(1, 1f, 2f, 1, 2.5f, 6f, ComboUnlocks.Tap, 0f);
+        var table = new WaveTable(new[] { expected, Wave(2, 2f, 3f, 2, 2.2f, 5.65f, ComboUnlocks.Tap | ComboUnlocks.Chord, 0f) });
+
+        Assert.Equal(expected, table.Get(1));
     }
 
     [Fact]
-    public void LaterWavesRampFromTheLastConfiguredOne()
+    public void GetExtrapolatesDifficultyAfterTheLastConfiguredWave()
     {
-        var wave8 = new WaveTable(Configured).Get(8);
-        Assert.Equal(8, wave8.Wave);
-        Assert.Equal(3.5, wave8.ApproachBeats, 6);
-        Assert.Equal(4d, wave8.NotesPerBar, 6);
-        Assert.Equal(0.4, wave8.OffbeatChance, 6);
-        Assert.Equal(0.25, wave8.DoubleChance, 6);
-        Assert.Equal(7, wave8.MaxOnScreen);
-        Assert.Equal(128d, wave8.Bpm, 6);
+        var table = new WaveTable(ConfiguredWaves());
+
+        var wave7 = table.Get(7);
+        Assert.Equal(7, wave7.Wave);
+        Assert.Equal(6.75f, wave7.BudgetMin, 3);
+        Assert.Equal(7.75f, wave7.BudgetMax, 3);
+        Assert.Equal(4, wave7.MaxOnScreen);
+        Assert.Equal(1.42f, wave7.SpawnInterval, 3);
+        Assert.Equal(3.9f, wave7.ApproachTime, 3);
+        Assert.Equal(0.25f, wave7.ModifierChance, 3);
+
+        var wave8 = table.Get(8);
+        Assert.Equal(5, wave8.MaxOnScreen);
+        Assert.Equal(1.34f, wave8.SpawnInterval, 3);
     }
 
     [Fact]
-    public void TheRampHonoursItsCaps()
+    public void ExtrapolatedDifficultyHonorsItsUpperAndLowerCaps()
     {
-        var far = new WaveTable(Configured).Get(100);
-        Assert.Equal(WaveTable.MinApproachBeats, far.ApproachBeats, 6);
-        Assert.Equal(WaveTable.MaxNotesPerBar, far.NotesPerBar, 6);
-        Assert.Equal(WaveTable.MaxOffbeatChance, far.OffbeatChance, 6);
-        Assert.Equal(WaveTable.MaxDoubleChance, far.DoubleChance, 6);
-        Assert.Equal(WaveTable.MaxOnScreen, far.MaxOnScreen);
+        var table = new WaveTable(ConfiguredWaves());
+
+        var settings = table.Get(100);
+
+        Assert.Equal(8, settings.MaxOnScreen);
+        Assert.Equal(0.6f, settings.SpawnInterval, 3);
+        Assert.Equal(2.2f, settings.ApproachTime, 3);
+        Assert.Equal(0.4f, settings.ModifierChance, 3);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void NonPositiveWavesAreRejected(int wave)
+    public void GetRejectsNonPositiveWaves(int wave)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new WaveTable(Configured).Get(wave));
+        var table = new WaveTable(new[] { Wave(1, 1f, 2f, 1, 2.5f, 6f, ComboUnlocks.Tap, 0f) });
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Get(wave));
     }
+
+    private static WaveSettings Wave(
+        int wave,
+        float budgetMin,
+        float budgetMax,
+        int maxOnScreen,
+        float spawnInterval,
+        float approachTime,
+        ComboUnlocks unlocks,
+        float modifierChance) =>
+        new(wave, budgetMin, budgetMax, maxOnScreen, spawnInterval, approachTime, unlocks, modifierChance);
+
+    private static WaveSettings[] ConfiguredWaves() =>
+    [
+        Wave(1, 1f, 2f, 1, 2.5f, 6f, ComboUnlocks.Tap, 0f),
+        Wave(2, 2f, 3f, 2, 2.2f, 5.65f, ComboUnlocks.Tap | ComboUnlocks.Chord, 0f),
+        Wave(3, 3f, 4f, 3, 2f, 5.3f, ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold, 0f),
+        Wave(4, 4f, 5f, 3, 1.8f, 4.95f, ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold | ComboUnlocks.Mash, 0f),
+        Wave(5, 5f, 6f, 4, 1.6f, 4.6f, ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold | ComboUnlocks.Mash | ComboUnlocks.Reverse, 0.15f),
+        Wave(6, 6f, 7f, 4, 1.5f, 4.25f, ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold | ComboUnlocks.Mash | ComboUnlocks.Reverse | ComboUnlocks.Mirror | ComboUnlocks.Decoy, 0.2f)
+    ];
 }

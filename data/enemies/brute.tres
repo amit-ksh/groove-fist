@@ -12,5 +12,6 @@ SpeedMultiplier = 0.6
 Phases = 2
 IsDecoy = false
 Splits = false
+ScoreValue = 100
 SpawnWeight = 1.2
 ModelScale = 1.15

@@ -12,6 +12,7 @@ public sealed record GameSettings
     private readonly double _music = 1d;
     private readonly double _sfx = 1d;
     private readonly double _shake = 1d;
+    private readonly GlyphSize _glyphSize = GlyphSize.Medium;
     private readonly IReadOnlyDictionary<string, long> _keyBindings = new Dictionary<string, long>();
 
     public GameSettings(double masterVolume = 1d, double musicVolume = 1d, double sfxVolume = 1d)
@@ -31,7 +32,12 @@ public sealed record GameSettings
     /// <summary>Dims the damage vignette and boss finisher flashes.</summary>
     public bool ReduceFlashes { get; init; }
 
-    /// <summary>GDD 8.2 and 14: wider timing windows and longer approaches; Assisted runs never enter a leaderboard.</summary>
+    public GlyphSize GlyphSize { get => _glyphSize; init => _glyphSize = Enum.IsDefined(value) ? value : GlyphSize.Medium; }
+
+    /// <summary>Solid backplates and heavier outlines behind combo tags.</summary>
+    public bool HighContrast { get; init; }
+
+    /// <summary>GDD 8.3 and 14: slower enemies and dynamic easing; Assisted runs never enter a leaderboard.</summary>
     public bool AssistMode { get; init; }
 
     /// <summary>Keyboard rebinds: action name to physical keycode. Missing actions keep their defaults.</summary>
@@ -44,15 +50,23 @@ public sealed record GameSettings
                 .ToDictionary(pair => pair.Key, pair => pair.Value);
     }
 
+    public double GlyphScale => GlyphSize switch
+    {
+        GlyphSize.Small => 0.82,
+        GlyphSize.Large => 1.25,
+        _ => 1d
+    };
+
     public bool Equals(GameSettings? other) =>
         other is not null &&
         MasterVolume.Equals(other.MasterVolume) && MusicVolume.Equals(other.MusicVolume) && SfxVolume.Equals(other.SfxVolume) &&
-        ShakeScale.Equals(other.ShakeScale) && ReduceFlashes == other.ReduceFlashes && AssistMode == other.AssistMode &&
+        ShakeScale.Equals(other.ShakeScale) && ReduceFlashes == other.ReduceFlashes && GlyphSize == other.GlyphSize &&
+        HighContrast == other.HighContrast && AssistMode == other.AssistMode &&
         KeyBindings.Count == other.KeyBindings.Count &&
         KeyBindings.All(pair => other.KeyBindings.TryGetValue(pair.Key, out var code) && code == pair.Value);
 
     public override int GetHashCode() =>
-        HashCode.Combine(MasterVolume, MusicVolume, SfxVolume, ShakeScale, ReduceFlashes, AssistMode);
+        HashCode.Combine(MasterVolume, MusicVolume, SfxVolume, ShakeScale, ReduceFlashes, GlyphSize, HighContrast, AssistMode);
 
     public string ToJson() => JsonSerializer.Serialize(new
     {
@@ -61,6 +75,8 @@ public sealed record GameSettings
         sfxVolume = SfxVolume,
         shakeScale = ShakeScale,
         reduceFlashes = ReduceFlashes,
+        glyphSize = GlyphSize.ToString(),
+        highContrast = HighContrast,
         assistMode = AssistMode,
         keyBindings = KeyBindings
     });
@@ -85,6 +101,9 @@ public sealed record GameSettings
             {
                 ShakeScale = ReadNumber(root, "shakeScale"),
                 ReduceFlashes = ReadBool(root, "reduceFlashes"),
+                GlyphSize = root.TryGetProperty("glyphSize", out var size) && size.ValueKind == JsonValueKind.String &&
+                            Enum.TryParse<GlyphSize>(size.GetString(), true, out var parsed) ? parsed : GlyphSize.Medium,
+                HighContrast = ReadBool(root, "highContrast"),
                 AssistMode = ReadBool(root, "assistMode"),
                 KeyBindings = ReadBindings(root)
             };
