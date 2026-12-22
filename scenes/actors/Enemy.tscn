@@ -1,7 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/EnemyController.cs" id="1_enemy_controller"]
-[ext_resource type="Script" path="res://scripts/gameplay/ComboTagView.cs" id="2_combo_tag"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
 top_radius = 0.7
@@ -33,6 +32,3 @@ cast_shadow = 0
 position = Vector3(0, 0.56, 0)
 shape = SubResource("SphereShape3D_enemy")
 
-[node name="ComboTagView" type="Node3D" parent="."]
-position = Vector3(0, 3.35, 0)
-script = ExtResource("2_combo_tag")

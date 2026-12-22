@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 using RoninRumble.Ui;
 using Godot;
@@ -10,6 +9,13 @@ namespace RoninRumble.Gameplay;
 
 public partial class DifficultyDirector : Node
 {
+    /// <summary>Banner names for enemy types (GDD 7), keyed by EnemyDefinition.EnemyName.</summary>
+    private static readonly Dictionary<string, string> BannerNames = new()
+    {
+        ["Gremlin"] = "PUNKS", ["Dasher"] = "RUNNERS", ["Brute"] = "BRUISERS", ["Splitter"] = "TWINS",
+        ["Ghost"] = "PHANTOMS - LET THEM PASS", ["Warden"] = "THE WARDEN"
+    };
+
     private WaveClock _clock = null!;
     private WaveTable _waveTable = null!;
     private HudController _hud = null!;
@@ -20,23 +26,26 @@ public partial class DifficultyDirector : Node
 
     [Export] public DifficultyConfig Config { get; set; } = null!;
 
-    public event Action<WaveSettings>? WaveChanged;
+    public event Action<RhythmWave>? WaveChanged;
 
-    public WaveSettings CurrentSettings { get; private set; }
+    public RhythmWave CurrentSettings { get; private set; }
 
     /// <summary>While held the wave clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
     public bool Held { get; set; }
     public int CurrentWave => _clock.CurrentWave;
 
-    /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
     public bool IsWardenWave(int wave) => _wardenEveryWaves > 0 && wave % _wardenEveryWaves == 0;
 
     /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
-    public IReadOnlyList<string> CurrentEnemyTypes => _enemyTypes[Math.Min(CurrentWave, _enemyTypes.Length) - 1];
+    public IReadOnlyList<string> CurrentEnemyTypes => TypesFor(CurrentWave);
 
     /// <summary>Every wave's enemy names, copied out of the resource once (no Godot collections at run time).</summary>
     public IReadOnlyList<IReadOnlyList<string>> AllEnemyTypes => _enemyTypes;
     public double WaveProgress => _clock.Progress;
+
+    public IReadOnlyList<string> TypesFor(int wave) => _enemyTypes[Math.Min(wave, _enemyTypes.Length) - 1];
+
+    public RhythmWave SettingsFor(int wave) => _waveTable.Get(wave);
 
     public override void _Ready()
     {
@@ -47,23 +56,15 @@ public partial class DifficultyDirector : Node
         }
 
         var waveData = Config.Waves;
-        var waves = new WaveSettings[waveData.Count];
+        var waves = new RhythmWave[waveData.Count];
         _enemyTypes = new string[waveData.Count][];
         _wardenEveryWaves = Config.WardenEveryWaves;
         for (var index = 0; index < waves.Length; index++)
         {
             var data = waveData[index] ?? throw new InvalidOperationException($"Difficulty wave {index + 1} is missing.");
             _enemyTypes[index] = data.EnemyTypes.ToArray();
-            var unlocks = ComboUnlockParser.Parse(string.Join(",", data.Unlocks));
-            waves[index] = new WaveSettings(
-                data.Wave,
-                data.BudgetMin,
-                data.BudgetMax,
-                data.MaxOnScreen,
-                data.SpawnInterval,
-                data.ApproachTime,
-                unlocks,
-                data.ModifierChance);
+            waves[index] = new RhythmWave(data.Wave, data.Bpm, data.ApproachBeats, data.NotesPerBar, data.OffbeatChance,
+                data.DoubleChance, data.DiagonalChance, data.MaxOnScreen);
         }
 
         _waveTable = new WaveTable(waves);
@@ -108,10 +109,12 @@ public partial class DifficultyDirector : Node
 
     private void OnWaveChanged(int wave)
     {
-        var previousUnlocks = CurrentSettings.Unlocks;
+        var previous = TypesFor(Math.Max(1, wave - 1));
         CurrentSettings = _waveTable.Get(wave);
-        var newlyUnlocked = CurrentSettings.Unlocks & ~previousUnlocks;
-        var bannerText = IsWardenWave(wave) ? "THE WARDEN APPROACHES" : GetUnlockBanner(newlyUnlocked);
+        var added = TypesFor(wave).Where(name => !previous.Contains(name)).ToArray();
+        var bannerText = IsWardenWave(wave) ? BannerNames["Warden"]
+            : added.Length > 0 ? BannerNames.GetValueOrDefault(added[0], added[0].ToUpperInvariant())
+            : string.Empty;
         _hud.ShowWaveBanner(bannerText.Length == 0 ? $"WAVE {wave}" : $"WAVE {wave} - {bannerText}");
         _bannerSecondsRemaining = 2.5d;
         _lastProgressPercent = -1;
@@ -129,35 +132,5 @@ public partial class DifficultyDirector : Node
 
         _lastProgressPercent = progressPercent;
         _hud.SetWave(CurrentWave, progressPercent);
-    }
-
-    private static string GetUnlockBanner(ComboUnlocks unlocks)
-    {
-        if ((unlocks & ComboUnlocks.Chord) != 0)
-        {
-            return "CHORDS INCOMING";
-        }
-
-        if ((unlocks & ComboUnlocks.Hold) != 0)
-        {
-            return "HOLDS INCOMING";
-        }
-
-        if ((unlocks & ComboUnlocks.Mash) != 0)
-        {
-            return "MASHES INCOMING";
-        }
-
-        if ((unlocks & ComboUnlocks.Mirror) != 0)
-        {
-            return "MIRRORS AND DECOYS";
-        }
-
-        if ((unlocks & ComboUnlocks.Reverse) != 0)
-        {
-            return "REVERSALS INCOMING";
-        }
-
-        return string.Empty;
     }
 }

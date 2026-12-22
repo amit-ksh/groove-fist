@@ -1,6 +1,4 @@
-using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay.Core;
 using RoninRumble.Ui;
@@ -8,20 +6,21 @@ using RoninRumble.Ui;
 namespace RoninRumble.Gameplay;
 
 /// <summary>
-/// GDD 13.1 first-run tutorial: one slow Gremlin per lesson (J, then ← J, then [J+K]) with an explanation.
-/// No lives are lost; a lesson that reaches the hero restarts. Finishing marks the tutorial done and starts Endless.
+/// GDD 13.1 first-run tutorial: one slow Punk per lesson, struck on the beat from the north, then the east, then the
+/// north-east (two keys together). No lives are lost; a lesson that is missed or reaches the ring restarts.
+/// Finishing marks the tutorial done and starts Endless.
 /// </summary>
 public partial class TutorialDirector : Node
 {
-    private const float ApproachSeconds = 9f;
+    private const double ApproachBeats = 12d;
     private const double NextLessonDelay = 0.7;
     private const double FinishDelay = 2.2;
 
-    private static readonly Vector3 North = new(0f, 0f, -1f);
-
     private EnemySpawner _spawner = null!;
+    private RhythmConductor _conductor = null!;
     private HudController _hud = null!;
-    private (Combo Combo, string Text)[] _lessons = null!;
+    private (int Lane, string Text)[] _lessons = null!;
+    private EnemyController? _current;
     private int _lesson;
     private bool _active;
 
@@ -37,20 +36,20 @@ public partial class TutorialDirector : Node
 
         _active = true;
         _spawner = GetNode<EnemySpawner>("%EnemySpawner");
+        _conductor = GetNode<RhythmConductor>("%Conductor");
         _hud = GetNode<HudController>("%Hud");
         GetNode<LivesManager>("%LivesManager").Enabled = false;
         _spawner.SetSpawningEnabled(false);
         _spawner.EnemyDefeated += OnDefeated;
         _spawner.EnemyContacted += OnContacted;
         var glyphs = GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs");
-        var a = glyphs.LabelFor("act_a");
-        var b = glyphs.LabelFor("act_b");
-        var left = glyphs.LabelFor("dir_left");
+        var up = glyphs.LabelFor("dir_up");
+        var right = glyphs.LabelFor("dir_right");
         _lessons = new[]
         {
-            (Single(new Tap(GameKey.A)), $"TUTORIAL 1/3   Strike the Gremlin: press ○ ({a})"),
-            (Single(new Tap(GameKey.Left), new Tap(GameKey.A)), $"TUTORIAL 2/3   Combos go in order: ← ({left}) then ○ ({a})"),
-            (Single(new Chord(new[] { GameKey.A, GameKey.B })), $"TUTORIAL 3/3   Chords go together: ○ + △ ({a} + {b}) at once")
+            (0, $"TUTORIAL 1/3   Strike as it touches the ring, on the beat: press ↑ ({up})"),
+            (2, $"TUTORIAL 2/3   Press the direction it comes from: → ({right})"),
+            (1, $"TUTORIAL 3/3   Diagonals take both keys together: ↑ + → ({up} + {right})")
         };
         StartLesson();
     }
@@ -67,11 +66,17 @@ public partial class TutorialDirector : Node
     private void StartLesson()
     {
         _hud.ShowHint(_lessons[_lesson].Text);
-        _spawner.SpawnScripted(_lessons[_lesson].Combo, North, ApproachSeconds);
+        var arrival = System.Math.Ceiling(_conductor.Beat) + ApproachBeats;
+        _current = _spawner.SpawnScripted(_lessons[_lesson].Lane, arrival, ApproachBeats);
     }
 
     private async void OnDefeated(EnemyController enemy)
     {
+        if (enemy != _current)
+        {
+            return;
+        }
+
         if (++_lesson < _lessons.Length)
         {
             await Delay(NextLessonDelay);
@@ -83,7 +88,7 @@ public partial class TutorialDirector : Node
             return;
         }
 
-        _hud.ShowHint("You're ready. Survive the swarm!");
+        _hud.ShowHint("You're ready. Hold the ring!");
         GetNode<SaveSystem>("/root/SaveSystem").MarkTutorialDone();
         GetNode<GameState>("/root/GameState").Setup = RunSetup.Endless();
         await Delay(FinishDelay);
@@ -96,7 +101,7 @@ public partial class TutorialDirector : Node
 
     private async void OnContacted(EnemyController enemy)
     {
-        _hud.ShowHint("Too slow! Read the marks above it and try again.");
+        _hud.ShowHint("Missed the beat! Watch the ring pulse and strike as it touches.");
         await Delay(NextLessonDelay * 2);
         if (IsInstanceValid(this) && IsInsideTree())
         {
@@ -106,7 +111,4 @@ public partial class TutorialDirector : Node
 
     private SignalAwaiter Delay(double seconds) =>
         ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
-
-    private static Combo Single(params ComboElement[] elements) =>
-        new(new[] { new ComboPhase(elements) }, ComboModifier.None, false);
 }

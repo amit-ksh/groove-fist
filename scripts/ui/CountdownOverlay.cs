@@ -7,7 +7,7 @@ using RoninRumble.Gameplay;
 namespace RoninRumble.Ui;
 
 /// <summary>
-/// GDD 12: runs started from the menu open with 3-2-1-GO. Spawning and the wave clock wait for it;
+/// GDD 12: runs started from the menu open with 3-2-1-GO. Spawning, the wave clock and the beat wait for it;
 /// Retry skips it so a restart stays under a second. sfx_countdown beeps at 0, 1 and 2 s and gongs at 3 s.
 /// </summary>
 public partial class CountdownOverlay : Control
@@ -45,8 +45,10 @@ public partial class CountdownOverlay : Control
         var director = GetNode<DifficultyDirector>("%DifficultyDirector");
         var heldBefore = director.Held;
         IsRunning = true;
+        var conductor = GetNode<RoninRumble.Gameplay.RhythmConductor>("%Conductor");
         spawner.SetSpawningEnabled(false);
         director.Held = true;
+        conductor.Running = false;
         Show();
         GetNode<SfxPlayer>("/root/SfxPlayer").Play(SfxId.Countdown);
         for (var step = 0; step < Steps.Length; step++)
@@ -58,6 +60,7 @@ public partial class CountdownOverlay : Control
             {
                 spawner.SetSpawningEnabled(true);
                 director.Held = heldBefore;
+                conductor.Running = true;
             }
         }
 

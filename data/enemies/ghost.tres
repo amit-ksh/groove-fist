@@ -12,5 +12,4 @@ SpeedMultiplier = 0.8
 Phases = 1
 IsDecoy = true
 Splits = false
-ScoreValue = 100
 SpawnWeight = 1.0

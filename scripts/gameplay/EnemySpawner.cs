@@ -1,58 +1,56 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 
 namespace RoninRumble.Gameplay;
 
+/// <summary>
+/// Turns the chart into enemies (GDD 6–7). Bars are written ahead of the beat from the run's seed; each note's enemy
+/// sets out from the arena edge exactly its approach beats before it reaches the ring. A note is dropped rather than
+/// overfill the screen or double-book a lane. Hits that do not kill send the enemy back to return a few beats later.
+/// </summary>
 public partial class EnemySpawner : Node
 {
-    private const int PoolSize = 16;
-    private const float TeachingSlowdown = 1.5f;
-    private const float SplitOffset = 1.1f;
-    private const float MinSplitDistance = 2.5f;
-    private const float MinSplitApproachFraction = 0.15f;
-    private const int MaxActiveEnemies = 8;
+    /// <summary>How far past the current beat the chart is always written.</summary>
+    public const double LookaheadBeats = 16d;
+
     public const double WarningSeconds = 0.5;
 
-    private static readonly Vector3[] SpawnDirections =
-    {
-        new(0f, 0f, -1f),
-        new(0.70710677f, 0f, -0.70710677f),
-        new(1f, 0f, 0f),
-        new(0.70710677f, 0f, 0.70710677f),
-        new(0f, 0f, 1f),
-        new(-0.70710677f, 0f, 0.70710677f),
-        new(-1f, 0f, 0f),
-        new(-0.70710677f, 0f, -0.70710677f)
-    };
+    /// <summary>A Bruiser or Warden returns this many beats after each hit that does not finish it.</summary>
+    public const double ReturnBeats = 2d;
+
+    private const int PoolSize = 16;
+    private const double MinApproachBeats = 1.5d;
+    private const double MaxApproachBeats = 12d;
+    private const double AssistExtraBeats = 2d;
+    private const double TeachingExtraBeats = 2d;
+    private const double OpeningLeadBeats = 3d;
+    private const float SplitDistance = EnemyController.RingRadius + 4.5f;
 
     private readonly Stack<EnemyController> _pool = new();
     private readonly List<EnemyController> _active = new();
-    private readonly HashSet<GameKey> _activeFirstKeys = new();
-    private readonly Queue<ComboUnlocks> _teachingQueue = new();
-    private readonly Queue<EnemyDefinition> _typeQueue = new();
+    private readonly List<ChartNote> _written = new();
+    private readonly List<Pending> _pending = new();
     private readonly Dictionary<string, EnemyDefinition> _definitions = new();
     private readonly List<EnemyDefinition> _choices = new();
     private readonly List<float> _weights = new();
-    private readonly HashSet<string> _lastTypes = new();
+    private readonly HashSet<string> _seenTypes = new();
+    private readonly Queue<EnemyDefinition> _teaching = new();
     private DifficultyDirector _difficultyDirector = null!;
-    private OverdriveController _overdrive = null!;
+    private RhythmConductor _conductor = null!;
     private Node3D _enemyContainer = null!;
     private Node3D _player = null!;
-    private ComboGenerator _generator = null!;
-    private System.Random _spawnRandom = null!;
-    private ComboUnlocks _lastUnlocks;
-    private double _spawnElapsed;
-    private Vector3? _reservedDirection;
+    private RhythmChart _chart = null!;
+    private Random _random = null!;
+    private double _chartedUntil;
     private int _nextEnemyId;
     private bool _spawningEnabled = true;
     private bool _wardenQueued;
-    private readonly AssistTracker _assist = new();
-    private RoninRumble.Core.Events _events = null!;
     private bool _assisted;
-    private int _lives = RunState.StartingLives;
+    private int? _warnedLane;
+
+    private readonly record struct Pending(double Beat, int Lane, EnemyDefinition Definition, double ApproachBeats);
 
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
@@ -63,29 +61,32 @@ public partial class EnemySpawner : Node
     /// <summary>The mini-boss that arrives on every DifficultyConfig.WardenEveryWaves wave.</summary>
     [Export] public EnemyDefinition? WardenDefinition { get; set; }
     [Export] public long Seed { get; set; }
-    [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
+    [Export(PropertyHint.Range, "6.0,15.0,0.1")] public float SpawnRadius { get; set; } = 11f;
 
     public event Action<Vector3?>? SpawnWarningChanged;
     public event Action<EnemyController>? EnemySpawned;
     public event Action<EnemyController>? EnemyRemoved;
     public event Action<EnemyController>? EnemyDefeated;
     public event Action<EnemyController>? EnemyContacted;
+    public event Action<EnemyController>? EnemyStaggered;
+    public event Action<EnemyController>? DecoyPassed;
 
     public IReadOnlyList<EnemyController> ActiveEnemies => _active;
+
+    /// <summary>The judgement windows' scale for this run (Assist widens them).</summary>
+    public double WindowScale => _assisted ? Judge.AssistScale : 1d;
 
     public override void _Ready()
     {
         ArgumentNullException.ThrowIfNull(EnemyScene);
         ArgumentNullException.ThrowIfNull(GremlinDefinition);
         _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
-        _overdrive = GetNode<OverdriveController>("%Overdrive");
+        _conductor = GetNode<RhythmConductor>("%Conductor");
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
         // An explicit seed (tests, tools) wins, then the run setup (Daily Seed), then a random one.
         var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
         _assisted = setup.Assisted;
-        _events = GetNode<RoninRumble.Core.Events>("/root/Events");
-        _events.RunStateChanged += OnRunStateChanged;
         if (Seed == 0)
         {
             Seed = setup.Seed;
@@ -100,10 +101,8 @@ public partial class EnemySpawner : Node
 
         GD.Print($"Run seed: {Seed}");
         var unsignedSeed = unchecked((ulong)Seed);
-        _spawnRandom = new System.Random(unchecked((int)(unsignedSeed ^ (unsignedSeed >> 32))));
-        _generator = new ComboGenerator(_spawnRandom, true);
-        _lastUnlocks = _difficultyDirector.CurrentSettings.Unlocks;
-        _difficultyDirector.WaveChanged += OnWaveChanged;
+        _random = new Random(unchecked((int)(unsignedSeed ^ (unsignedSeed >> 32))));
+        _chart = new RhythmChart(_random);
         foreach (var definition in Definitions)
         {
             _definitions[definition.EnemyName] = definition;
@@ -114,6 +113,7 @@ public partial class EnemySpawner : Node
         {
             _definitions.TryAdd(WardenDefinition.EnemyName, WardenDefinition);
         }
+
         var allTypes = _difficultyDirector.AllEnemyTypes;
         for (var wave = 0; wave < allTypes.Count; wave++)
         {
@@ -128,21 +128,27 @@ public partial class EnemySpawner : Node
 
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
         {
-            _lastTypes.Add(name);
+            _seenTypes.Add(name);
         }
 
         // Practising a Warden wave should include the Warden.
         _wardenQueued = _difficultyDirector.CurrentWave > 1 && _difficultyDirector.IsWardenWave(_difficultyDirector.CurrentWave);
+        _difficultyDirector.WaveChanged += OnWaveChanged;
+        // The first bar starts after a full approach and a short lead, so the opening enemies walk the whole street.
+        var opening = _difficultyDirector.CurrentSettings.ApproachBeats + (_assisted ? AssistExtraBeats : 0d) + OpeningLeadBeats;
+        _chartedUntil = Math.Ceiling(opening / RhythmChart.BeatsPerBar) * RhythmChart.BeatsPerBar;
 
         for (var index = 0; index < PoolSize; index++)
         {
-            var enemy = EnemyScene.Instantiate<EnemyController>();
-            _enemyContainer.AddChild(enemy);
-            enemy.Defeated += OnEnemyDefeated;
-            enemy.Contacted += OnEnemyContacted;
-            enemy.SummonRequested += OnSummonRequested;
-            enemy.Deactivate();
-            _pool.Push(enemy);
+            _pool.Push(CreatePooledEnemy());
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (_difficultyDirector is not null)
+        {
+            _difficultyDirector.WaveChanged -= OnWaveChanged;
         }
     }
 
@@ -153,45 +159,25 @@ public partial class EnemySpawner : Node
             return;
         }
 
-        var settings = _difficultyDirector.CurrentSettings;
-        var interval = settings.SpawnInterval;
-        if (_active.Count >= settings.MaxOnScreen)
+        var beat = _conductor.Beat;
+        while (_chartedUntil < beat + LookaheadBeats)
         {
-            _spawnElapsed = Math.Min(_spawnElapsed, interval);
-            return;
+            WriteBar(_chartedUntil);
+            _chartedUntil += RhythmChart.BeatsPerBar;
         }
 
-        _spawnElapsed += delta;
-        while (_spawnElapsed >= interval - WarningSeconds && _active.Count < settings.MaxOnScreen)
+        UpdateWarning();
+        for (var index = 0; index < _pending.Count;)
         {
-            if (_reservedDirection is null)
+            var note = _pending[index];
+            if (beat < note.Beat - note.ApproachBeats)
             {
-                _reservedDirection = SpawnDirections[_spawnRandom.Next(SpawnDirections.Length)];
-                SpawnWarningChanged?.Invoke(_reservedDirection);
+                index++;
+                continue;
             }
 
-            if (_spawnElapsed < interval)
-            {
-                break;
-            }
-
-            var direction = _reservedDirection.Value;
-            ClearWarning();
-            _spawnElapsed -= interval;
-            SpawnEnemy(settings, direction);
-        }
-    }
-
-    public override void _ExitTree()
-    {
-        if (_difficultyDirector is not null)
-        {
-            _difficultyDirector.WaveChanged -= OnWaveChanged;
-        }
-
-        if (_events is not null)
-        {
-            _events.RunStateChanged -= OnRunStateChanged;
+            _pending.RemoveAt(index);
+            TrySpawn(note, beat);
         }
     }
 
@@ -200,97 +186,69 @@ public partial class EnemySpawner : Node
         _spawningEnabled = enabled;
         if (!enabled)
         {
-            ClearWarning();
+            SetWarning(null);
         }
     }
 
-    private void ClearWarning()
+    /// <summary>The live enemy in <paramref name="lane"/> whose arrival is nearest <paramref name="time"/>, if any.</summary>
+    public EnemyController? FindInLane(int lane, double time)
     {
-        if (_reservedDirection is not null)
+        EnemyController? best = null;
+        var bestOffset = double.MaxValue;
+        foreach (var enemy in _active)
         {
-            _reservedDirection = null;
-            SpawnWarningChanged?.Invoke(null);
+            if (!enemy.IsActive || enemy.Lane != lane)
+            {
+                continue;
+            }
+
+            var offset = Math.Abs(enemy.OffsetFrom(time));
+            if (offset < bestOffset)
+            {
+                bestOffset = offset;
+                best = enemy;
+            }
         }
+
+        return best;
     }
 
-    public void KnockBackActiveEnemies(float distanceFraction)
+    /// <summary>Strikes <paramref name="enemy"/>: the last hit defeats it, earlier ones send it back (a Warden steps two lanes).</summary>
+    public void Strike(EnemyController enemy)
     {
-        for (var index = 0; index < _active.Count; index++)
+        var nextLane = enemy.Definition.IsBoss ? Lanes.Offset(enemy.Lane, _random.Next(2) == 0 ? 2 : -2) : enemy.Lane;
+        if (!enemy.Definition.IsBoss)
         {
-            _active[index].ApplyKnockback(distanceFraction);
+            _chart.Reserve(nextLane, enemy.ArrivalBeat + ReturnBeats);
         }
+
+        enemy.Hit(ReturnBeats, nextLane);
     }
 
-    private void SpawnEnemy(WaveSettings settings, Vector3 direction)
+    /// <summary>Tutorial lessons: one Punk in a chosen lane, arriving on a chosen beat.</summary>
+    public EnemyController SpawnScripted(int lane, double arrivalBeat, double approachBeats)
     {
-        var activeFirstKeys = GetActiveFirstKeys(settings.Wave);
-        var isWarden = _wardenQueued && WardenDefinition is not null;
-        _wardenQueued = false;
-        EnemyDefinition? queued = null;
-        var isNewType = !isWarden && _typeQueue.TryDequeue(out queued);
-        var definition = isWarden ? WardenDefinition! : isNewType ? queued! : PickDefinition();
-        var phases = definition.MaxPhases > definition.Phases
-            ? _spawnRandom.Next(definition.Phases, definition.MaxPhases + 1)
-            : definition.Phases;
-        var comboSettings = Boosted(_overdrive.IsActive ? Mastered(settings) : settings, definition.BudgetMultiplier);
-        if (_assisted && _assist.NextBudgetReduction() is var easing and > 0)
+        var distance = DistanceFor(arrivalBeat, approachBeats, _conductor.Beat);
+        return Spawn(GremlinDefinition, lane, arrivalBeat, distance, 1);
+    }
+
+    private void WriteBar(double barStart)
+    {
+        var wave = _difficultyDirector.CurrentSettings;
+        var approach = Math.Clamp(wave.ApproachBeats + (_assisted ? AssistExtraBeats : 0d), MinApproachBeats, MaxApproachBeats);
+        if (_wardenQueued && WardenDefinition is not null)
         {
-            comboSettings = Eased(comboSettings, easing, phases);
+            _wardenQueued = false;
+            AddTeachingBar(barStart, WardenDefinition, approach);
+            return;
         }
-        // Teaching combos go to real enemies only, so a decoy never swallows the lesson.
-        var teachingUnlock = ComboUnlocks.None;
-        var isTeaching = !definition.IsDecoy && !definition.IsBoss && !_overdrive.IsActive &&
-                         _teachingQueue.TryDequeue(out teachingUnlock);
-        var combo = isTeaching
-            ? _generator.NextTeaching(teachingUnlock, phases, false, activeFirstKeys)
-            : _generator.Next(comboSettings, phases, definition.IsDecoy, activeFirstKeys);
-        var approachTime = settings.ApproachTime * (isTeaching || isNewType ? TeachingSlowdown : 1f) *
-                           (_assisted ? RunSetup.AssistApproachFactor : 1f);
-        Spawn(definition, combo, _player.GlobalPosition + direction * SpawnRadius, approachTime);
-    }
 
-    /// <summary>GDD 9.3: Overdrive tags use only mastered types and no modifiers.</summary>
-    private static WaveSettings Mastered(WaveSettings settings) => new(
-        settings.Wave, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
-        settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
-
-    /// <summary>Dynamic assist: one budget point cheaper, never below one input per phase.</summary>
-    private static WaveSettings Eased(WaveSettings settings, int reduction, int phases) => new(
-        settings.Wave, Math.Max(phases, settings.BudgetMin - reduction), Math.Max(phases, settings.BudgetMax - reduction),
-        settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
-
-    private void OnRunStateChanged(RunState state)
-    {
-        if (state.Lives < _lives)
+        if (_teaching.TryDequeue(out var lesson))
         {
-            _assist.RecordLifeLost(Time.GetTicksMsec() / 1000d);
+            AddTeachingBar(barStart, lesson, approach);
+            return;
         }
 
-        _lives = state.Lives;
-    }
-
-    private static WaveSettings Boosted(WaveSettings settings, float multiplier) => multiplier <= 1f
-        ? settings
-        : new WaveSettings(settings.Wave, settings.BudgetMin * multiplier, settings.BudgetMax * multiplier,
-            settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
-
-    private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
-    {
-        var enemy = _pool.Count > 0 ? _pool.Pop() : CreatePooledEnemy();
-        enemy.Activate(++_nextEnemyId, definition, combo, position, _player, approachTime);
-        _active.Add(enemy);
-        EnemySpawned?.Invoke(enemy);
-    }
-
-    /// <summary>Tutorial lessons: one Gremlin with a hand-written combo from a chosen edge.</summary>
-    public EnemyController SpawnScripted(Combo combo, Vector3 direction, float approachTime)
-    {
-        Spawn(GremlinDefinition, combo, _player.GlobalPosition + direction.Normalized() * SpawnRadius, approachTime);
-        return _active[^1];
-    }
-
-    private EnemyDefinition PickDefinition()
-    {
         _choices.Clear();
         _weights.Clear();
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
@@ -299,56 +257,149 @@ public partial class EnemySpawner : Node
             _weights.Add(_definitions[name].SpawnWeight);
         }
 
-        // A single type needs no draw, which keeps wave 1 runs on the same seed sequence.
-        return _choices.Count == 1 ? _choices[0] : _choices[EnemyPicker.Pick(_weights, _spawnRandom.NextDouble())];
-    }
-
-    /// <summary>A Splitter bursts into two single-tap Gremlins either side of where it died.</summary>
-    private void SpawnSplitlings(Vector3 origin) => SpawnMinions(origin, 2);
-
-    /// <summary>The Warden calls Gremlins in beside itself, never past the eight-enemy screen limit.</summary>
-    private void OnSummonRequested(EnemyController summoner)
-    {
-        if (_spawningEnabled)
+        _written.Clear();
+        _chart.NextBar(barStart, wave, _weights, _written);
+        foreach (var note in _written)
         {
-            SpawnMinions(summoner.GlobalPosition, Math.Min(summoner.Definition.SummonCount, MaxActiveEnemies - _active.Count));
+            var definition = _choices[note.Type];
+            _pending.Add(new Pending(note.Beat, note.Lane, definition, ApproachFor(definition, approach)));
+            if (definition.Phases > 1)
+            {
+                _chart.Reserve(note.Lane, note.Beat + ReturnBeats);
+            }
         }
     }
 
-    /// <summary>Single-tap Gremlins either side of <paramref name="origin"/>, at Gremlin speed.</summary>
-    private void SpawnMinions(Vector3 origin, int count)
+    /// <summary>A new type arrives alone in its own bar, on the downbeat, from a straight lane, a little slower.</summary>
+    private void AddTeachingBar(double barStart, EnemyDefinition definition, double approach)
     {
-        var settings = _difficultyDirector.CurrentSettings;
-        var toHero = _player.GlobalPosition - origin;
-        toHero.Y = 0f;
-        var side = new Vector3(-toHero.Z, 0f, toHero.X).Normalized() * SplitOffset;
-        for (var index = 0; index < count; index++)
-        {
-            var sign = index % 2 == 0 ? -1 : 1;
-            var offset = origin + side * sign - _player.GlobalPosition;
-            offset.Y = 0f;
-            var distance = Math.Max(offset.Length(), MinSplitDistance);
-            var position = _player.GlobalPosition + offset.Normalized() * distance;
-            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys(settings.Wave));
-            var approach = settings.ApproachTime * Math.Clamp(distance / SpawnRadius, MinSplitApproachFraction, 1f);
-            Spawn(GremlinDefinition, combo, position, approach);
-        }
+        var lane = _random.Next(4) * 2;
+        _chart.Reserve(lane, barStart + ReturnBeats * 4);
+        _pending.Add(new Pending(barStart, lane, definition, ApproachFor(definition, approach + TeachingExtraBeats)));
     }
 
-    private HashSet<GameKey>? GetActiveFirstKeys(int wave)
+    private static double ApproachFor(EnemyDefinition definition, double approach) =>
+        Math.Clamp(approach / Math.Max(0.1f, definition.SpeedMultiplier), MinApproachBeats, MaxApproachBeats);
+
+    private void TrySpawn(Pending note, double beat)
     {
-        if (wave >= 8)
+        if (note.Beat <= beat || _active.Count >= _difficultyDirector.CurrentSettings.MaxOnScreen && !note.Definition.IsBoss)
         {
-            return null;
+            return;
         }
 
-        _activeFirstKeys.Clear();
         foreach (var enemy in _active)
         {
-            _activeFirstKeys.Add(enemy.FirstKey);
+            if (enemy.IsActive && enemy.Lane == note.Lane && Math.Abs(enemy.ArrivalBeat - note.Beat) < 1d)
+            {
+                return;
+            }
         }
 
-        return _activeFirstKeys;
+        var hits = note.Definition.MaxPhases > note.Definition.Phases
+            ? _random.Next(note.Definition.Phases, note.Definition.MaxPhases + 1)
+            : note.Definition.Phases;
+        Spawn(note.Definition, note.Lane, note.Beat, DistanceFor(note.Beat, note.ApproachBeats, beat), hits);
+    }
+
+    /// <summary>The full street for a full approach; a late-starting note starts proportionally nearer.</summary>
+    private float DistanceFor(double arrivalBeat, double approachBeats, double beat)
+    {
+        var fraction = Math.Clamp((arrivalBeat - beat) / approachBeats, 0.05, 1d);
+        return EnemyController.RingRadius + (SpawnRadius - EnemyController.RingRadius) * (float)fraction;
+    }
+
+    private EnemyController Spawn(EnemyDefinition definition, int lane, double arrivalBeat, float distance, int hits)
+    {
+        var enemy = _pool.Count > 0 ? _pool.Pop() : CreatePooledEnemy();
+        enemy.Activate(++_nextEnemyId, definition, lane, arrivalBeat, distance, _conductor, _player,
+            Judge.LateLimit(WindowScale), hits);
+        _active.Add(enemy);
+        if (_warnedLane == lane)
+        {
+            SetWarning(null);
+        }
+
+        EnemySpawned?.Invoke(enemy);
+        return enemy;
+    }
+
+    /// <summary>The edge glows WarningSeconds before the next enemy sets out.</summary>
+    private void UpdateWarning()
+    {
+        var now = _conductor.Now;
+        int? lane = null;
+        var soonest = double.MaxValue;
+        foreach (var note in _pending)
+        {
+            var departs = _conductor.Clock.TimeOf(note.Beat - note.ApproachBeats);
+            if (departs - now <= WarningSeconds && departs < soonest)
+            {
+                soonest = departs;
+                lane = note.Lane;
+            }
+        }
+
+        if (lane != _warnedLane)
+        {
+            SetWarning(lane);
+        }
+    }
+
+    private void SetWarning(int? lane)
+    {
+        _warnedLane = lane;
+        if (lane is { } value)
+        {
+            var (x, z) = Lanes.Direction(value);
+            SpawnWarningChanged?.Invoke(new Vector3(x, 0f, z));
+        }
+        else
+        {
+            SpawnWarningChanged?.Invoke(null);
+        }
+    }
+
+    /// <summary>Twins burst into two Punks that return two beats later in the lanes either side.</summary>
+    /// <remarks>Takes the lane and beat by value: the defeated Twins are already back in the pool and may be reused.</remarks>
+    private void SpawnSplitlings(int twinsLane, double twinsBeat)
+    {
+        foreach (var steps in new[] { -1, 1 })
+        {
+            var lane = Lanes.Offset(twinsLane, steps);
+            var arrival = twinsBeat + ReturnBeats;
+            if (FindInLane(lane, _conductor.Clock.TimeOf(arrival)) is { } other && Math.Abs(other.ArrivalBeat - arrival) < 1d)
+            {
+                continue;
+            }
+
+            _chart.Reserve(lane, arrival);
+            Spawn(GremlinDefinition, lane, arrival, SplitDistance, 1);
+        }
+    }
+
+    /// <summary>The Warden calls Punks in from two free straight lanes, never past the eight-enemy limit.</summary>
+    private void OnSummonRequested(EnemyController summoner)
+    {
+        if (!_spawningEnabled)
+        {
+            return;
+        }
+
+        var arrival = Math.Ceiling(_conductor.Beat) + Math.Max(4d, _difficultyDirector.CurrentSettings.ApproachBeats);
+        for (var count = 0; count < summoner.Definition.SummonCount && _active.Count < 8; count++)
+        {
+            var lane = _random.Next(4) * 2;
+            if (lane == summoner.Lane || FindInLane(lane, _conductor.Clock.TimeOf(arrival)) is { } busy &&
+                Math.Abs(busy.ArrivalBeat - arrival) < 1d)
+            {
+                continue;
+            }
+
+            _chart.Reserve(lane, arrival);
+            Spawn(GremlinDefinition, lane, arrival, SpawnRadius, 1);
+            arrival += 1d;
+        }
     }
 
     private EnemyController CreatePooledEnemy()
@@ -357,34 +408,21 @@ public partial class EnemySpawner : Node
         _enemyContainer.AddChild(enemy);
         enemy.Defeated += OnEnemyDefeated;
         enemy.Contacted += OnEnemyContacted;
+        enemy.Passed += OnDecoyPassed;
+        enemy.Staggered += e => EnemyStaggered?.Invoke(e);
         enemy.SummonRequested += OnSummonRequested;
         enemy.Deactivate();
         return enemy;
     }
 
-    private void OnWaveChanged(WaveSettings settings)
+    private void OnWaveChanged(RhythmWave wave)
     {
-        var newlyUnlocked = settings.Unlocks & ~_lastUnlocks;
-        if ((newlyUnlocked & ComboUnlocks.Chord) != 0)
-        {
-            _teachingQueue.Enqueue(ComboUnlocks.Chord);
-        }
-        else if ((newlyUnlocked & ComboUnlocks.Hold) != 0)
-        {
-            _teachingQueue.Enqueue(ComboUnlocks.Hold);
-        }
-        else if ((newlyUnlocked & ComboUnlocks.Mash) != 0)
-        {
-            _teachingQueue.Enqueue(ComboUnlocks.Mash);
-        }
-
-        _lastUnlocks = settings.Unlocks;
-        _wardenQueued |= _difficultyDirector.IsWardenWave(settings.Wave);
+        _wardenQueued |= _difficultyDirector.IsWardenWave(wave.Wave);
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
         {
-            if (_lastTypes.Add(name))
+            if (_seenTypes.Add(name))
             {
-                _typeQueue.Enqueue(_definitions[name]);
+                _teaching.Enqueue(_definitions[name]);
             }
         }
     }
@@ -392,18 +430,23 @@ public partial class EnemySpawner : Node
     private void OnEnemyDefeated(EnemyController enemy)
     {
         EnemyDefeated?.Invoke(enemy);
-        var origin = enemy.GlobalPosition;
-        var splits = enemy.Definition.Splits;
+        var (lane, beat, splits) = (enemy.Lane, enemy.ArrivalBeat, enemy.Definition.Splits);
         RemoveEnemy(enemy);
         if (splits && _spawningEnabled)
         {
-            SpawnSplitlings(origin);
+            SpawnSplitlings(lane, beat);
         }
     }
 
     private void OnEnemyContacted(EnemyController enemy)
     {
         EnemyContacted?.Invoke(enemy);
+        RemoveEnemy(enemy);
+    }
+
+    private void OnDecoyPassed(EnemyController enemy)
+    {
+        DecoyPassed?.Invoke(enemy);
         RemoveEnemy(enemy);
     }
 

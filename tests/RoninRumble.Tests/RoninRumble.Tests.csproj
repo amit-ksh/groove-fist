@@ -16,12 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\scripts\combo\**\*.cs" Link="combo\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\scripts\input\GameKey.cs" Link="input\GameKey.cs" />
     <Compile Include="..\..\scripts\input\InputFrame.cs" Link="input\InputFrame.cs" />
     <Compile Include="..\..\scripts\input\InputFrameBuffer.cs" Link="input\InputFrameBuffer.cs" />
     <Compile Include="..\..\scripts\gameplay\core\**\*.cs" Link="gameplay\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\core\GameSettings.cs" Link="core\GameSettings.cs" />
-    <Compile Include="..\..\scripts\core\GlyphSize.cs" Link="core\GlyphSize.cs" />
     <Compile Include="..\..\scripts\core\KeyBindingRules.cs" Link="core\KeyBindingRules.cs" />
     <Compile Include="..\..\scripts\audio\core\**\*.cs" Link="audio\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\fx\core\**\*.cs" Link="fx\%(RecursiveDir)%(Filename)%(Extension)" />

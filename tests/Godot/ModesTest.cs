@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Gameplay;
 using RoninRumble.Gameplay.Core;
@@ -45,21 +44,20 @@ public partial class ModesTest : Node
         var run = _state.CurrentRun;
         Check(tutorial.IsActive && hint.Visible && hint.Text.Contains("1/3"), $"Lesson 1 missing: '{hint.Text}'.");
         var first = await Next(spawner);
-        Check(first.Combo.Phases[0].Elements.SequenceEqual(new ComboElement[] { new Tap(GameKey.A) }), "Lesson 1 is a single ○.");
-        Check(first.GlobalPosition.Z < -10f, "Lessons come from the north edge.");
-        Clear(first);
+        Check(first.Lane == 0 && first.GlobalPosition.Z < -6f, "Lesson 1 is a Punk from the north.");
+        Clear(game, first);
 
         var second = await Next(spawner);
-        Check(hint.Text.Contains("2/3") && second.Combo.GlyphCount == 2, "Lesson 2 is ← then ○.");
+        Check(hint.Text.Contains("2/3") && second.Lane == 2, "Lesson 2 comes from the east.");
         await Until(() => !second.IsActive, 3000);
         Check(run.Lives == RunState.StartingLives, "The tutorial must not cost lives.");
         var retry = await Next(spawner);
-        Check(tutorial.Lesson == 1 && retry.Combo.GlyphCount == 2, "A lesson that reaches the hero must restart.");
-        Clear(retry);
+        Check(tutorial.Lesson == 1 && retry.Lane == 2, "A lesson that reaches the ring must restart.");
+        Clear(game, retry);
 
         var third = await Next(spawner);
-        Check(third.Combo.HasChord && hint.Text.Contains("3/3"), "Lesson 3 is a chord.");
-        Clear(third);
+        Check(third.Lane == 1 && Lanes.IsDiagonal(third.Lane) && hint.Text.Contains("3/3"), "Lesson 3 is a north-east diagonal.");
+        Clear(game, third);
         Check(_save.TutorialDone && hint.Text.Contains("ready"), "Finishing must mark the tutorial done.");
         Check(_state.Setup.Mode == GameMode.Endless && _state.Setup.Countdown, "The tutorial hands over to Endless.");
         game.QueueFree();
@@ -110,7 +108,7 @@ public partial class ModesTest : Node
         var (game, spawner) = await Start(RunSetup.Daily(today, true) with { Countdown = false });
         Check(spawner.Seed == DailySeed.For(today), "Daily runs must use today's seed.");
         var run = _state.CurrentRun;
-        Clear(await Next(spawner));
+        Clear(game, await Next(spawner));
         while (!run.IsGameOver)
         {
             run.LoseLife();
@@ -136,16 +134,8 @@ public partial class ModesTest : Node
         return (game, game.GetNode<EnemySpawner>("EnemySpawner"));
     }
 
-    private static void Clear(EnemyController enemy)
-    {
-        foreach (var element in enemy.Combo.ExpectedInputs()[0].Elements)
-        {
-            var keys = element is Chord chord ? chord.Keys.ToArray() : new[] { ((Tap)element).Key };
-            enemy.Feed(new InputFrame(keys, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
-        }
-
-        Check(!enemy.IsActive, "Clear failed.");
-    }
+    private static void Clear(Node game, EnemyController enemy) =>
+        Check(RhythmKit.Strike(game, enemy) == Judgment.Perfect, "An on-beat strike was not Perfect.");
 
     private async Task<EnemyController> Next(EnemySpawner spawner)
     {

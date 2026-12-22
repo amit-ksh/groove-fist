@@ -2,12 +2,11 @@ using System;
 
 namespace RoninRumble.Gameplay.Core;
 
-/// <summary>GDD 9.3: fills per clean kill, triggers when full, lasts eight seconds of real time.</summary>
+/// <summary>GDD 9.3: fills per hit (more for a Perfect), triggers when full, lasts eight seconds of real time.</summary>
 public sealed class OverdriveMeter
 {
-    public const double KillCharge = 0.08;
-    public const double BigComboCharge = 0.15;
-    public const int BigComboGlyphs = 5;
+    public const double PerfectCharge = 0.06;
+    public const double HitCharge = 0.04;
     public const double DurationSeconds = 8d;
     public const double TimeScale = 0.6;
 
@@ -19,15 +18,15 @@ public sealed class OverdriveMeter
     /// <summary>The bar to draw: charge while filling, time left while active.</summary>
     public double DisplayFraction => IsActive ? RemainingSeconds / DurationSeconds : Charge;
 
-    /// <summary>Kills charge the meter only while it is not running.</summary>
-    public void RecordKill(int glyphCount)
+    /// <summary>Hits charge the meter only while it is not running; a miss charges nothing.</summary>
+    public void RecordHit(Judgment judgment)
     {
-        if (IsActive || glyphCount < 1)
+        if (IsActive || judgment == Judgment.Miss)
         {
             return;
         }
 
-        Charge = Math.Min(1d, Charge + (glyphCount >= BigComboGlyphs ? BigComboCharge : KillCharge));
+        Charge = Math.Min(1d, Charge + (judgment == Judgment.Perfect ? PerfectCharge : HitCharge));
     }
 
     public bool TryActivate()
@@ -55,7 +54,7 @@ public sealed class OverdriveMeter
         return RemainingSeconds == 0d && End();
     }
 
-    /// <summary>A wrong key ends Overdrive immediately. Returns true if it was running.</summary>
+    /// <summary>A miss ends Overdrive immediately. Returns true if it was running.</summary>
     public bool End()
     {
         if (!IsActive)

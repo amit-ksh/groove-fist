@@ -1,36 +1,33 @@
-using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 using Xunit;
 
 namespace RoninRumble.Tests;
 
-public class OverdriveTests
+public sealed class OverdriveTests
 {
     [Fact]
-    public void FillsEightPercentPerKillAndFifteenForBigCombos()
+    public void PerfectsChargeMoreThanOtherHitsAndMissesChargeNothing()
     {
         var meter = new OverdriveMeter();
-        meter.RecordKill(2);
-        Assert.Equal(0.08, meter.Charge, 6);
-        meter.RecordKill(5);
-        Assert.Equal(0.23, meter.Charge, 6);
-        meter.RecordKill(0);
-        Assert.Equal(0.23, meter.Charge, 6);
+        meter.RecordHit(Judgment.Perfect);
+        Assert.Equal(OverdriveMeter.PerfectCharge, meter.Charge, 6);
+        meter.RecordHit(Judgment.Good);
+        meter.RecordHit(Judgment.Miss);
+        Assert.Equal(OverdriveMeter.PerfectCharge + OverdriveMeter.HitCharge, meter.Charge, 6);
     }
 
     [Fact]
-    public void FillsInThirteenPlainKillsAndCapsAtFull()
+    public void SeventeenPerfectsFillItAndChargeCapsAtFull()
     {
         var meter = new OverdriveMeter();
-        for (var kill = 0; kill < 12; kill++)
+        for (var hit = 0; hit < 16; hit++)
         {
-            meter.RecordKill(1);
+            meter.RecordHit(Judgment.Perfect);
         }
 
         Assert.False(meter.IsFull);
-        Assert.False(meter.TryActivate());
-        meter.RecordKill(1);
-        meter.RecordKill(1);
+        meter.RecordHit(Judgment.Perfect);
+        meter.RecordHit(Judgment.Perfect);
         Assert.True(meter.IsFull);
         Assert.Equal(1d, meter.Charge);
     }
@@ -41,8 +38,7 @@ public class OverdriveTests
         var meter = Full();
         Assert.True(meter.TryActivate());
         Assert.False(meter.TryActivate());
-        Assert.Equal(0d, meter.Charge);
-        meter.RecordKill(6);
+        meter.RecordHit(Judgment.Perfect);
         Assert.Equal(0d, meter.Charge);
         Assert.False(meter.Tick(4d));
         Assert.Equal(0.5, meter.DisplayFraction, 6);
@@ -52,7 +48,7 @@ public class OverdriveTests
     }
 
     [Fact]
-    public void AWrongKeyEndsItAtOnce()
+    public void AMissEndsItAtOnce()
     {
         var meter = Full();
         Assert.False(meter.End());
@@ -62,27 +58,17 @@ public class OverdriveTests
         Assert.Equal(0d, meter.DisplayFraction);
     }
 
-    [Theory]
-    [InlineData(ComboUnlocks.Tap, ComboUnlocks.Tap)]
-    [InlineData(ComboUnlocks.Tap | ComboUnlocks.Chord, ComboUnlocks.Tap)]
-    [InlineData(ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold | ComboUnlocks.Mash,
-        ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold)]
-    [InlineData(ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold | ComboUnlocks.Mash | ComboUnlocks.Reverse |
-                ComboUnlocks.Mirror | ComboUnlocks.Decoy, ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold)]
-    public void OverdriveTagsUseOnlyMasteredTypes(ComboUnlocks unlocks, ComboUnlocks expected) =>
-        Assert.Equal(expected, MasteredUnlocks.For(unlocks));
-
     [Fact]
-    public void MistakesAreReportedForWrongKeysAndDecoysOnly()
+    public void MistakesAreReportedForMissesAndDecoysOnly()
     {
         var state = new RunState();
         var mistakes = 0;
         state.MistakeMade += () => mistakes++;
-        state.RecordInput(true);
-        state.RecordKill(100);
+        state.RecordHit(Judgment.Great, 200);
+        state.RecordKill();
         state.LoseLife();
         Assert.Equal(0, mistakes);
-        state.RecordInput(false);
+        state.RecordMiss();
         state.RecordDecoyStruck();
         Assert.Equal(2, mistakes);
     }
@@ -90,9 +76,9 @@ public class OverdriveTests
     private static OverdriveMeter Full()
     {
         var meter = new OverdriveMeter();
-        for (var kill = 0; kill < 7; kill++)
+        while (!meter.IsFull)
         {
-            meter.RecordKill(5);
+            meter.RecordHit(Judgment.Perfect);
         }
 
         return meter;

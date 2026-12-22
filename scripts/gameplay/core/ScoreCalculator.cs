@@ -2,46 +2,26 @@ using System;
 
 namespace RoninRumble.Gameplay.Core;
 
+/// <summary>GDD 9.1: a hit scores its judgement value × the streak multiplier × the Overdrive multiplier.</summary>
 public static class ScoreCalculator
 {
-    public const int BaseValue = 100;
-    public const int MaximumStreakMultiplier = 5;
+    public const double StreakStep = 0.05;
+    public const double MaximumStreakMultiplier = 4d;
 
-    public static long CalculateKillScore(
-        int glyphCount,
-        int cleanKills,
-        double elapsedSeconds,
-        double approachTimeSeconds,
-        bool isOverdrive = false)
+    public static double StreakMultiplier(int streak)
     {
-        if (glyphCount < 1)
+        if (streak < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(glyphCount));
+            throw new ArgumentOutOfRangeException(nameof(streak));
         }
 
-        if (cleanKills < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cleanKills));
-        }
+        return Math.Min(1d + StreakStep * streak, MaximumStreakMultiplier);
+    }
 
-        if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0d)
-        {
-            throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
-        }
-
-        if (!double.IsFinite(approachTimeSeconds) || approachTimeSeconds <= 0d)
-        {
-            throw new ArgumentOutOfRangeException(nameof(approachTimeSeconds));
-        }
-
-        var streakMultiplier = Math.Min(1d + 0.1d * cleanKills, MaximumStreakMultiplier);
-        var speedBonus = elapsedSeconds <= approachTimeSeconds * 0.4d
-            ? 1.5d
-            : elapsedSeconds <= approachTimeSeconds * 0.7d
-                ? 1.25d
-                : 1d;
-        var overdriveMultiplier = isOverdrive ? 2d : 1d;
-        var score = BaseValue * (double)glyphCount * streakMultiplier * speedBonus * overdriveMultiplier;
+    /// <param name="streak">Hits in a row before this one, so the first hit of a streak scores ×1.0.</param>
+    public static long HitScore(Judgment judgment, int streak, bool isOverdrive = false)
+    {
+        var score = Judge.Value(judgment) * StreakMultiplier(streak) * (isOverdrive ? 2d : 1d);
         return checked((long)Math.Round(score, MidpointRounding.AwayFromZero));
     }
 }

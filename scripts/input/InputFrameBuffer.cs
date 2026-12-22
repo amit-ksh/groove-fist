@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Combos;
 
 namespace RoninRumble.Inputs;
 
 public sealed class InputFrameBuffer
 {
-    public const double ChordWindowSeconds = ComboMatcher.ChordWindowSeconds;
+    /// <summary>GDD 4.2: two directions within this window strike the diagonal between them.</summary>
+    public const double ChordWindowSeconds = 0.060;
     public const double BufferSeconds = 0.100;
 
     private readonly Queue<InputFrame> _readyFrames = new();

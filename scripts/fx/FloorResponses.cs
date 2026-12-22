@@ -67,7 +67,7 @@ public partial class FloorResponses : Node
         }
 
         var edge = direction * (_halfExtent / extent);
-        var key = KeyPalette.Get(enemy.FirstKey);
+        var key = KeyPalette.Get(Lanes.Keys(enemy.Lane)[0]);
         _grid.SetShaderParameter(SpawnColor, new Color(key.Red, key.Green, key.Blue));
         _grid.SetShaderParameter(SpawnRipple, StartRipple(edge, SpawnDurationSeconds));
     }

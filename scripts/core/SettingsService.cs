@@ -14,8 +14,7 @@ public partial class SettingsService : Node
     /// <summary>Keyboard actions the player can rebind (GDD 4.1). Each keeps its non-keyboard and alternate events.</summary>
     public static readonly string[] RebindableActions =
     {
-        "dir_up", "dir_down", "dir_left", "dir_right", "act_a", "act_b", "act_c", "act_d",
-        "lock_on", "overdrive", "pause", "retry"
+        "dir_up", "dir_down", "dir_left", "dir_right", "overdrive", "pause", "retry"
     };
 
     private readonly Dictionary<string, long> _defaultKeys = new();

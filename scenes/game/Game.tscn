@@ -18,7 +18,8 @@
 [ext_resource type="Script" path="res://scripts/gameplay/TutorialDirector.cs" id="33_tutorial"]
 [ext_resource type="Script" path="res://scripts/ui/HintDirector.cs" id="34_hints"]
 [ext_resource type="Script" path="res://scripts/ui/CountdownOverlay.cs" id="35_countdown"]
-[ext_resource type="Script" path="res://scripts/ui/TagLayoutDirector.cs" id="36_tags"]
+[ext_resource type="Script" path="res://scripts/gameplay/RhythmConductor.cs" id="36_conductor"]
+[ext_resource type="Script" path="res://scripts/fx/BeatRing.cs" id="37_ring"]
 [ext_resource type="Script" path="res://scripts/ui/KeyLegend.cs" id="8_key_legend"]
 [ext_resource type="Resource" path="res://data/difficulty_config.tres" id="9_difficulty_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyDirector.cs" id="10_difficulty_director"]
@@ -35,7 +36,6 @@
 [ext_resource type="Script" path="res://scripts/fx/DamageFlash.cs" id="21_damage"]
 [ext_resource type="Shader" path="res://assets/shaders/damage_flash.gdshader" id="22_vignette"]
 [ext_resource type="Script" path="res://scripts/audio/GameAudio.cs" id="23_game_audio"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/sfx_hold_charge.wav" id="24_hold_charge"]
 
 [sub_resource type="ShaderMaterial" id="DamageMaterial"]
 resource_local_to_scene = true
@@ -57,6 +57,10 @@ unique_name_in_owner = true
 script = ExtResource("10_difficulty_director")
 Config = ExtResource("9_difficulty_config")
 
+[node name="Conductor" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("36_conductor")
+
 [node name="EnemySpawner" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("11_enemy_spawner")
@@ -66,6 +70,10 @@ Definitions = Array[Resource]([ExtResource("7_gremlin"), ExtResource("25_dasher"
 WardenDefinition = ExtResource("31_warden")
 Seed = 0
 SpawnRadius = 11.0
+
+[node name="BeatRing" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("37_ring")
 
 [node name="FloorResponses" type="Node" parent="."]
 script = ExtResource("17_floor_responses")
@@ -112,21 +120,6 @@ FinisherShader = ExtResource("32_finisher")
 [node name="GameAudio" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("23_game_audio")
-
-[node name="HoldCharge" type="AudioStreamPlayer" parent="GameAudio"]
-stream = ExtResource("24_hold_charge")
-volume_db = -6.0
-bus = &"SFX"
-
-[node name="TagLayer" type="CanvasLayer" parent="."]
-
-[node name="TagLayout" type="Control" parent="TagLayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("36_tags")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 

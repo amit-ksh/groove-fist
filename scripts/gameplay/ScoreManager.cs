@@ -4,6 +4,7 @@ using RoninRumble.Gameplay.Core;
 
 namespace RoninRumble.Gameplay;
 
+/// <summary>GDD 9.1: turns judged strikes into points, and pays the decoy restraint bonus.</summary>
 public partial class ScoreManager : Node
 {
     private EnemySpawner _enemySpawner = null!;
@@ -17,46 +18,20 @@ public partial class ScoreManager : Node
     {
         ArgumentNullException.ThrowIfNull(runState);
         _runState = runState;
-        _enemySpawner.EnemyDefeated += OnEnemyDefeated;
-        _enemySpawner.EnemyContacted += OnEnemyContacted;
+        _enemySpawner.DecoyPassed += OnDecoyPassed;
     }
 
     public override void _ExitTree()
     {
         if (_enemySpawner is not null)
         {
-            _enemySpawner.EnemyDefeated -= OnEnemyDefeated;
-            _enemySpawner.EnemyContacted -= OnEnemyContacted;
+            _enemySpawner.DecoyPassed -= OnDecoyPassed;
         }
     }
 
-    private void OnEnemyDefeated(EnemyController enemy)
-    {
-        if (_runState is null)
-        {
-            return;
-        }
+    /// <summary>Scores a landed strike against the streak it extends.</summary>
+    public void RecordHit(Judgment judgment) =>
+        _runState.RecordHit(judgment, ScoreCalculator.HitScore(judgment, _runState.Streak, IsOverdriveActive));
 
-        if (enemy.IsDecoy)
-        {
-            _runState.RecordDecoyStruck();
-            return;
-        }
-
-        var points = ScoreCalculator.CalculateKillScore(
-            enemy.Combo.GlyphCount,
-            _runState.CleanKills,
-            enemy.ElapsedApproachSeconds,
-            enemy.EffectiveApproachTimeSeconds,
-            IsOverdriveActive);
-        _runState.RecordKill(points);
-    }
-
-    private void OnEnemyContacted(EnemyController enemy)
-    {
-        if (enemy.IsDecoy)
-        {
-            _runState?.RecordDecoyPassed();
-        }
-    }
+    private void OnDecoyPassed(EnemyController enemy) => _runState?.RecordDecoyPassed();
 }

@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Core;
 using RoninRumble.Inputs;
 using RoninRumble.Gameplay.Core;
@@ -9,8 +8,7 @@ namespace RoninRumble.Ui;
 
 public partial class KeyLegend : RichTextLabel
 {
-    private static readonly string[] Actions =
-        { "dir_up", "dir_down", "dir_left", "dir_right", "act_a", "act_b", "act_c", "act_d" };
+    private static readonly string[] Actions = { "dir_up", "dir_down", "dir_left", "dir_right" };
 
     private DeviceGlyphService _glyphs = null!;
     private SettingsService _settings = null!;
@@ -36,7 +34,7 @@ public partial class KeyLegend : RichTextLabel
 
     private void OnSettingsChanged(GameSettings settings) => Rebuild();
 
-    /// <summary>Keyboard: every mark with its key. Gamepad: the four arrows share the D-pad, then the face buttons.</summary>
+    /// <summary>Each arrow in its lane colour with its key (the D-pad on a gamepad), then how diagonals work.</summary>
     private void Rebuild()
     {
         Clear();
@@ -44,8 +42,7 @@ public partial class KeyLegend : RichTextLabel
         var pad = _glyphs.Device == InputDevice.Gamepad;
         for (var index = 0; index < keys.Length; index++)
         {
-            var direction = index < 4;
-            if (index > 0 && !(pad && direction))
+            if (index > 0 && !pad)
             {
                 AddText("    ");
             }
@@ -54,15 +51,17 @@ public partial class KeyLegend : RichTextLabel
             PushColor(new Color(appearance.Red, appearance.Green, appearance.Blue));
             AddText(appearance.Symbol);
             Pop();
-            if (pad && direction && index < 3)
+            if (!pad)
             {
-                continue;
+                AddText(" ");
+                PushColor(new Color(0.97f, 0.94f, 0.97f));
+                AddText(_glyphs.LabelFor(Actions[index]));
+                Pop();
             }
-
-            AddText(" ");
-            PushColor(new Color(0.97f, 0.94f, 0.97f));
-            AddText(pad && direction ? "D-PAD" : _glyphs.LabelFor(Actions[index]));
-            Pop();
         }
+
+        PushColor(new Color(0.97f, 0.94f, 0.97f));
+        AddText(pad ? " D-PAD    two together = diagonal" : "    two together = diagonal");
+        Pop();
     }
 }

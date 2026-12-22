@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Ui;
@@ -144,10 +143,6 @@ public partial class InputDebugLabel : Label
             GameKey.Down => new StringName("dir_down"),
             GameKey.Left => new StringName("dir_left"),
             GameKey.Right => new StringName("dir_right"),
-            GameKey.A => new StringName("act_a"),
-            GameKey.B => new StringName("act_b"),
-            GameKey.C => new StringName("act_c"),
-            GameKey.D => new StringName("act_d"),
             _ => throw new System.ArgumentOutOfRangeException(nameof(key), key, null)
         };
 

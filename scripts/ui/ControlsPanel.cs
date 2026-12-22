@@ -13,9 +13,8 @@ public partial class ControlsPanel : Control
 {
     private static readonly (string Action, string Label)[] Rows =
     {
-        ("dir_up", "Up"), ("dir_down", "Down"), ("dir_left", "Left"), ("dir_right", "Right"),
-        ("act_a", "Action ○"), ("act_b", "Action △"), ("act_c", "Action □"), ("act_d", "Action ◇"),
-        ("lock_on", "Lock-on"), ("overdrive", "Overdrive"), ("pause", "Pause"), ("retry", "Retry")
+        ("dir_up", "Strike ↑"), ("dir_down", "Strike ↓"), ("dir_left", "Strike ←"), ("dir_right", "Strike →"),
+        ("overdrive", "Overdrive"), ("pause", "Pause"), ("retry", "Retry")
     };
 
     private readonly Dictionary<string, Button> _buttons = new();

@@ -45,72 +45,51 @@ tests/RoninRumble.Tests/
 | `MusicDirector` | `audio/MusicDirector.cs` | music layers, stingers, bus effects |
 
 ## 4. Core data model (pure C#, no Godot dependency, so it's testable)
+Phase 5 replaced combo typing with rhythm combat (GDD 3–7). The pure core lives in `scripts/gameplay/core/`:
 ```csharp
-public enum GameKey { Up, Down, Left, Right, A, B, C, D }
-
-public abstract record ComboElement(int Cost);
-public record Tap(GameKey Key) : ComboElement(1);
-public record Chord(IReadOnlyList<GameKey> Keys) : ComboElement(2);
-public record Hold(GameKey Key, float Seconds) : ComboElement(2);
-public record Mash(GameKey Key, int Count) : ComboElement(2);
-
-public enum ComboModifier { None, Reverse, Mirror }
-
-public sealed record ComboPhase(IReadOnlyList<ComboElement> Elements);
-public sealed record Combo(IReadOnlyList<ComboPhase> Phases, ComboModifier Modifier, bool IsDecoy);
+public enum GameKey { Up, Down, Left, Right }                    // scripts/input
+public static class Lanes { FromKeys(keys) → int?; Keys(lane); Direction(lane); IsDiagonal(lane) } // 8 lanes, 0 = north
+public sealed class BeatClock { Advance(dt); Beat; TimeOf(beat); ChangeTempo(bpm, atBeat) }       // game-time beat grid
+public enum Judgment { Perfect, Great, Good, Miss }  public static class Judge { Of(offset, scale); LateLimit(scale) }
+public readonly record struct RhythmWave(Wave, Bpm, ApproachBeats, NotesPerBar, OffbeatChance, DoubleChance, DiagonalChance, MaxOnScreen);
+public sealed class RhythmChart { NextBar(barStart, wave, typeWeights, output); Reserve(lane, beat) }  // seeded chart
 ```
-- `Combo.ExpectedInputs()` returns the elements after applying the modifier (Reverse = reversed order, Mirror = Left↔Right and A↔D, B↔C).
+- A tempo change is scheduled on a future bar past every enemy in flight, so `TimeOf` stays consistent for anything already walking in.
+- `RhythmChart` writes notes a bar at a time: downbeats first, half-beats by `OffbeatChance`, lanes flowing 1–3 steps, no lane reused within a beat, diagonals and doubles by chance.
 
 ## 5. Input pipeline
 ```
-Godot _UnhandledInput → InputBuffer (timestamps in ms via Time.GetTicksMsec)
-   → groups presses within 60 ms into chords
-   → emits InputFrame {Pressed keys, Released keys, Timestamp}
-   → Targeting picks the target enemy
-   → ComboMatcher(target.Combo).Feed(frame) → Progress | Completed | Failed
+Godot _UnhandledInput → InputBuffer (real-time timestamps, Time.GetTicksUsec)
+   → groups presses within 60 ms into one frame (two directions = a diagonal)
+   → emits InputFrame {Pressed, Released, Timestamp of the first key-down}
+   → GameController: lane = Lanes.FromKeys(Pressed); pressTime = RhythmConductor.GameTimeAt(Timestamp)
+   → the enemy in that lane arriving nearest pressTime is judged by Judge.Of(pressTime − arrival)
 ```
-- **ComboMatcher** is a small state machine per enemy:
-  - `Tap`: completes on press of the key. Any other press fails it.
-  - `Chord`: completes when all keys are pressed within the window. A wrong key fails it.
-  - `Hold`: starts on press, completes when held ≥ Seconds (checked in `Tick(delta)`), fails on early release.
-  - `Mash`: counts presses of the key. Another key fails it.
-  - Releases are ignored except for Hold.
-- The matcher API is `Feed(InputFrame)` plus `Tick(double now)` and returns a `MatchResult`, which keeps it fully unit-testable.
+- `RhythmConductor` samples (real, game) time every frame and maps a key-down onto game time between frames, so judging is right through hitches, hit-stop, Overdrive slow motion and a fixed frame rate.
+- An enemy strikes the hero only after `LateLimit + ContactGraceSeconds` (the chord window plus a frame), so a key-down inside the window always finds it even though the frame is processed later.
 
-## 6. ComboGenerator
-```csharp
-public sealed class ComboGenerator {
-    public ComboGenerator(ulong seed, DifficultyWaveData wave, bool keyboardMode);
-    public Combo Next(EnemyDefinition enemy);
-}
-```
-- Uses its own `System.Random(seed)` (deterministic across platforms).
-- Implements the algorithm in GDD section 8.2, with validation rules (max 6 glyphs per phase, keyboard chord ≤ 2 keys).
-- Avoids repeating the same first key as any active enemy (via `ISet<GameKey> activeFirstKeys`).
+## 6. Chart and spawning
+- `EnemySpawner` keeps the chart written `LookaheadBeats` (16) ahead of the beat and spawns each note's enemy exactly its approach beats before arrival (`wave.ApproachBeats / definition.SpeedMultiplier`, +2 under Assist). The first bar starts after a full approach, so the opening enemies walk the whole street.
+- A note is dropped rather than exceed `MaxOnScreen` or double-book a lane within a beat. Newly unlocked types and the Warden arrive alone in their own bar first.
+- Non-lethal hits send an enemy back to return `ReturnBeats` (2) later (Bruiser in its lane, Warden two lanes round); Twins split into Punks in the lanes either side. Lanes are reserved in the chart for each return.
 
 ## 7. DifficultyConfig (Godot Resource)
 ```csharp
 [GlobalClass] public partial class DifficultyWaveData : Resource {
-  [Export] public int Wave; [Export] public Vector2I BudgetRange; [Export] public int MaxOnScreen;
-  [Export] public float SpawnInterval; [Export] public float ApproachTime;
-  [Export] public Godot.Collections.Array<string> UnlockedTypes; [Export] public float ModifierChance;
+  [Export] int Wave; [Export] float Bpm, ApproachBeats, NotesPerBar, OffbeatChance, DoubleChance, DiagonalChance;
+  [Export] int MaxOnScreen; [Export] Godot.Collections.Array<string> EnemyTypes;
 }
-[GlobalClass] public partial class DifficultyConfig : Resource {
-  [Export] public float WaveDurationSeconds = 45f;
-  [Export] public Godot.Collections.Array<DifficultyWaveData> Waves;
-  [Export] public float BudgetGrowthPerWaveAfterLast = 0.75f; // wave 7+ extrapolation
-}
+[GlobalClass] public partial class DifficultyConfig : Resource { Waves; WardenEveryWaves = 5; }
 ```
-- The **DifficultyDirector** advances waves on a timer, extrapolates past the last defined wave, and emits `Events.WaveChanged`.
+- The **DifficultyDirector** advances waves on a 45 s timer, extrapolates past the last configured wave (`WaveTable`), and raises `WaveChanged(RhythmWave)`.
 
 ## 8. Enemies
-- `EnemyDefinition` resource: Name, Model PackedScene, Speed multiplier, Phases count, IsDecoy, Splits, ScoreValue.
-- `EnemyController : CharacterBody3D`: moves toward the hero using `ApproachTime` (speed = distance / approachTime × multiplier), owns a `ComboMatcher`, and has a `ComboTagView` child (a `Sprite3D` with a `SubViewport`, or a `Label3D` row of key caps, set to billboard and no depth test).
-- **Object pooling:** pre-instantiate 16 enemies and reuse them (avoids GC spikes in C#).
+- `EnemyDefinition` resource: name, model, `SpeedMultiplier` (approach divisor), `Phases` (hits, optionally rolled up to `MaxPhases`), `IsDecoy`, `Splits`, `SpawnWeight`, summons, `ModelScale`, `IsBoss`.
+- `EnemyController` places itself from the conductor's clock each frame (a straight line from its start to the ring, reached exactly on its arrival time), wears its lane's key colours, and raises Defeated, Staggered, Passed (decoys) or Contacted.
+- **Object pooling:** 16 enemies are pre-instantiated and reused; each caches one model per definition.
 
 ## 9. Scoring
-`ScoreManager` subscribes to `Events.EnemyKilled(EnemyKillInfo)` and applies the formula in GDD section 9.1. The formula lives in `ScoreCalculator` (pure static, unit-tested).
-
+`GameController` judges a strike and calls `ScoreManager.RecordHit(judgment)`, which applies GDD 9.1 through `ScoreCalculator.HitScore` (pure static, unit-tested) and `RunState.RecordHit`. Misses go to `RunState.RecordMiss`; Overdrive charges from `RunState.HitRecorded`.
 ## 10. Save data
 ```json
 { "version": 1,

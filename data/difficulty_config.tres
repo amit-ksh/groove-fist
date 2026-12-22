@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DifficultyConfig" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="DifficultyConfig" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyConfig.cs" id="1_config"]
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyWaveData.cs" id="2_wave_data"]
@@ -6,76 +6,88 @@
 [sub_resource type="Resource" id="Wave1"]
 script = ExtResource("2_wave_data")
 Wave = 1
-BudgetMin = 1.0
-BudgetMax = 2.0
-MaxOnScreen = 1
-SpawnInterval = 2.5
-ApproachTime = 6.0
-Unlocks = Array[String]( ["Tap"] )
-ModifierChance = 0.0
-EnemyTypes = Array[String]( ["Gremlin"] )
+Bpm = 128.0
+ApproachBeats = 8.0
+NotesPerBar = 1.5
+OffbeatChance = 0.0
+DoubleChance = 0.0
+DiagonalChance = 0.0
+MaxOnScreen = 2
+EnemyTypes = Array[String](["Gremlin"])
 
 [sub_resource type="Resource" id="Wave2"]
 script = ExtResource("2_wave_data")
 Wave = 2
-BudgetMin = 2.0
-BudgetMax = 3.0
-MaxOnScreen = 2
-SpawnInterval = 2.2
-ApproachTime = 5.65
-Unlocks = Array[String]( ["Tap", "Chord"] )
-ModifierChance = 0.0
-EnemyTypes = Array[String]( ["Gremlin", "Dasher"] )
+Bpm = 128.0
+ApproachBeats = 7.0
+NotesPerBar = 2.0
+OffbeatChance = 0.0
+DoubleChance = 0.0
+DiagonalChance = 0.3
+MaxOnScreen = 3
+EnemyTypes = Array[String](["Gremlin", "Dasher"])
 
 [sub_resource type="Resource" id="Wave3"]
 script = ExtResource("2_wave_data")
 Wave = 3
-BudgetMin = 3.0
-BudgetMax = 4.0
-MaxOnScreen = 3
-SpawnInterval = 2.0
-ApproachTime = 5.3
-Unlocks = Array[String]( ["Tap", "Chord", "Hold"] )
-ModifierChance = 0.0
-EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute"] )
+Bpm = 128.0
+ApproachBeats = 6.0
+NotesPerBar = 2.5
+OffbeatChance = 0.15
+DoubleChance = 0.0
+DiagonalChance = 0.35
+MaxOnScreen = 4
+EnemyTypes = Array[String](["Gremlin", "Dasher", "Brute"])
 
 [sub_resource type="Resource" id="Wave4"]
 script = ExtResource("2_wave_data")
 Wave = 4
-BudgetMin = 4.0
-BudgetMax = 5.0
-MaxOnScreen = 3
-SpawnInterval = 1.8
-ApproachTime = 4.95
-Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
-ModifierChance = 0.0
-EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
+Bpm = 128.0
+ApproachBeats = 5.5
+NotesPerBar = 3.0
+OffbeatChance = 0.2
+DoubleChance = 0.0
+DiagonalChance = 0.4
+MaxOnScreen = 4
+EnemyTypes = Array[String](["Gremlin", "Dasher", "Brute", "Splitter"])
 
 [sub_resource type="Resource" id="Wave5"]
 script = ExtResource("2_wave_data")
 Wave = 5
-BudgetMin = 5.0
-BudgetMax = 6.0
-MaxOnScreen = 4
-SpawnInterval = 1.6
-ApproachTime = 4.6
-Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse"] )
-ModifierChance = 0.15
-EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
+Bpm = 128.0
+ApproachBeats = 5.0
+NotesPerBar = 3.0
+OffbeatChance = 0.25
+DoubleChance = 0.1
+DiagonalChance = 0.45
+MaxOnScreen = 5
+EnemyTypes = Array[String](["Gremlin", "Dasher", "Brute", "Splitter"])
 
 [sub_resource type="Resource" id="Wave6"]
 script = ExtResource("2_wave_data")
 Wave = 6
-BudgetMin = 6.0
-BudgetMax = 7.0
-MaxOnScreen = 4
-SpawnInterval = 1.5
-ApproachTime = 4.25
-Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse", "Mirror", "Decoy"] )
-ModifierChance = 0.2
-EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] )
+Bpm = 128.0
+ApproachBeats = 4.0
+NotesPerBar = 3.5
+OffbeatChance = 0.3
+DoubleChance = 0.15
+DiagonalChance = 0.5
+MaxOnScreen = 6
+EnemyTypes = Array[String](["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"])
+
+[sub_resource type="Resource" id="Wave7"]
+script = ExtResource("2_wave_data")
+Wave = 7
+Bpm = 140.0
+ApproachBeats = 4.0
+NotesPerBar = 3.5
+OffbeatChance = 0.3
+DoubleChance = 0.15
+DiagonalChance = 0.5
+MaxOnScreen = 6
+EnemyTypes = Array[String](["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"])
 
 [resource]
 script = ExtResource("1_config")
+Waves = Array[ExtResource("2_wave_data")]([SubResource("Wave1"), SubResource("Wave2"), SubResource("Wave3"), SubResource("Wave4"), SubResource("Wave5"), SubResource("Wave6"), SubResource("Wave7")])
 WardenEveryWaves = 5
-Waves = Array[ExtResource("2_wave_data")]( [SubResource("Wave1"), SubResource("Wave2"), SubResource("Wave3"), SubResource("Wave4"), SubResource("Wave5"), SubResource("Wave6")] )

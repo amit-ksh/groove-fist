@@ -1,22 +1,22 @@
 using System;
-using RoninRumble.Combos;
+using RoninRumble.Inputs;
 
 namespace RoninRumble.Gameplay.Core;
 
-public readonly record struct KeyAppearance(float Red, float Green, float Blue, int ShapeId, string Symbol);
+public readonly record struct KeyAppearance(float Red, float Green, float Blue, string Symbol);
 
+/// <summary>
+/// Each direction's colour and arrow. An enemy wears its lane's colours (GDD 7): a straight lane in one colour, a
+/// diagonal in two halves. The ring lights each lane in the same colours.
+/// </summary>
 public static class KeyPalette
 {
     public static KeyAppearance Get(GameKey key) => key switch
     {
-        GameKey.Up => new KeyAppearance(0.15f, 0.9f, 1f, 0, "↑"),
-        GameKey.Down => new KeyAppearance(1f, 0.9f, 0.1f, 1, "↓"),
-        GameKey.Left => new KeyAppearance(1f, 0.1f, 0.65f, 2, "←"),
-        GameKey.Right => new KeyAppearance(0.2f, 0.4f, 1f, 3, "→"),
-        GameKey.A => new KeyAppearance(1f, 0f, 0f, 4, "○"),
-        GameKey.B => new KeyAppearance(0.1f, 1f, 0.1f, 5, "△"),
-        GameKey.C => new KeyAppearance(0.65f, 0.15f, 1f, 6, "□"),
-        GameKey.D => new KeyAppearance(1f, 0.5f, 0f, 7, "◇"),
+        GameKey.Up => new KeyAppearance(0.15f, 0.9f, 1f, "↑"),
+        GameKey.Down => new KeyAppearance(1f, 0.82f, 0.1f, "↓"),
+        GameKey.Left => new KeyAppearance(1f, 0.2f, 0.62f, "←"),
+        GameKey.Right => new KeyAppearance(0.35f, 1f, 0.35f, "→"),
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, null)
     };
 }

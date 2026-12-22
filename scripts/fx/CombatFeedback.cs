@@ -12,8 +12,6 @@ public partial class CombatFeedback : Node3D
     private const float FumbleSeconds = 0.2f;
     private const float StrikeSeconds = 0.32f;
     private const float PopSeconds = 0.22f;
-    private const float PopScale = 1.3f;
-    private const float PopRiseSpeed = 4f;
     private const float StrikeHeight = 0.85f;
     private const float ShakeFrequency = 145f;
     private const float StumbleAngle = 0.65f;
@@ -29,7 +27,7 @@ public partial class CombatFeedback : Node3D
     private static readonly StringName Age = new("age");
     private readonly HitStopWindow _hitStop = new();
     private readonly (MeshInstance3D Mesh, float Age)[] _strikes = new (MeshInstance3D, float)[StrikeCapacity];
-    private readonly (Label3D Symbol, CpuParticles3D Puff, float Age)[] _pops = new (Label3D, CpuParticles3D, float)[PopCapacity];
+    private readonly (CpuParticles3D Puff, float Age)[] _pops = new (CpuParticles3D, float)[PopCapacity];
     private int _nextStrike;
     private MeshInstance3D _finisher = null!;
     private float _finisherAge = FinisherSeconds;
@@ -81,10 +79,8 @@ public partial class CombatFeedback : Node3D
         _settings.Changed += ApplySettings;
         CreateEffects();
         ApplySettings(_settings.CurrentSettings);
-        _spawner.EnemySpawned += AttachTag;
-        _spawner.EnemyRemoved += DetachTag;
-        _spawner.EnemyDefeated += OnDefeated;
-        _game.MissedWithoutTarget += Fumble;
+        _game.Struck += OnStruck;
+        _game.Missed += OnMissed;
         _hud.HeartLost += OnHeartLost;
         SetProcess(false);
     }
@@ -93,15 +89,9 @@ public partial class CombatFeedback : Node3D
     {
         _settings.Changed -= ApplySettings;
         ResetMotion();
-        _game.MissedWithoutTarget -= Fumble;
+        _game.Struck -= OnStruck;
+        _game.Missed -= OnMissed;
         _hud.HeartLost -= OnHeartLost;
-        _spawner.EnemySpawned -= AttachTag;
-        _spawner.EnemyRemoved -= DetachTag;
-        _spawner.EnemyDefeated -= OnDefeated;
-        foreach (var enemy in _spawner.ActiveEnemies)
-        {
-            DetachTag(enemy);
-        }
     }
 
     /// <summary>Hit-stop or the boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
@@ -120,20 +110,6 @@ public partial class CombatFeedback : Node3D
         {
             ResetMotion();
         }
-    }
-
-    private void AttachTag(EnemyController enemy)
-    {
-        enemy.Tag.GlyphCleared += Pop;
-        enemy.Tag.Fumbled += Fumble;
-        enemy.PhaseBroken += OnPhaseBroken;
-    }
-
-    private void DetachTag(EnemyController enemy)
-    {
-        enemy.Tag.GlyphCleared -= Pop;
-        enemy.Tag.Fumbled -= Fumble;
-        enemy.PhaseBroken -= OnPhaseBroken;
     }
 
     private void CreateEffects()
@@ -165,36 +141,42 @@ public partial class CombatFeedback : Node3D
         };
         for (var i = 0; i < _pops.Length; i++)
         {
-            var symbol = new Label3D
-            {
-                Name = $"Pop{i}", Visible = false, Modulate = mint, OutlineSize = 8,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, RenderPriority = 2
-            };
             var puff = new CpuParticles3D
             {
                 Amount = 7, Lifetime = PopSeconds, OneShot = true, Emitting = false, Explosiveness = 1f,
                 Mesh = spark, Spread = 180, Gravity = Vector3.Zero, InitialVelocityMin = 3, InitialVelocityMax = 6,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
             };
-            AddChild(symbol);
             AddChild(puff);
-            _pops[i] = (symbol, puff, PopSeconds);
+            _pops[i] = (puff, PopSeconds);
         }
     }
 
-    private void Pop(Label3D source)
+    /// <summary>A burst of sparks where the blade connected.</summary>
+    private void Sparks(Vector3 position)
     {
         ref var pop = ref _pops[_nextPop];
         _nextPop = (_nextPop + 1) % _pops.Length;
         pop.Age = 0;
-        pop.Symbol.GlobalPosition = pop.Puff.GlobalPosition = source.GlobalPosition;
-        pop.Symbol.Text = source.Text;
-        pop.Symbol.FontSize = source.FontSize;
-        pop.Symbol.PixelSize = source.PixelSize * source.GlobalBasis.Scale.Y;
-        pop.Symbol.Scale = Vector3.One * PopScale;
-        pop.Symbol.Show();
+        pop.Puff.GlobalPosition = position + Vector3.Up * StrikeHeight;
         pop.Puff.Restart();
         SetProcess(true);
+    }
+
+    private void OnMissed(int? lane) => Fumble();
+
+    /// <summary>Every landed strike slashes and sparks; a kill adds hit-stop (longer for a Perfect) and a shake.</summary>
+    private void OnStruck(EnemyController enemy, Judgment judgment, bool killed)
+    {
+        Sparks(enemy.GlobalPosition);
+        if (killed)
+        {
+            OnDefeated(enemy, judgment);
+        }
+        else
+        {
+            OnPhaseBroken(enemy);
+        }
     }
 
     private void Fumble()
@@ -204,10 +186,10 @@ public partial class CombatFeedback : Node3D
         SetProcess(true);
     }
 
-    private void OnDefeated(EnemyController enemy)
+    private void OnDefeated(EnemyController enemy, Judgment judgment)
     {
         Strike(enemy);
-        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount);
+        _hitStop.Start(Time.GetTicksUsec(), judgment == Judgment.Perfect ? 3 : 1);
         Engine.TimeScale = SlowScale;
         // ART_STYLE section 6: multi-phase kills (Brute, Warden) shake harder than a normal kill.
         var factor = enemy.Definition.IsBoss ? BossShakeFactor : enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f;
@@ -232,7 +214,7 @@ public partial class CombatFeedback : Node3D
     private double RestingScale() =>
         _finisherSlowUntil > Time.GetTicksUsec() ? _overdrive.BaseTimeScale * FinisherSlowScale : _overdrive.BaseTimeScale;
 
-    /// <summary>Brute armour shattering: an impact burst and a kill-sized shake, without hit-stop.</summary>
+    /// <summary>A hit that does not kill (Bruiser armour, Warden phases): an impact burst and a shake, no hit-stop.</summary>
     private void OnPhaseBroken(EnemyController enemy)
     {
         Strike(enemy);
@@ -361,11 +343,7 @@ public partial class CombatFeedback : Node3D
                 continue;
             }
             pop.Age += dt;
-            var progress = Mathf.Min(1, pop.Age / PopSeconds);
-            pop.Symbol.GlobalPosition += Vector3.Up * (dt * PopRiseSpeed);
-            pop.Symbol.Scale = Vector3.One * Mathf.Max(0.001f, PopScale * (1f - progress * progress));
-            pop.Symbol.Visible = progress < 1;
-            active |= pop.Symbol.Visible;
+            active |= pop.Age < PopSeconds;
         }
 
         return active;
