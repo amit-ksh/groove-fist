@@ -32,11 +32,17 @@ public partial class EnemyContactTest : Node
                 Fail("Contact occurred outside the hero's ring.");
             }
 
-            contacted = enemy;
+            // Only the first contact is checked: later ones can land inside its invulnerability second.
+            contacted ??= enemy;
         };
         spawner.EnemyRemoved += enemy =>
         {
-            if (enemy != contacted || enemy.IsActive || enemy.Visible)
+            if (enemy != contacted || returned is not null)
+            {
+                return;
+            }
+
+            if (enemy.IsActive || enemy.Visible)
             {
                 Fail("Contact should return the enemy to the pool, hidden.");
             }
@@ -56,10 +62,6 @@ public partial class EnemyContactTest : Node
             if (!enemy.IsActive || !enemy.Visible)
             {
                 Fail("Spawned enemies must be live and visible.");
-            }
-            else if (damage.Visible)
-            {
-                Fail("Damage flash persisted until the next spawn.");
             }
             else if (enemy == returned)
             {

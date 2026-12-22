@@ -9,7 +9,7 @@ namespace RoninRumble.Tests;
 
 /// <summary>
 /// Windowed screenshots of the menus and run openings for visual review:
-/// Godot --path . tests/Godot/benchmark/MenuCapture.tscn -- out=C:/path/prefix save=user://capture-save.json
+/// Godot --path . tests/Godot/benchmark/MenuCapture.tscn -- out=C:/path/prefix size=1920x1080 save=user://capture-save.json
 /// </summary>
 public partial class MenuCapture : Node
 {
@@ -19,12 +19,20 @@ public partial class MenuCapture : Node
     {
         try
         {
-            foreach (var argument in OS.GetCmdlineUserArgs().Where(a => a.StartsWith("out=", StringComparison.Ordinal)))
+            var size = new Vector2I(1280, 720);
+            foreach (var argument in OS.GetCmdlineUserArgs())
             {
-                _prefix = argument[4..];
+                if (argument.StartsWith("out=", StringComparison.Ordinal))
+                {
+                    _prefix = argument[4..];
+                }
+                else if (argument.StartsWith("size=", StringComparison.Ordinal) && argument[5..].Split('x') is { Length: 2 } parts)
+                {
+                    size = new Vector2I(int.Parse(parts[0]), int.Parse(parts[1]));
+                }
             }
 
-            DisplayServer.WindowSetSize(new Vector2I(1280, 720));
+            DisplayServer.WindowSetSize(size);
             var main = GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate();
             AddChild(main);
             await Wait(0.8);

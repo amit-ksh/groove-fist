@@ -15,7 +15,8 @@ public partial class RenderScaler : Node
     private void Apply()
     {
         var viewport = GetViewport();
-        var scale = RenderScale.For((int)viewport.GetVisibleRect().Size.Y);
+        // The window's real pixel height: with canvas_items stretch the visible rect is the 1280x720 UI base size.
+        var scale = RenderScale.For(GetWindow().Size.Y);
         viewport.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
         viewport.Scaling3DScale = scale;
     }

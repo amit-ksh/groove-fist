@@ -26,7 +26,8 @@
 | 22. Painterly look | Done | `c5700ce` | No more pixel pass or dither: the world renders cleanly and the painted feel comes from code-painted textures (cobbles, flagstones, brass rail, three steampunk storefronts, patina roofs, crystal lamps, crates, golden-hour sky; `tools/textures/build_textures.py`), a brass-inlaid plaza floor shader, and brush-broken warm/cool toon shading on the characters. UI uses Ronin Display (Cinzel Bold) for titles and Ronin Sans (Alegreya Sans Bold plus bold pad glyphs) for text. The target's tag is 1.6×. 8 enemies: 87 FPS at 720p; about 55 FPS at 1080p (see notes). |
 | 23. Rhythm combat | Done | `597a834` | Combo typing is replaced by original rhythm combat: `RhythmConductor` runs the game's own beat clock (128 BPM, 140 from wave 7, never derived from the music); a seeded `RhythmChart` schedules every enemy to reach the hero's ring on a beat or half-beat from one of 8 lanes; pressing that direction (two keys for a diagonal) is judged Perfect/Great/Good/Miss from the key-down time. Bruisers take two hits, Twins split into flanking Punks, Runners walk in fast, Phantoms must be let through, and the Warden steps round the ring between hits. Jacket colours name each lane's keys, and the brass ring pulses on the beat and lights the lane of an enemy within two beats. Combos, tags, targeting, lock-on, the action keys and the glyph-size/high-contrast options are gone. New `RhythmTest`; all 9 scene tests and 134 unit tests pass. |
 | 24. Painted animation and effects | Done | `5a2c4b0` | Hero and enemy animation steps on twos (manual AnimationTree/AnimationPlayer advance in 1/12 s steps), with new actions starting on the frame they fire. The slash becomes a brush-broken painted smear in teal and gold, sparks turn gold, and Perfect kills get an 80 ms warm impact frame (off with Reduce flashes). 8 enemies: 86 FPS at 720p, 70 FPS at 1080p (Intel UHD). |
-| 25. Title screen and UI | Done | (this commit) | An original logo (the brass beat ring with eight lane notches and a katana, RONIN RUMBLE in gold Cinzel-based serif, STRIKE ON THE BEAT) on a title screen with a vignette and a pulsing PRESS ANY KEY that reveals the menu. `UiStyle`, the HUD and Game Over move to parchment, gold and brass-framed deep teal, with the display serif for titles and the wave banner. Game Over lists Perfect/Great/Good counts. |
+| 25. Title screen and UI | Done | `283d041` | An original logo (the brass beat ring with eight lane notches and a katana, RONIN RUMBLE in gold Cinzel-based serif, STRIKE ON THE BEAT) on a title screen with a vignette and a pulsing PRESS ANY KEY that reveals the menu. `UiStyle`, the HUD and Game Over move to parchment, gold and brass-framed deep teal, with the display serif for titles and the wave banner. Game Over lists Perfect/Great/Good counts. |
+| 26. Redesign verification | Done | (this commit) | `FullRunTest` plays a whole run with a perfect bot (waves 1–8, Warden on wave 5, 128 → 140 BPM on wave 7): every arrival stays on the beat grid and nothing reaches the hero. UI now scales with the window (`canvas_items` stretch, 1280×720 base), so 1080p menus and HUD keep their proportions; `RenderScaler` reads the window's real height. `EnemyContactTest` de-flaked. 10 scene tests and 134 unit tests pass; release export launches and quits cleanly 3/3. |
 
 ## Visual direction decisions
 
@@ -184,13 +185,17 @@
 - Settings toggles still use Godot's default switch icons; restyling them would need custom icon textures.
 ## Verification of the finished build
 
-- `dotnet build RoninRumble.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.
-- `tests\run-godot-tests.ps1` runs 9 headless scene checks: Audio, CombatFeedback, EnemyContact, Models, AdvancedCombos, Overdrive, Warden, Modes, Settings. All pass, and each starts from its own empty save and default settings.
-- Eight-enemy benchmark on Intel UHD (`tests/Godot/benchmark/EightEnemyBenchmark.tscn`):
-  - 1280×720 at native resolution: 103 FPS.
-  - 1920×1080: 63 FPS, with the adaptive 3D scale at 0.7.
-- Release export launched, played and closed 8/8 cleanly. Visual reviews used `Capture.tscn` and `MenuCapture.tscn`.
+- `dotnet build`: 0 warnings. `dotnet test tests/RoninRumble.Tests`: 134/134 unit tests pass.
+- `tests\run-godot-tests.ps1` runs 10 headless scene tests, each from its own empty save and default settings: Audio, CombatFeedback, EnemyContact, FullRun, Models, Modes, Overdrive, Rhythm, Settings, Warden. All pass.
+- Eight-enemy benchmark on Intel UHD (`tests/Godot/benchmark/EightEnemyBenchmark.tscn`): 92 FPS at 1280×720 (native 3D), 73 FPS at 1920×1080 (3D at 0.7, bilinear).
+- Release export (`build/windows/RoninRumble.exe`) launched and closed from its window 3/3 with exit code 0.
+- Visual reviews used `Capture.tscn` and `MenuCapture.tscn` (both take `size=`), at 720p and 1080p.
 
+## Step 26 decisions and known limits
+
+- **UI scaling:** the project had no stretch setting, so at 1080p every menu and HUD element drew at its 720p pixel size. `display/window/stretch/mode="canvas_items"` with a 1280×720 base and `expand` aspect scales all UI; 3D still renders at the window's pixels through `RenderScaler`, which now reads `GetWindow().Size` because the visible rect reports the base size under stretch.
+- `EnemyContactTest` assumed one enemy every 2.5 s; with charted arrivals a second enemy can strike inside the first one's invulnerability second or spawn during the flash. The test now follows the first contact only (5/5 runs pass).
+- Known limits: the music is tempo-matched to the beat clock but not phase-locked; Hold enemies and a Zen mode are not built; Settings toggles use Godot's default switch icons; no exe icon is embedded (no `rcedit`).
 ## Open design questions
 
 - Should chord batching continue to delay a lone tap by the full 60 ms window? **ASSUMPTION for Step 3:** yes, so a subsequent key can join the same chord frame.

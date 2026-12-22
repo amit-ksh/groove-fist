@@ -90,7 +90,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 ### Step 16. Polish and ship
 - Accessibility options, device glyph switching, debug overlay hidden in release, Windows export, and a `CREDITS.md` check.
 
-## Phase 5 — Redesign 🟡
+## Phase 5 — Redesign 🟢
 
 The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of painted feature animation with original designs only, then rhythm combat instead of combo typing (Step 23). ART_STYLE §11 is the visual target from Step 22 on; §10 records the retro pass it replaces.
 
