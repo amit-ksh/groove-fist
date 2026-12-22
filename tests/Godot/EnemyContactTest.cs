@@ -13,6 +13,8 @@ public partial class EnemyContactTest : Node
         var spawner = GetNode<EnemySpawner>("Game/EnemySpawner");
         var game = GetNode<GameController>("Game/GameController");
         var player = GetNode<Node3D>("Game/Player");
+        var damage = GetNode<Control>("Game/DamageLayer/Damage");
+        var slash = GetNode<AudioStreamPlayer>("Game/CombatFeedback/Slash");
         EnemyController? contacted = null;
         EnemyController? returned = null;
 
@@ -37,6 +39,10 @@ public partial class EnemyContactTest : Node
             {
                 Fail("First contact should cost exactly one life.");
             }
+            else if (!damage.Visible || slash.Playing || Engine.TimeScale != 1d)
+            {
+                Fail("Contact must flash damage, not play slash or slow time.");
+            }
 
             returned = enemy;
         };
@@ -45,6 +51,10 @@ public partial class EnemyContactTest : Node
             if (!enemy.IsActive || enemy.CollisionLayer == 0 || enemy.CollisionMask == 0)
             {
                 Fail("Spawned enemies must participate in collisions.");
+            }
+            else if (damage.Visible)
+            {
+                Fail("Damage flash persisted until the next spawn.");
             }
             else if (enemy == returned)
             {

@@ -1,0 +1,142 @@
+using System;
+using System.Threading.Tasks;
+using Godot;
+using PulseRonin.Combos;
+using PulseRonin.Core;
+using PulseRonin.Gameplay;
+using PulseRonin.Inputs;
+
+namespace PulseRonin.Tests;
+
+public partial class CombatFeedbackTest : Node
+{
+    public override async void _Ready()
+    {
+        try
+        {
+            await CheckFeedback();
+            GD.Print("PASS: spawn warning, fumble, glyphs, kill, pause cleanup and life loss.");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task CheckFeedback()
+    {
+        var game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
+        var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
+        spawner.Seed = 3;
+        AddChild(game);
+        var camera = GetViewport().GetCamera3D();
+        var player = game.GetNode<Node3D>("Player");
+        var body = player.GetNode<Node3D>("Body");
+        var rest = body.Transform;
+        var run = GetNode<GameState>("/root/GameState").CurrentRun;
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.J, Pressed = false });
+        var elapsed = 0d;
+        var warnedAt = 0d;
+        var edge = Vector3.Zero;
+        var missed = false;
+        var warnings = 0;
+        spawner.SpawnWarningChanged += lane =>
+        {
+            if (lane.HasValue)
+            {
+                warnings++;
+            }
+        };
+        while (spawner.ActiveEnemies.Count == 0 && elapsed < 2.6)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            elapsed += GetProcessDeltaTime();
+            missed |= run.InputAttempts == 1 && body.Transform != rest;
+            if (game.GetNodeOrNull<Node3D>("SpawnWarning") is { Visible: true } warning && warnedAt == 0d)
+            {
+                warnedAt = elapsed;
+                edge = warning.GlobalPosition;
+            }
+        }
+
+        Check(missed && run.CorrectInputs == 0, "Scored miss with no target had no fumble feedback.");
+        Check(Math.Abs(warnedAt - 2d) < 0.05, $"Expected edge warning at 2 s, got {warnedAt}.");
+        Check(Math.Abs(elapsed - warnedAt - 0.5) < 0.03, "Expected a half-second lead.");
+        Check(warnings == 1, "One spawn produced multiple warnings.");
+        var enemy = spawner.ActiveEnemies[0];
+        edge.Y = 0;
+        Check(edge.Normalized().Dot(enemy.GlobalPosition.Normalized()) > 0.99f, "Wrong edge reserved.");
+        Check(!game.GetNode<Node3D>("SpawnWarning").Visible, "Warning persisted after spawn.");
+        var wrong = enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up;
+        Press(enemy, wrong);
+        await Wait(0.05);
+        Check(body.Transform != rest && player.Position == Vector3.Zero, "Fumble must move only the visual.");
+        Check(run.Kills == 0 && Engine.TimeScale == 1d, "Wrong key triggered kill effects.");
+        await Wait(0.3);
+        Check(body.Transform == rest, "Fumble drifted.");
+        var slash = game.GetNode<AudioStreamPlayer>("CombatFeedback/Slash");
+        var damage = game.GetNode<Control>("DamageLayer/Damage");
+        var pops = 0;
+        enemy.Tag.GlyphCleared += _ => pops++;
+        foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
+        {
+            Press(enemy, tap.Key);
+        }
+
+        Check(run.Kills == 1 && !enemy.Visible && !damage.Visible, "Defeat must not count as damage.");
+        Check(pops == 2, "Expected one pop per resolved tap, including the killing blow.");
+        Check(slash.Playing && slash.Bus == "SFX", "No slash voice on SFX.");
+        Check(game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Missing impact after pooling.");
+        Check(game.GetNode<Label3D>("CombatFeedback/Pop0").Visible, "Missing glyph after pooling.");
+        Check(Engine.TimeScale == 0.05 && camera.HOffset != 0, "No hit-stop or shake.");
+        GetTree().Paused = true;
+        Check(Engine.TimeScale == 1d && camera.HOffset == 0 && camera.VOffset == 0, "Pause leaked hit-stop or shake.");
+        GetTree().Paused = false;
+        spawner.SetSpawningEnabled(false);
+        await Wait(0.6);
+        var timeout = Time.GetTicksMsec() + 1500;
+        while (slash.Playing && Time.GetTicksMsec() < timeout)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        Check(!slash.Playing, "Slash did not finish on the real-time audio clock.");
+        Check(!game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Strike did not expire.");
+        run.LoseLife();
+        Check(damage.Visible, "No vignette on life loss.");
+        Check(damage.GetChildCount() == 2, "The lost heart did not break into two pieces.");
+        var left = damage.GetChild<Node2D>(0);
+        var right = damage.GetChild<Node2D>(1);
+        var center = left.GlobalPosition;
+        Check(center.X > 135 && center.X < 160 && center.Y < 45, "Heart fragments missed the third heart.");
+        await Wait(0.1);
+        Check(left.GlobalPosition.X < center.X && right.GlobalPosition.X > center.X, "Heart halves did not separate.");
+        GetTree().Paused = true;
+        await Wait(0.6);
+        Check(damage.Visible, "User pause did not freeze the damage pulse.");
+        GetTree().Paused = false;
+        await Wait(0.7);
+        run.RecordInput(false);
+        Check(!damage.Visible, "Repeated state notification flashed again.");
+        run.LoseLife();
+        run.LoseLife();
+        Check(GetTree().Paused && damage.Visible, "Last-life feedback missing at Game Over.");
+        await Wait(0.7);
+        Check(GetTree().Paused && !damage.Visible, "Game Over froze the vignette.");
+    }
+
+    private static void Press(EnemyController enemy, GameKey key) =>
+        enemy.Feed(new InputFrame(new[] { key }, Array.Empty<GameKey>(), Time.GetTicksUsec() / 1_000_000d));
+
+    private SignalAwaiter Wait(double seconds) => ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
+    private static void Check(bool success, string reason)
+    {
+        if (!success)
+        {
+            throw new InvalidOperationException(reason);
+        }
+    }
+}

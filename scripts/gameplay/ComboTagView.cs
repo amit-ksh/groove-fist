@@ -12,7 +12,7 @@ public partial class ComboTagView : Node3D
     private const float PhaseGap = 0.9f;
     private const float KeyGap = 0.9f;
     private const double ShakeDurationSeconds = 0.18;
-    private const float ShakeAmplitude = 0.12f;
+    private const float ShakeAmplitude = 0.24f;
     private const float ShakeFrequency = 75f;
 
     private readonly List<PipView> _pips = new();
@@ -25,6 +25,9 @@ public partial class ComboTagView : Node3D
     private int _currentPhaseIndex;
     private int _currentElementIndex;
     private int _mashCount;
+
+    public event Action<Label3D>? GlyphCleared;
+    public event Action? Fumbled;
 
     public override void _Ready()
     {
@@ -104,6 +107,21 @@ public partial class ComboTagView : Node3D
 
     public void ShowProgress(int phaseIndex, int elementIndex, int mashCount)
     {
+        foreach (var pip in _pips)
+        {
+            var wasPending = pip.PhaseIndex > _currentPhaseIndex ||
+                             pip.PhaseIndex == _currentPhaseIndex && pip.ElementIndex >= _currentElementIndex;
+            var cleared = pip.PhaseIndex < phaseIndex || pip.PhaseIndex == phaseIndex && pip.ElementIndex < elementIndex;
+            var mashPress = pip.PhaseIndex == phaseIndex && pip.ElementIndex == elementIndex && mashCount > _mashCount;
+            if (wasPending && (cleared || mashPress))
+            {
+                foreach (var symbol in pip.Symbols)
+                {
+                    GlyphCleared?.Invoke(symbol);
+                }
+            }
+        }
+
         _currentPhaseIndex = phaseIndex;
         _currentElementIndex = elementIndex;
         _mashCount = mashCount;
@@ -122,6 +140,7 @@ public partial class ComboTagView : Node3D
         _isShaking = true;
         _shakeElapsed = 0d;
         UpdateStyle();
+        Fumbled?.Invoke();
     }
 
     private void ClearPips()

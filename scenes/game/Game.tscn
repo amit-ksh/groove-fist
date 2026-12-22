@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -17,6 +17,15 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/GameOver.tscn" id="15_game_over"]
 [ext_resource type="PackedScene" path="res://scenes/ui/Pause.tscn" id="16_pause"]
 [ext_resource type="Script" path="res://scripts/fx/FloorResponses.cs" id="17_floor_responses"]
+[ext_resource type="Script" path="res://scripts/fx/SpawnWarning.cs" id="18_warning"]
+[ext_resource type="Script" path="res://scripts/fx/CombatFeedback.cs" id="19_combat"]
+[ext_resource type="Shader" path="res://assets/shaders/strike.gdshader" id="20_strike"]
+[ext_resource type="Script" path="res://scripts/fx/DamageFlash.cs" id="21_damage"]
+[ext_resource type="Shader" path="res://assets/shaders/damage_flash.gdshader" id="22_vignette"]
+
+[sub_resource type="ShaderMaterial" id="DamageMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("22_vignette")
 
 [node name="Game" type="Node3D"]
 
@@ -45,6 +54,9 @@ SpawnRadius = 14.0
 [node name="FloorResponses" type="Node" parent="."]
 script = ExtResource("17_floor_responses")
 
+[node name="SpawnWarning" type="Node3D" parent="."]
+script = ExtResource("18_warning")
+
 [node name="InputBuffer" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3_input_buffer")
@@ -58,7 +70,19 @@ unique_name_in_owner = true
 script = ExtResource("14_lives_manager")
 
 [node name="GameController" type="Node" parent="."]
+unique_name_in_owner = true
 script = ExtResource("5_game_controller")
+
+[node name="CombatFeedback" type="Node3D" parent="."]
+script = ExtResource("19_combat")
+StrikeShader = ExtResource("20_strike")
+
+[node name="Slash" type="AudioStreamPlayer" parent="CombatFeedback"]
+bus = &"SFX"
+max_polyphony = 4
+
+[node name="Fumble" type="AudioStreamPlayer" parent="CombatFeedback"]
+bus = &"SFX"
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 
@@ -95,6 +119,30 @@ script = ExtResource("8_key_legend")
 
 [node name="GameOver" parent="GameOverLayer" instance=ExtResource("15_game_over")]
 unique_name_in_owner = true
+
+[node name="DamageLayer" type="CanvasLayer" parent="."]
+
+[node name="Damage" type="ColorRect" parent="DamageLayer"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("DamageMaterial")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("21_damage")
+
+[node name="LeftHalf" type="Polygon2D" parent="DamageLayer/Damage"]
+color = Color(1, 0.78, 0.87, 1)
+polygon = PackedVector2Array(0, -4, -3, -7, -7, -7, -9, -4, -9, 0, 0, 9, -2, 2, 1, 0, -2, -2)
+antialiased = true
+
+[node name="RightHalf" type="Polygon2D" parent="DamageLayer/Damage"]
+color = Color(1, 0.78, 0.87, 1)
+polygon = PackedVector2Array(0, -4, 3, -7, 7, -7, 9, -4, 9, 0, 0, 9, -2, 2, 1, 0, -2, -2)
+antialiased = true
 
 [node name="PauseLayer" type="CanvasLayer" parent="."]
 

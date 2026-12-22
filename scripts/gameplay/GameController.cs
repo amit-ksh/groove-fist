@@ -28,6 +28,8 @@ public partial class GameController : Node
     private double _elapsedRunSeconds;
     private bool _gameOverShown;
 
+    public event System.Action? MissedWithoutTarget;
+
     public int LivesRemaining => _runState.Lives;
     public int ActiveEnemyCount => _enemySpawner.ActiveEnemies.Count;
 
@@ -121,6 +123,10 @@ public partial class GameController : Node
         if (frame.Pressed.Count > 0)
         {
             _runState.RecordInput(result != MatchResult.Failed);
+            if (result == MatchResult.Failed && _target is null)
+            {
+                MissedWithoutTarget?.Invoke();
+            }
         }
     }
 

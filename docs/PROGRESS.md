@@ -9,16 +9,27 @@
 | 5. ComboGenerator and DifficultyDirector | Done | `78c7f56` | Seeded generator, six configured tiers, tier clock and banner, 8-way spawning, and a reusable 16-enemy pool. |
 | 6. Score, streak, lives, game over | Done | `5c111bd` | Pure score/run-state/leaderboard rules, HUD, persistent top 10, game-over stats, score entry, and retry. |
 | 7. Main menu, pause, settings | Done | `6972de6` | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
-| 8. Shaders and environment | Done | This commit | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
+| 8. Shaders and environment | Done | `c69dc01` | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
+| 9. Juice | Done | `9b3ab22` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
 
 ## Visual direction decisions
 
 - The user-selected Syncblade video is the palette and combat-effects target: charcoal tiles and dark grout, magenta city edges, a large pink-white hero ring, broad pink-white slashes, yellow impacts, and red/green shard accents.
 - Enemy attire shows the next key's color. A row of arrow/geometric pips shows the full combo without keyboard letters; chord attire splits across two colors, and the HUD legend maps symbols to physical key labels.
 - Step 8 keeps the -55° pitch, 40° FOV and 50 m camera distance: the full plaza and all approach lanes fit, unlike the approximate 18 m shot. The ring and open center follow still 02; the perspective grout and raised boundary follow 06 and the video.
-- Only Game listens to `EnemySpawner.EnemySpawned` (key-colored ripple from the edge) and `EnemyDefeated` (pulse from the hero), not removal or contact. There is no global `EnemyKilled` event. The menu stays idle. Pre-spawn wall cues, slashes and impacts remain Step 9 work.
+- Only Game listens to `EnemySpawner.EnemySpawned` (key-colored ripple from the edge) and `EnemyDefeated` (pulse from the hero), not removal or contact. There is no global `EnemyKilled` event. The menu stays idle.
 - Eight-lane review: separate rows read at play scale, but long billboard rows can overlap other actors as they converge. This is a tag-layout limitation, not shading.
 - The Step 8 contact check exposed hidden pooled bodies blocking approaches at 1.12 m. Inactive enemies now clear both collision filters and restore their scene settings on spawn. With no input, contact inside the unchanged 0.95 m radius costs one life, not a kill pulse. After a Debug build, run Godot .NET with `--headless --path . --fixed-fps 60 tests/Godot/EnemyContactTest.tscn` to check contact and reuse.
+
+## Step 9 decisions and known limits
+
+- Kill feedback listens to `EnemyDefeated`, which fires before pool removal, so the position is captured synchronously. Contact and invulnerable contacts produce no slash, slow time or kill sound.
+- The edge warning reserves one direction at 0.5 s before the existing spawn deadline (`EnemySpawner.WarningSeconds`). The spawn cadence is unchanged, and the warning clears on spawn or when spawning is disabled. A tier jump or long frame can shorten it. Because the direction is drawn earlier from the single seeded stream, historical seed sequences change; identical runs remain reproducible.
+- Hit-stop uses a real-time deadline (`HitStopWindow`): 40 ms, plus 4 ms per extra glyph, capped at 80 ms. It saves the original time scale once and restores it on expiry, pause, Game Over, and scene exit.
+- The vignette appears only when the integer life count drops (`HudController`), so invulnerable contacts cannot trigger it. On the final life it sits above the Game Over dimmer and keeps animating while paused.
+- The kill sound is a short procedural placeholder on the SFX bus with no pooling. Step 10 replaces it with `SfxPlayer` and the real catalogue.
+- Known limits: pre-existing tag overlap where long billboard rows converge at tight range is not fixed; it is a layout limitation, not a shading one. Eight-actor coverage came from a temporary probe, and the capture reported about 20.9 ms GPU time on Intel UHD. 60 FPS with eight enemies is not established and belongs to Step 11.
+- Verification at this step: `dotnet build PulseRonin.sln` (0 warnings), `tests\run-tests.ps1` (118/118 passed), headless `CombatFeedbackTest` and `EnemyContactTest` passed, and Forward+ `CombatFeedbackTest` at 1280x720 passed with no shader errors.
 
 ## Open design questions
 

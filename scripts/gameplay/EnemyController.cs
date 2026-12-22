@@ -36,6 +36,7 @@ public partial class EnemyController : CharacterBody3D
     public float EffectiveApproachTimeSeconds { get; private set; }
     public bool IsActive => _isActive;
     public bool HasStartedCombo { get; private set; }
+    public ComboTagView Tag => _tag;
 
     public override void _Ready()
     {
@@ -190,6 +191,7 @@ public partial class EnemyController : CharacterBody3D
             case MatchResult.Completed:
                 HasStartedCombo = false;
                 _isActive = false;
+                _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
                 _tag.SetTargeted(false);
                 Defeated?.Invoke(this);
                 break;

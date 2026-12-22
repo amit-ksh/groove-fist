@@ -11,6 +11,9 @@ public partial class HudController : Control
     private Label _tierLabel = null!;
     private ProgressBar _tierProgress = null!;
     private Label _tierBanner = null!;
+    private int _displayedLives;
+
+    public event System.Action<Vector2, bool>? HeartLost;
 
     public override void _Ready()
     {
@@ -21,6 +24,12 @@ public partial class HudController : Control
     public void UpdateRunState(RunState state)
     {
         EnsureControls();
+        if (state.Lives < _displayedLives)
+        {
+            var heart = _livesLabel.GetCharacterBounds(_livesLabel.Text.Length - 1);
+            HeartLost?.Invoke(_livesLabel.GlobalPosition + heart.GetCenter(), state.IsGameOver);
+        }
+        _displayedLives = state.Lives;
         var lives = state.Lives == 0 ? "0" : string.Join(" ", new string('♥', state.Lives).ToCharArray());
         _livesLabel.Text = $"LIVES  {lives}";
         _scoreLabel.Text = $"{state.Score:N0}";

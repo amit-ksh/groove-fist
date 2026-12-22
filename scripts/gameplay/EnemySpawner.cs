@@ -8,6 +8,7 @@ namespace PulseRonin.Gameplay;
 public partial class EnemySpawner : Node
 {
     private const int PoolSize = 16;
+    public const double WarningSeconds = 0.5;
 
     private static readonly Vector3[] SpawnDirections =
     {
@@ -32,6 +33,7 @@ public partial class EnemySpawner : Node
     private System.Random _spawnRandom = null!;
     private ComboUnlocks _lastUnlocks;
     private double _spawnElapsed;
+    private Vector3? _reservedDirection;
     private int _nextEnemyId;
     private bool _spawningEnabled = true;
 
@@ -40,6 +42,7 @@ public partial class EnemySpawner : Node
     [Export] public long Seed { get; set; }
     [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
 
+    public event Action<Vector3?>? SpawnWarningChanged;
     public event Action<EnemyController>? EnemySpawned;
     public event Action<EnemyController>? EnemyRemoved;
     public event Action<EnemyController>? EnemyDefeated;
@@ -95,10 +98,23 @@ public partial class EnemySpawner : Node
         }
 
         _spawnElapsed += delta;
-        while (_spawnElapsed >= interval && _active.Count < settings.MaxOnScreen)
+        while (_spawnElapsed >= interval - WarningSeconds && _active.Count < settings.MaxOnScreen)
         {
+            if (_reservedDirection is null)
+            {
+                _reservedDirection = SpawnDirections[_spawnRandom.Next(SpawnDirections.Length)];
+                SpawnWarningChanged?.Invoke(_reservedDirection);
+            }
+
+            if (_spawnElapsed < interval)
+            {
+                break;
+            }
+
+            var direction = _reservedDirection.Value;
+            ClearWarning();
             _spawnElapsed -= interval;
-            SpawnEnemy(settings);
+            SpawnEnemy(settings, direction);
         }
     }
 
@@ -110,7 +126,23 @@ public partial class EnemySpawner : Node
         }
     }
 
-    public void SetSpawningEnabled(bool enabled) => _spawningEnabled = enabled;
+    public void SetSpawningEnabled(bool enabled)
+    {
+        _spawningEnabled = enabled;
+        if (!enabled)
+        {
+            ClearWarning();
+        }
+    }
+
+    private void ClearWarning()
+    {
+        if (_reservedDirection is not null)
+        {
+            _reservedDirection = null;
+            SpawnWarningChanged?.Invoke(null);
+        }
+    }
 
     public void KnockBackActiveEnemies(float distanceFraction)
     {
@@ -120,7 +152,7 @@ public partial class EnemySpawner : Node
         }
     }
 
-    private void SpawnEnemy(TierSettings settings)
+    private void SpawnEnemy(TierSettings settings, Vector3 direction)
     {
         var activeFirstKeys = GetActiveFirstKeys(settings.Tier);
         var isTeaching = _teachingQueue.TryDequeue(out var teachingUnlock);
@@ -128,7 +160,6 @@ public partial class EnemySpawner : Node
             ? _generator.NextTeaching(teachingUnlock, GremlinDefinition.Phases, GremlinDefinition.IsDecoy, activeFirstKeys)
             : _generator.Next(settings, GremlinDefinition.Phases, GremlinDefinition.IsDecoy, activeFirstKeys);
         var enemy = _pool.Count > 0 ? _pool.Pop() : CreatePooledEnemy();
-        var direction = SpawnDirections[_spawnRandom.Next(SpawnDirections.Length)];
         var spawnPosition = _player.GlobalPosition + direction * SpawnRadius;
         var approachTime = settings.ApproachTime * (isTeaching ? 1.5f : 1f);
         enemy.Activate(++_nextEnemyId, GremlinDefinition, combo, spawnPosition, _player, approachTime);
