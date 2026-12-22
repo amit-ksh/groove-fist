@@ -13,7 +13,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void SameSeedProducesTheSameComboSequence()
     {
-        var settings = Settings(5, 5f, 6f, AllUnlocked, 0.3f);
+        var settings = Settings(5f, 6f, AllUnlocked, 0.3f);
         var first = new ComboGenerator(1234, true);
         var second = new ComboGenerator(1234, true);
 
@@ -26,7 +26,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void DifferentSeedsProduceDifferentComboSequences()
     {
-        var settings = Settings(5, 5f, 7f, AllUnlocked, 0.3f);
+        var settings = Settings(5f, 7f, AllUnlocked, 0.3f);
         var first = new ComboGenerator(1234, true);
         var second = new ComboGenerator(5678, true);
         var differs = false;
@@ -42,7 +42,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void GeneratedComboCostNeverExceedsTheWaveBudget()
     {
-        var settings = Settings(6, 6f, 8f, AllUnlocked, 0.4f);
+        var settings = Settings(6f, 8f, AllUnlocked, 0.4f);
 
         for (ulong seed = 0; seed < 100; seed++)
         {
@@ -55,7 +55,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void IntegerBudgetRangeIncludesItsUpperEndpoint()
     {
-        var settings = Settings(1, 1f, 2f, ComboUnlocks.Tap, 0f);
+        var settings = Settings(1f, 2f, ComboUnlocks.Tap, 0f);
         var costs = new HashSet<int>();
 
         for (ulong seed = 0; seed < 64; seed++)
@@ -70,7 +70,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void GeneratorDoesNotUseLockedElementTypesOrModifiers()
     {
-        var settings = Settings(2, 8f, 8f, ComboUnlocks.Tap | ComboUnlocks.Chord, 1f);
+        var settings = Settings(8f, 8f, ComboUnlocks.Tap | ComboUnlocks.Chord, 1f);
         var generator = new ComboGenerator(25, true);
 
         for (var index = 0; index < 64; index++)
@@ -84,7 +84,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void GeneratedPhasesStayWithinSixGlyphs()
     {
-        var settings = Settings(8, 15f, 15f, AllUnlocked, 0.4f);
+        var settings = Settings(15f, 15f, AllUnlocked, 0.4f);
         var combo = new ComboGenerator(91, true).Next(settings, 4);
 
         Assert.Equal(4, combo.Phases.Count);
@@ -103,7 +103,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void GeneratedChordsHaveTwoDistinctNonOpposingKeys()
     {
-        var settings = Settings(4, 12f, 12f, AllUnlocked, 0f);
+        var settings = Settings(12f, 12f, AllUnlocked, 0f);
         var generator = new ComboGenerator(42, true);
 
         for (var index = 0; index < 128; index++)
@@ -124,7 +124,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void HoldOrMashNeverRepeatsThePreviousElementKey()
     {
-        var settings = Settings(8, 12f, 12f, AllUnlocked, 0f);
+        var settings = Settings(12f, 12f, AllUnlocked, 0f);
         var generator = new ComboGenerator(654, true);
 
         for (var index = 0; index < 128; index++)
@@ -152,7 +152,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void FirstKeyAvoidsActiveKeysWhenAnUnusedKeyExists()
     {
-        var settings = Settings(4, 5f, 6f, AllUnlocked, 0.2f);
+        var settings = Settings(5f, 6f, AllUnlocked, 0.2f);
         var activeKeys = new HashSet<GameKey>
         {
             GameKey.Up, GameKey.Down, GameKey.Left, GameKey.Right,
@@ -172,7 +172,7 @@ public sealed class ComboGeneratorTests
     public void GeneratorReturnsAComboEvenWhenEveryFirstKeyIsActive()
     {
         var allKeysActive = new HashSet<GameKey>(Enum.GetValues<GameKey>());
-        var settings = Settings(1, 1f, 2f, ComboUnlocks.Tap, 0f);
+        var settings = Settings(1f, 2f, ComboUnlocks.Tap, 0f);
 
         var combo = new ComboGenerator(7, true).Next(settings, 1, activeFirstKeys: allKeysActive);
 
@@ -183,7 +183,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void ModifierCanOnlyBeAppliedWhenItIsUnlocked()
     {
-        var settings = Settings(6, 5f, 6f, ComboUnlocks.Tap | ComboUnlocks.Reverse, 1f);
+        var settings = Settings(5f, 6f, ComboUnlocks.Tap | ComboUnlocks.Reverse, 1f);
         var generator = new ComboGenerator(19, true);
 
         for (var index = 0; index < 32; index++)
@@ -196,7 +196,7 @@ public sealed class ComboGeneratorTests
     [Fact]
     public void DecoyFlagIsPreserved()
     {
-        var settings = Settings(6, 3f, 4f, AllUnlocked, 0f);
+        var settings = Settings(3f, 4f, AllUnlocked, 0f);
 
         var combo = new ComboGenerator(101, true).Next(settings, 1, isDecoy: true);
 
@@ -214,13 +214,12 @@ public sealed class ComboGeneratorTests
     private const ComboUnlocks AllUnlocked = ComboUnlocks.Tap | ComboUnlocks.Chord |
         ComboUnlocks.Hold | ComboUnlocks.Mash | ComboUnlocks.Reverse | ComboUnlocks.Mirror | ComboUnlocks.Decoy;
 
-    private static WaveSettings Settings(
-        int wave,
+    private static DifficultySettings Settings(
         float budgetMin,
         float budgetMax,
         ComboUnlocks unlocks,
         float modifierChance) =>
-        new(wave, budgetMin, budgetMax, 8, 1f, 6f, unlocks, modifierChance);
+        new(budgetMin, budgetMax, 8, 1f, 6f, unlocks, modifierChance);
 
     private static void AssertAllowed(ComboType combo, ComboUnlocks unlocks)
     {

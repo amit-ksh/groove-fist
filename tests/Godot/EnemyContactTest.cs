@@ -8,7 +8,8 @@ namespace RoninRumble.Tests;
 
 public partial class EnemyContactTest : Node
 {
-    // Wave 1: spawn at 2.5 s, contact after 6 s / 0.85 (the targeted enemy walks at 85%), respawn 2.5 s later.
+    // Opening: two Gremlins walk in from 1 s; the first reaches the hero within about 8 s and its replacement (the same
+    // pooled enemy) walks in 1 s later. Only the first contact is followed: a second enemy may arrive in between.
     private const double TimeoutSeconds = 16d;
     private const float ContactRadius = 0.95f;
     private bool _finished;
@@ -23,7 +24,7 @@ public partial class EnemyContactTest : Node
         EnemyController? contacted = null;
         EnemyController? returned = null;
 
-        GetTree().CreateTimer(TimeoutSeconds).Timeout += () => Fail("No contact and reuse in wave one.");
+        GetTree().CreateTimer(TimeoutSeconds).Timeout += () => Fail("No contact and reuse in the opening.");
         spawner.EnemyDefeated += _ => Fail("Contact must not count as a defeat.");
         spawner.EnemyContacted += enemy =>
         {
@@ -32,11 +33,16 @@ public partial class EnemyContactTest : Node
                 Fail("Contact occurred outside the hero's contact radius.");
             }
 
-            contacted = enemy;
+            contacted ??= enemy;
         };
         spawner.EnemyRemoved += enemy =>
         {
-            if (enemy != contacted || enemy.IsActive || enemy.CollisionLayer != 0 || enemy.CollisionMask != 0)
+            if (enemy != contacted || returned is not null)
+            {
+                return;
+            }
+
+            if (enemy.IsActive || enemy.CollisionLayer != 0 || enemy.CollisionMask != 0)
             {
                 Fail("Contact should return the enemy to the pool with collisions disabled.");
             }
@@ -57,12 +63,15 @@ public partial class EnemyContactTest : Node
             {
                 Fail("Spawned enemies must participate in collisions.");
             }
-            else if (damage.Visible)
-            {
-                Fail("Damage flash persisted until the next spawn.");
-            }
             else if (enemy == returned)
             {
+                // A second life lost meanwhile would flash again; with one life gone the 0.45 s flash must be over.
+                if (damage.Visible && game.LivesRemaining == 2)
+                {
+                    Fail("Damage flash persisted until the enemy came back.");
+                    return;
+                }
+
                 Finish(0, "PASS: enemy contact, life loss and pooled collision restoration.");
             }
         };

@@ -27,7 +27,7 @@ public partial class ModesTest : Node
             await CheckPractice();
             await CheckDaily();
             _state.Setup = RunSetup.Default;
-            GD.Print("PASS: tutorial lessons and handover, countdown, held practice wave, daily seed and boards.");
+            GD.Print("PASS: tutorial lessons and handover, countdown, held practice clock, daily seed and boards.");
             _state.Quit();
         }
         catch (Exception error)
@@ -71,7 +71,7 @@ public partial class ModesTest : Node
         var (game, spawner) = await Start(RunSetup.Endless());
         var label = game.GetNode("CountdownLayer/Countdown").GetChild<Label>(0);
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        Check(label.Text == "3" && director.Held, "The countdown must open on 3 and hold the wave clock.");
+        Check(label.Text == "3" && director.Held, "The countdown must open on 3 and hold the difficulty clock.");
         await Wait(2.9);
         Check(spawner.ActiveEnemies.Count == 0, "Nothing may spawn during the countdown.");
         await Wait(0.3);
@@ -86,9 +86,9 @@ public partial class ModesTest : Node
         var (game, _) = await Start(RunSetup.Practice(4) with { Countdown = false });
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
         var run = _state.CurrentRun;
-        Check(director.CurrentWave == 4 && run.WaveReached == 4 && director.Held, "Practice must start held at the chosen wave.");
-        await Wait(50);
-        Check(director.CurrentWave == 4, "Practice must never advance the wave.");
+        Check(director.Elapsed == 240d && director.Held, "Practice must start held at the chosen minute.");
+        await Wait(2);
+        Check(director.Elapsed == 240d, "Practice must never advance the difficulty clock.");
         while (!run.IsGameOver)
         {
             run.LoseLife();

@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using RoninRumble.Combos;
 using RoninRumble.Gameplay.Core;
 
 namespace RoninRumble.Gameplay;
@@ -11,7 +10,6 @@ public partial class LivesManager : Node
     private const float ContactKnockbackFraction = 0.15f;
 
     private EnemySpawner _enemySpawner = null!;
-    private DifficultyDirector _difficultyDirector = null!;
     private RunState _runState = null!;
     private double _invulnerableUntil;
 
@@ -21,7 +19,6 @@ public partial class LivesManager : Node
     public override void _Ready()
     {
         _enemySpawner = GetNode<EnemySpawner>("%EnemySpawner");
-        _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
     }
 
     public void Initialize(RunState runState)
@@ -29,7 +26,6 @@ public partial class LivesManager : Node
         ArgumentNullException.ThrowIfNull(runState);
         _runState = runState;
         _enemySpawner.EnemyContacted += OnEnemyContacted;
-        _difficultyDirector.WaveChanged += OnWaveChanged;
     }
 
     public override void _ExitTree()
@@ -37,11 +33,6 @@ public partial class LivesManager : Node
         if (_enemySpawner is not null)
         {
             _enemySpawner.EnemyContacted -= OnEnemyContacted;
-        }
-
-        if (_difficultyDirector is not null)
-        {
-            _difficultyDirector.WaveChanged -= OnWaveChanged;
         }
     }
 
@@ -62,13 +53,5 @@ public partial class LivesManager : Node
         _invulnerableUntil = now + InvulnerabilitySeconds;
         _enemySpawner.KnockBackActiveEnemies(ContactKnockbackFraction);
         _runState.LoseLife();
-    }
-
-    private void OnWaveChanged(WaveSettings settings)
-    {
-        while (_runState.WaveReached < settings.Wave)
-        {
-            _runState.AdvanceWave();
-        }
     }
 }

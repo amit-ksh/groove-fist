@@ -188,11 +188,11 @@ public partial class AdvancedCombosTest : Node
         spawner.Seed = 5;
         game.GetNode<DifficultyDirector>("DifficultyDirector").Config = new DifficultyConfig
         {
-            Waves = new Godot.Collections.Array<DifficultyWaveData>
+            Stages = new Godot.Collections.Array<DifficultyStageData>
             {
                 new()
                 {
-                    Wave = 1, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.6f,
+                    AtSeconds = 0, BudgetMin = 3, BudgetMax = 4, Population = maxOnScreen, RespawnDelay = 0.6f,
                     ApproachTime = 4f, Unlocks = new Godot.Collections.Array<string> { "Tap" },
                     EnemyTypes = new Godot.Collections.Array<string> { type }
                 }
@@ -252,7 +252,7 @@ public partial class AdvancedCombosTest : Node
 
                     break;
                 default:
-                    throw new InvalidOperationException($"Test waves only unlock taps, got {element}.");
+                    throw new InvalidOperationException($"Test stages only unlock taps, got {element}.");
             }
         }
     }

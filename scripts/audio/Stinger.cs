@@ -2,7 +2,8 @@ namespace RoninRumble.Audio;
 
 public enum Stinger
 {
-    WaveUp,
+    /// <summary>A new combo kind joins the run.</summary>
+    Unlock,
     Milestone,
     NewHighScore,
     Warden

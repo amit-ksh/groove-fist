@@ -33,17 +33,20 @@ public partial class WardenTest : Node
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         spawner.Seed = 21;
         var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        // One slot on the boss wave: anything that appears beside the Warden is a summon, not a normal spawn.
-        director.Config = new DifficultyConfig { WardenEveryWaves = 2, Waves = new Godot.Collections.Array<DifficultyWaveData> { Wave(1, 3), Wave(2, 1) } };
+        // A population of one: once the Warden is on the street, anything that appears beside it is a summon.
+        director.Config = new DifficultyConfig
+        {
+            WardenEverySeconds = 30, Stages = new Godot.Collections.Array<DifficultyStageData> { Stage(0), Stage(30) }
+        };
         AddChild(game);
-        await Frame();
+        await Until(() => spawner.ActiveEnemies.Count == 1);
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = false });
         await Frame();
-        Check(director.CurrentWave == 2, "F2 did not advance the wave.");
-        Check(game.GetNode<Label>("DebugOverlay/Hud/WaveBanner").Text.Contains("WARDEN"), "No Warden banner.");
+        Check(director.CurrentStage == 1 && director.Elapsed >= 30d, "F2 did not skip to the next stage.");
+        Check(game.GetNode<Label>("DebugOverlay/Hud/Banner").Text.Contains("WARDEN"), "No Warden banner.");
 
-        // Clear the wave-1 Gremlins so the Warden can take the single slot.
+        // Clear the opening Gremlin; the Warden walks in as an extra enemy, so nothing replaces it.
         foreach (var enemy in spawner.ActiveEnemies.ToArray())
         {
             foreach (Tap tap in enemy.Combo.ExpectedInputs()[0].Elements)
@@ -65,7 +68,9 @@ public partial class WardenTest : Node
         Check(warden.EffectiveApproachTimeSeconds > 9f, "The Warden should walk at 0.4x speed.");
 
         var before = spawner.ActiveEnemies.Count;
-        var walk = warden.GetNode("Model").GetChild(0).GetNode<AnimationPlayer>("AnimationPlayer");
+        // Pooled enemies cache one model per type; the Warden's is the visible one.
+        var walk = warden.GetNode("Model").GetChildren().OfType<Node3D>().First(model => model.Visible)
+            .GetNode<AnimationPlayer>("AnimationPlayer");
         await Until(() => spawner.ActiveEnemies.Count >= before + 2);
         var minions = spawner.ActiveEnemies.Where(e => !e.Definition.IsBoss && e.GlobalPosition.DistanceTo(warden.GlobalPosition) < 3f).ToArray();
         Check(minions.Length >= 2 && minions.All(m => m.Combo.GlyphCount == 1), "The Warden should summon one-key Gremlins beside it.");
@@ -83,18 +88,17 @@ public partial class WardenTest : Node
         }
 
         Check(!warden.IsActive && finisher.Visible, "A Warden kill must start the finisher.");
-        Check(Engine.TimeScale < 0.1, "The finisher should open with hit-stop.");
-        await Until(() => Engine.TimeScale > 0.1);
-        Check(Math.Abs(Engine.TimeScale - 0.3) < 1e-6, $"After hit-stop the finisher slows time to 0.3, got {Engine.TimeScale}.");
+        // No hit-stop any more: the finisher goes straight to its slow motion.
+        Check(Math.Abs(Engine.TimeScale - 0.3) < 1e-6, $"The finisher slows time to 0.3, got {Engine.TimeScale}.");
         await Until(() => Engine.TimeScale == 1d);
         await Until(() => !finisher.Visible);
         game.QueueFree();
         await Frame();
     }
 
-    private static DifficultyWaveData Wave(int wave, int maxOnScreen) => new()
+    private static DifficultyStageData Stage(float at) => new()
     {
-        Wave = wave, BudgetMin = 3, BudgetMax = 4, MaxOnScreen = maxOnScreen, SpawnInterval = 0.5f, ApproachTime = 6f,
+        AtSeconds = at, BudgetMin = 3, BudgetMax = 4, Population = 1, RespawnDelay = 0.5f, ApproachTime = 6f,
         Unlocks = new Godot.Collections.Array<string> { "Tap" }, EnemyTypes = new Godot.Collections.Array<string> { "Gremlin" }
     };
 

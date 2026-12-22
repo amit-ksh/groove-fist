@@ -1,81 +1,105 @@
-[gd_resource type="Resource" script_class="DifficultyConfig" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="DifficultyConfig" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/DifficultyConfig.cs" id="1_config"]
-[ext_resource type="Script" path="res://scripts/gameplay/DifficultyWaveData.cs" id="2_wave_data"]
+[ext_resource type="Script" path="res://scripts/gameplay/DifficultyStageData.cs" id="2_stage"]
 
-[sub_resource type="Resource" id="Wave1"]
-script = ExtResource("2_wave_data")
-Wave = 1
+[sub_resource type="Resource" id="Stage0"]
+script = ExtResource("2_stage")
+AtSeconds = 0.0
 BudgetMin = 1.0
 BudgetMax = 2.0
-MaxOnScreen = 1
-SpawnInterval = 2.5
+Population = 2
+RespawnDelay = 1.0
 ApproachTime = 6.0
 Unlocks = Array[String]( ["Tap"] )
 ModifierChance = 0.0
 EnemyTypes = Array[String]( ["Gremlin"] )
 
-[sub_resource type="Resource" id="Wave2"]
-script = ExtResource("2_wave_data")
-Wave = 2
+[sub_resource type="Resource" id="Stage1"]
+script = ExtResource("2_stage")
+AtSeconds = 40.0
 BudgetMin = 2.0
 BudgetMax = 3.0
-MaxOnScreen = 2
-SpawnInterval = 2.2
-ApproachTime = 5.65
+Population = 2
+RespawnDelay = 0.9
+ApproachTime = 5.6
 Unlocks = Array[String]( ["Tap", "Chord"] )
 ModifierChance = 0.0
 EnemyTypes = Array[String]( ["Gremlin", "Dasher"] )
 
-[sub_resource type="Resource" id="Wave3"]
-script = ExtResource("2_wave_data")
-Wave = 3
-BudgetMin = 3.0
+[sub_resource type="Resource" id="Stage2"]
+script = ExtResource("2_stage")
+AtSeconds = 90.0
+BudgetMin = 2.5
 BudgetMax = 4.0
-MaxOnScreen = 3
-SpawnInterval = 2.0
-ApproachTime = 5.3
+Population = 3
+RespawnDelay = 0.8
+ApproachTime = 5.2
 Unlocks = Array[String]( ["Tap", "Chord", "Hold"] )
 ModifierChance = 0.0
 EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute"] )
 
-[sub_resource type="Resource" id="Wave4"]
-script = ExtResource("2_wave_data")
-Wave = 4
-BudgetMin = 4.0
-BudgetMax = 5.0
-MaxOnScreen = 3
-SpawnInterval = 1.8
-ApproachTime = 4.95
+[sub_resource type="Resource" id="Stage3"]
+script = ExtResource("2_stage")
+AtSeconds = 150.0
+BudgetMin = 3.0
+BudgetMax = 4.5
+Population = 3
+RespawnDelay = 0.7
+ApproachTime = 4.8
 Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash"] )
 ModifierChance = 0.0
 EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
 
-[sub_resource type="Resource" id="Wave5"]
-script = ExtResource("2_wave_data")
-Wave = 5
-BudgetMin = 5.0
-BudgetMax = 6.0
-MaxOnScreen = 4
-SpawnInterval = 1.6
-ApproachTime = 4.6
+[sub_resource type="Resource" id="Stage4"]
+script = ExtResource("2_stage")
+AtSeconds = 220.0
+BudgetMin = 3.5
+BudgetMax = 5.0
+Population = 4
+RespawnDelay = 0.6
+ApproachTime = 4.4
 Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse"] )
 ModifierChance = 0.15
 EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter"] )
 
-[sub_resource type="Resource" id="Wave6"]
-script = ExtResource("2_wave_data")
-Wave = 6
-BudgetMin = 6.0
-BudgetMax = 7.0
-MaxOnScreen = 4
-SpawnInterval = 1.5
-ApproachTime = 4.25
+[sub_resource type="Resource" id="Stage5"]
+script = ExtResource("2_stage")
+AtSeconds = 300.0
+BudgetMin = 4.0
+BudgetMax = 5.5
+Population = 4
+RespawnDelay = 0.5
+ApproachTime = 4.0
 Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse", "Mirror", "Decoy"] )
 ModifierChance = 0.2
 EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] )
 
+[sub_resource type="Resource" id="Stage6"]
+script = ExtResource("2_stage")
+AtSeconds = 420.0
+BudgetMin = 4.0
+BudgetMax = 6.0
+Population = 5
+RespawnDelay = 0.4
+ApproachTime = 3.7
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse", "Mirror", "Decoy"] )
+ModifierChance = 0.25
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] )
+
+[sub_resource type="Resource" id="Stage7"]
+script = ExtResource("2_stage")
+AtSeconds = 600.0
+BudgetMin = 4.5
+BudgetMax = 6.0
+Population = 5
+RespawnDelay = 0.35
+ApproachTime = 3.4
+Unlocks = Array[String]( ["Tap", "Chord", "Hold", "Mash", "Reverse", "Mirror", "Decoy"] )
+ModifierChance = 0.3
+EnemyTypes = Array[String]( ["Gremlin", "Dasher", "Brute", "Splitter", "Ghost"] )
+
 [resource]
 script = ExtResource("1_config")
-WardenEveryWaves = 5
-Waves = Array[ExtResource("2_wave_data")]( [SubResource("Wave1"), SubResource("Wave2"), SubResource("Wave3"), SubResource("Wave4"), SubResource("Wave5"), SubResource("Wave6")] )
+WardenEverySeconds = 180.0
+Stages = Array[ExtResource("2_stage")]( [SubResource("Stage0"), SubResource("Stage1"), SubResource("Stage2"), SubResource("Stage3"), SubResource("Stage4"), SubResource("Stage5"), SubResource("Stage6"), SubResource("Stage7")] )

@@ -5,33 +5,33 @@ The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **no
 ## 1. Music direction
 - **Genre:** dark synthwave / electro-trap with Japanese percussion (taiko, shakuhachi-like lead, koto plucks). Think "neon dojo at midnight".
 - **Tempo:** 120–140 BPM, 4/4. Tracks must loop seamlessly.
-- **Mood:** focused and driving, getting aggressive at high waves.
+- **Mood:** focused and driving, getting aggressive as the run speeds up.
 
 ## 2. Track list
 | ID | Use | Length | Structure |
 |---|---|---|---|
 | `mus_menu` | main menu, leaderboard | 1:30 loop | calm pads, light koto, slow beat |
-| `mus_run_a` | in-game, waves 1–6 | 2:00–3:00 loop | 3 stems (see section 3) |
-| `mus_run_b` | in-game, waves 7+ (crossfade) | 2:00–3:00 loop | 3 stems, harder, faster feel |
+| `mus_run_a` | in-game, until speed 70% (7:00) | 2:00–3:00 loop | 3 stems (see section 3) |
+| `mus_run_b` | in-game, from speed 70% (crossfade) | 2:00–3:00 loop | 3 stems, harder, faster feel |
 | `mus_gameover` | game-over screen | 0:20 loop | slow, filtered version of the run theme |
-| `stinger_wave_up` | new wave | 2 s | rising riser and hit |
+| `stinger_unlock` | a new combo kind joins the run | 2 s | rising riser and hit |
 | `stinger_milestone` | streak 10/25/50/100 | 1.5 s | short heroic brass/synth stab |
 | `stinger_newhighscore` | new high score | 3 s | triumphant |
 | `stinger_warden` | Warden appears | 3 s | taiko and low horn |
 
-**MVP:** `mus_menu`, `mus_run_a` (at least 2 stems), and `stinger_wave_up`.
+**MVP:** `mus_menu`, `mus_run_a` (at least 2 stems), and `stinger_unlock`.
 
 ## 3. Adaptive layering (no music analysis)
 In-game tracks are made of **stems that share the exact same length and tempo**:
 1. **Base:** pads, bass, light percussion (always playing)
-2. **Drive:** full drums and arps (fade in at wave 3)
-3. **Peak:** lead melody and extra percussion (fade in at wave 5, or during Overdrive)
+2. **Drive:** full drums and arps (fade in at speed 15%, 1:30)
+3. **Peak:** lead melody and extra percussion (fade in at speed 35%, about 3:30, or during Overdrive)
 
 Implementation: Godot 4.3 `AudioStreamSynchronized` plays all stems in sync, and `MusicDirector.cs` changes per-stem volume with tweens (0.8 s fade). Overdrive adds a low-pass on the **Music** bus (cutoff to 900 Hz) plus pitch 0.95 for a slow-mo feel. At 1 life, the Peak layer drops and a heartbeat SFX loop fades in.
 
 **Royalty-free packs without stems:** use two versions of the track (calm and intense) and crossfade between them instead.
 
-## 4. Getting the music — Option A: royalty-free assets
+## 4. Getting the music - Option A: royalty-free assets
 Good sources (always read the licence page of the *specific* track):
 - **Pixabay Music:** free for commercial use, no attribution required (check the current Content License).
 - **incompetech (Kevin MacLeod):** CC-BY 4.0, attribution required.
@@ -45,7 +45,7 @@ Rules:
 - Record every file in `CREDITS.md`: title, author, source URL, licence, and any changes.
 - Prefer tracks sold with stems or loop points, and edit loops in Audacity (free) if needed.
 
-## 5. Getting the music — Option B: ElevenLabs generation
+## 5. Getting the music - Option B: ElevenLabs generation
 ElevenLabs provides **music generation (Eleven Music)** and **sound-effect generation**. Before shipping, confirm on the ElevenLabs site that your plan allows commercial use of generated output, and save a screenshot of the terms with the date in `docs/licenses/`.
 
 ### 5.1 Music prompts
@@ -75,7 +75,6 @@ Generate each stem idea as a full track first, then ask for stems or variations 
 | `sfx_chord_spin` | chord kill | `spinning blade whoosh, double swish` |
 | `sfx_hold_charge` | while holding | `rising energy charge hum, loopable` |
 | `sfx_hit_taken` | life lost | `deep impact thump with glass crack` |
-| `sfx_spawn_tell` | spawn telegraph | `soft low whoosh, distant` |
 | `sfx_overdrive_on` | Overdrive start | `powerful bass drop with time-slowing reverse whoosh` |
 | `sfx_heartbeat_loop` | 1 life | `slow heavy heartbeat loop` |
 | `sfx_ui_move/select/back` | menus | from the Kenney UI Audio pack (CC0) |
@@ -83,6 +82,7 @@ Generate each stem idea as a full track first, then ask for stems or variations 
 
 - Add a random pitch of ±5% to slashes and pops to avoid repetition.
 - Limit polyphony to max 4 simultaneous `sfx_enemy_pop` voices.
+- **Spawns are silent.** The old `sfx_spawn_tell` whoosh played on every incoming enemy and became a repetitive drone once enemies arrived every second; it was removed in Step 29. The 0.5 s edge glow is the only spawn tell, and Warden summons and decoys walking past are silent too.
 
 ## 7. Audio buses (Godot AudioBusLayout)
 ```

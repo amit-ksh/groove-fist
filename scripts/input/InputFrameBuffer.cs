@@ -4,15 +4,17 @@ using RoninRumble.Combos;
 
 namespace RoninRumble.Inputs;
 
+/// <summary>
+/// Turns key changes into input frames, one per press or release, emitted the instant they happen. Nothing waits to
+/// batch a chord: <see cref="ComboMatcher"/> times chords itself across frames, so a fast player never feels input lag
+/// and a key typed straight after a finishing key always reaches the next enemy.
+/// </summary>
 public sealed class InputFrameBuffer
 {
-    public const double ChordWindowSeconds = ComboMatcher.ChordWindowSeconds;
     public const double BufferSeconds = 0.100;
 
     private readonly Queue<InputFrame> _readyFrames = new();
-    private readonly List<GameKey> _pendingPresses = new();
     private uint _downMask;
-    private double _pendingTimestamp;
 
     public event Action<InputFrame>? FrameEmitted;
 
@@ -21,35 +23,20 @@ public sealed class InputFrameBuffer
     public void SetKeyState(GameKey key, bool isDown, double timestamp)
     {
         var keyMask = GetKeyMask(key);
+        if (isDown == ((_downMask & keyMask) != 0))
+        {
+            return; // A repeat down of a held key, or a release of a key never pressed.
+        }
+
         if (isDown)
         {
-            if ((_downMask & keyMask) != 0)
-            {
-                FlushPendingPresses();
-                return;
-            }
-
             _downMask |= keyMask;
-            AddPress(key, timestamp);
+            Enqueue(new InputFrame(new[] { key }, Array.Empty<GameKey>(), timestamp));
             return;
         }
 
-        if ((_downMask & keyMask) == 0)
-        {
-            return;
-        }
-
-        FlushPendingPresses();
         _downMask &= ~keyMask;
         Enqueue(new InputFrame(Array.Empty<GameKey>(), new[] { key }, timestamp));
-    }
-
-    public void Tick(double now)
-    {
-        if (_pendingPresses.Count > 0 && now - _pendingTimestamp > ChordWindowSeconds)
-        {
-            FlushPendingPresses();
-        }
     }
 
     public bool TryDequeue(double now, out InputFrame frame)
@@ -71,33 +58,6 @@ public sealed class InputFrameBuffer
     }
 
     public bool IsDown(GameKey key) => (_downMask & GetKeyMask(key)) != 0;
-
-    private void AddPress(GameKey key, double timestamp)
-    {
-        if (_pendingPresses.Count > 0 && timestamp - _pendingTimestamp > ChordWindowSeconds)
-        {
-            FlushPendingPresses();
-        }
-
-        if (_pendingPresses.Count == 0)
-        {
-            _pendingTimestamp = timestamp;
-        }
-
-        _pendingPresses.Add(key);
-    }
-
-    private void FlushPendingPresses()
-    {
-        if (_pendingPresses.Count == 0)
-        {
-            return;
-        }
-
-        var pressed = _pendingPresses.ToArray();
-        _pendingPresses.Clear();
-        Enqueue(new InputFrame(pressed, Array.Empty<GameKey>(), _pendingTimestamp));
-    }
 
     private void Enqueue(InputFrame frame)
     {

@@ -22,7 +22,7 @@ public partial class MusicDirector : Node
     private const string StingerFolder = "res://assets/audio/stingers/";
 
     private static readonly string[] StingerFiles =
-        { "stinger_wave_up", "stinger_milestone", "stinger_newhighscore", "stinger_warden" };
+        { "stinger_unlock", "stinger_milestone", "stinger_newhighscore", "stinger_warden" };
 
     private readonly AudioStream[] _stingers = new AudioStream[StingerFiles.Length];
     private readonly Tween?[] _layerTweens = new Tween?[6];
@@ -96,7 +96,7 @@ public partial class MusicDirector : Node
         _menu.Stop();
         _gameOver.Stop();
         StopRunVoices();
-        _layers = MusicMix.For(1, 3, false);
+        _layers = MusicMix.For(0d, RoninRumble.Gameplay.Core.RunState.StartingLives, false);
         for (var layer = 0; layer < 3; layer++)
         {
             SetLayer(false, layer, layer == BaseLayer ? 0f : SilentDb, 0f);
@@ -107,14 +107,14 @@ public partial class MusicDirector : Node
         _runA.Play();
     }
 
-    public void SetState(int wave, int lives, bool overdrive)
+    public void SetState(double intensity, int lives, bool overdrive)
     {
         if (!_inRun)
         {
             return;
         }
 
-        var next = MusicMix.For(wave, lives, overdrive);
+        var next = MusicMix.For(intensity, lives, overdrive);
         if (next.IntenseTrack != _layers.IntenseTrack)
         {
             Crossfade(next.IntenseTrack ? _runA : _runB, next.IntenseTrack ? _runB : _runA);

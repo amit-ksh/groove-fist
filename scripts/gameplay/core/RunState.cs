@@ -10,7 +10,6 @@ public sealed class RunState
     public const int DecoyPassBonus = 250;
 
     private long _nextExtraLifeScore = ExtraLifeScoreInterval;
-    private bool _lifeLostThisWave;
 
     public event Action? Changed;
     public event Action<int>? MilestoneReached;
@@ -18,23 +17,11 @@ public sealed class RunState
     /// <summary>A wrong key or a struck decoy. Overdrive ends on either.</summary>
     public event Action? MistakeMade;
 
-    /// <summary>Practice can start above wave 1; wave bonuses then count from the starting wave.</summary>
-    public RunState(int startWave = 1)
-    {
-        if (startWave < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startWave));
-        }
-
-        WaveReached = startWave;
-    }
-
     public long Score { get; private set; }
     public int Lives { get; private set; } = StartingLives;
     public int CleanKills { get; private set; }
     public int BestStreak { get; private set; }
     public int Kills { get; private set; }
-    public int WaveReached { get; private set; }
     public int InputAttempts { get; private set; }
     public int CorrectInputs { get; private set; }
     public bool IsGameOver => Lives == 0;
@@ -95,7 +82,6 @@ public sealed class RunState
 
         Lives--;
         CleanKills = 0;
-        _lifeLostThisWave = true;
         Changed?.Invoke();
     }
 
@@ -139,17 +125,4 @@ public sealed class RunState
         Changed?.Invoke();
     }
 
-    public void AdvanceWave()
-    {
-        if (IsGameOver)
-        {
-            return;
-        }
-
-        WaveReached = checked(WaveReached + 1);
-        var clearBonus = checked((long)WaveReached * 1_000);
-        AddPoints(_lifeLostThisWave ? clearBonus : clearBonus + clearBonus / 2);
-        _lifeLostThisWave = false;
-        Changed?.Invoke();
-    }
 }

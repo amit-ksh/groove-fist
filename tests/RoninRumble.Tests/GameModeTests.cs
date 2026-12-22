@@ -26,10 +26,11 @@ public class GameModeTests
         Assert.False(RunSetup.Daily(Today, false).Ranked);
         Assert.True(RunSetup.Endless().Ranked);
         Assert.False(RunSetup.Practice(4).Ranked);
-        Assert.Equal(4, RunSetup.Practice(4).StartWave);
-        Assert.Equal(RunSetup.MaxPracticeWave, RunSetup.Practice(99).StartWave);
-        Assert.Equal(1, RunSetup.Practice(-3).StartWave);
-        Assert.True(RunSetup.Practice(2).HoldsWave && RunSetup.Tutorial().HoldsWave && !RunSetup.Endless().HoldsWave);
+        Assert.Equal(240, RunSetup.Practice(4).StartSeconds);
+        Assert.Equal(RunSetup.MaxPracticeMinute * 60, RunSetup.Practice(99).StartSeconds);
+        Assert.Equal(0, RunSetup.Practice(-3).StartSeconds);
+        Assert.Equal(0, RunSetup.Endless().StartSeconds);
+        Assert.True(RunSetup.Practice(2).HoldsClock && RunSetup.Tutorial().HoldsClock && !RunSetup.Endless().HoldsClock);
     }
 
     [Fact]
@@ -58,12 +59,13 @@ public class GameModeTests
     }
 
     [Fact]
-    public void RunsAndClocksCanStartAboveWaveOne()
+    public void RunClockFormatsMinutesAndSeconds()
     {
-        Assert.Equal(6, new RunState(6).WaveReached);
-        Assert.Equal(6, new WaveClock(45d, 6).CurrentWave);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RunState(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new WaveClock(45d, 0));
+        Assert.Equal("0:00", RunClock.Format(0d));
+        Assert.Equal("4:07", RunClock.Format(247.9d));
+        Assert.Equal("12:00", RunClock.Format(720d));
+        Assert.Equal("-", RunClock.Format(0d, zeroAsDash: true));
+        Assert.Equal("1:05", RunClock.Format(65d, zeroAsDash: true));
     }
 
     [Fact]
@@ -108,8 +110,9 @@ public class GameModeTests
         var loaded = SaveData.FromJson(legacy);
 
         Assert.Equal(123450, loaded.HighScores.Entries[0].Score);
-        Assert.Equal(9, loaded.HighScores.Entries[0].Wave);
-        Assert.Contains("\"tier\": 9", loaded.ToJson());
+        // Old entries recorded waves ("tier"), not time: they load with no survival time, shown as -.
+        Assert.Equal(0, loaded.HighScores.Entries[0].SurvivedSeconds);
+        Assert.Contains("\"survived\": 0", loaded.ToJson());
         Assert.False(loaded.TutorialDone);
         Assert.Equal(0, loaded.Runs);
     }

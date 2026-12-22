@@ -42,12 +42,12 @@ public partial class SaveSystem : Node
     public bool TrySubmitScore(
         string name,
         long score,
-        int wave,
+        int survivedSeconds,
         int bestStreak,
         long seed,
         bool assisted = false)
     {
-        var entry = new LeaderboardEntry(name, score, wave, bestStreak, DateTimeOffset.UtcNow, seed, assisted);
+        var entry = new LeaderboardEntry(name, score, survivedSeconds, bestStreak, DateTimeOffset.UtcNow, seed, assisted);
         return TrySubmitScore(entry);
     }
 

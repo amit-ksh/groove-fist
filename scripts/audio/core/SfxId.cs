@@ -9,7 +9,6 @@ public enum SfxId
     EnemyPop,
     ChordSpin,
     HitTaken,
-    SpawnTell,
     OverdriveOn,
     UiMove,
     UiSelect,

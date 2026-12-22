@@ -68,7 +68,7 @@ public partial class LeaderboardPanel : Control
             var name = UiStyle.CreateLabel(entry.Name, 17, UiStyle.Text);
             name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(name);
-            row.AddChild(UiStyle.CreateLabel($"{entry.Score:N0}  W{entry.Wave}", 17, UiStyle.Text, HorizontalAlignment.Right));
+            row.AddChild(UiStyle.CreateLabel($"{entry.Score:N0}  {RunClock.Format(entry.SurvivedSeconds, true)}", 17, UiStyle.Text, HorizontalAlignment.Right));
             board.AddChild(row);
         }
     }

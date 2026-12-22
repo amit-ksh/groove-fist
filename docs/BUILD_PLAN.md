@@ -136,6 +136,12 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 ### Step 28. Environment polish
 - The arena loses its low-poly, unfinished feel: shaped building silhouettes (bays, cornices, chimneys, pipes, signs, balconies), bevelled kerbs and barriers, street dressing, lamp light pools and richer materials.
 - **Accept:** a top-down screenshot reads as a finished, detailed painted street at 720p and 1080p; 60 FPS with 8 enemies.
+
+### Step 29. Flow combat and endless speed ramp
+- **User decision:** the fight must be fluid, and the game must never be what limits a fast player. Waves go: difficulty rises with run time up to a ceiling at the limit of human speed, each kill brings its replacement after a short delay, and the repeating spawn whoosh is removed.
+- No hit-stop on kills; every key reaches the game the instant it is pressed (no chord batching), so no key is swallowed; a shorter lunge.
+- `DifficultyCurve` stages over run time (GDD 8.1), kill-driven spawning with a respawn delay, the Warden every 3 minutes, HUD run clock and speed bar, survival time on Game Over and the leaderboards, Practice by start minute, music layers by speed.
+- **Accept:** a bot typing every combo instantly loses no key, never sees time stop and never waits longer than the respawn delay for a new enemy (`FlowTest`); all unit and scene tests pass; no WAVE text anywhere in the game.
 ---
 
 ## Hackathon timeline (example 48 h)

@@ -21,7 +21,7 @@ The user-provided Syncblade prototype gameplay video is the primary target for p
 ### 2.3 Impact burst: hit feedback
 ![Impact burst](references/03_impact_burst.jpg)
 - **Take from it:** a bright starburst on contact, a curved slash streak, tiny debris particles.
-- **Our version:** a broad pink-white slash arc, a yellow starburst, and shards with a red/green colour split; use short hit-stop and camera shake.
+- **Our version:** a broad pink-white slash arc, a yellow starburst, and shards with a red/green colour split; use camera shake (no hit-stop since Step 29: a kill never stops time).
 
 ### 2.4 Swarm around the ring: density
 ![Swarm ring](references/04_swarm_ring.jpg)
@@ -87,9 +87,8 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - **Colour grading:** two LUT/adjustment presets: "Night" (default) and "Crimson" (Overdrive/low-health), cross-faded over 0.4 s.
 
 ## 6. Camera
-- Perspective camera, **55° pitch**, FOV 40, distance about 18 m. The whole arena is visible at wave 1.
+- Perspective camera, **55° pitch**, FOV 40, distance about 18 m. The whole arena is visible from the start.
 - It follows the hero loosely (lerp 0.08) and stays centred because the hero stays in the middle.
-- **Zoom drift:** zooms out 3% per wave to fit more enemies (max −20%).
 - **Shake:** on hit taken (strong, 0.25 s), Brute/Warden kill (medium), normal kill (tiny, 0.06 s). Scaled by the accessibility slider.
 
 ## 7. VFX list
@@ -97,7 +96,6 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 |---|---|---|
 | Slash arc | each kill | mesh ribbon or Trail3D (GPUParticles3D with trail), pink→white, 0.15 s |
 | Impact starburst | each kill | additive yellow-white flash + shards with a red/green colour split |
-| Hit-stop | each kill | `Engine.time_scale = 0.05` for 40 ms (scaled for combo length) |
 | Dash afterimages | hero dash | 3 fading ghost copies of the hero mesh |
 | Glyph pop | correct key | symbol pip scales 1.3→0, green particle puff |
 | Fumble | wrong key | tag shakes, red flash, hero stumbles |
@@ -149,4 +147,4 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - **Effects:** the slash is a painted smear: a teal ribbon with a warm core whose edges are broken by brush strokes, a gold burst at the impact and gold and teal shards. A kill of 4 or more glyphs or a multi-phase enemy adds an 80 ms warm impact frame, which Reduce flashes turns off.
 - **Logo** (`tools/logo/build_logo.py`, original): the hero's brass beat ring with its eight lane notches around a teal crystal, crossed by a katana, above RONIN RUMBLE in the gold display serif with a dark outline and soft shadow, and the tagline TYPE. STRIKE. SURVIVE. between brass rules (it read STRIKE ON THE BEAT during the reverted rhythm step). It borrows no other title's lettering or emblem.
 - **Title screen:** the painted crossroads behind a soft vignette, the logo large and centred, and a pulsing PRESS ANY KEY. Any key, pad button or click eases the logo up and reveals the menu; returning from a run skips the title.
-- **UI:** parchment text, a gold accent and focus, deep-teal panels with brass borders and small corner radii (`UiStyle`); the HUD and Game Over use the same palette, with the display serif for titles, the wave label and banners.
+- **UI:** parchment text, a gold accent and focus, deep-teal panels with brass borders and small corner radii (`UiStyle`); the HUD and Game Over use the same palette, with the display serif for titles, the run clock and banners.

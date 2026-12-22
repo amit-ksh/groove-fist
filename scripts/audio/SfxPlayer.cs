@@ -14,7 +14,7 @@ public partial class SfxPlayer : Node
     private static readonly string[] Files =
     {
         "sfx_key_correct", "sfx_key_wrong", "sfx_slash_light", "sfx_slash_heavy", "sfx_enemy_pop",
-        "sfx_chord_spin", "sfx_hit_taken", "sfx_spawn_tell", "sfx_overdrive_on", "sfx_ui_move",
+        "sfx_chord_spin", "sfx_hit_taken", "sfx_overdrive_on", "sfx_ui_move",
         "sfx_ui_select", "sfx_ui_back", "sfx_countdown"
     };
 

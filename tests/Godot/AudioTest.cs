@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using RoninRumble.Audio;
@@ -83,7 +84,7 @@ public partial class AudioTest : Node
         await Wait(0.3);
         Check(_music.RunA.Playing && !_music.Menu.Playing, "Run music did not replace the menu loop.");
         Check(_music.LayerVolumeDb(false, 0) == 0f && _music.LayerVolumeDb(false, 1) <= -59f &&
-              _music.LayerVolumeDb(false, 2) <= -59f, "Wave 1 must play the Base layer only.");
+              _music.LayerVolumeDb(false, 2) <= -59f, "The opening must play the Base layer only.");
         var waveOne = await Energy(1.875);
 
         while (spawner.ActiveEnemies.Count == 0)
@@ -92,7 +93,7 @@ public partial class AudioTest : Node
         }
 
         spawner.SetSpawningEnabled(false);
-        Check(director.CurrentWave == 1, $"Game time raced ahead of real time to wave {director.CurrentWave}.");
+        Check(director.Elapsed < 20d, $"Game time raced ahead of real time to {director.Elapsed:0.0} s.");
         var enemy = spawner.ActiveEnemies[0];
         Press(enemy, enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up);
         Check(_sfx.CountPlaying(SfxId.KeyWrong) == 1, "Wrong key had no buzzer.");
@@ -113,23 +114,33 @@ public partial class AudioTest : Node
         }
 
         Check(_sfx.CountPlaying(SfxId.EnemyPop) == SoundRules.PopMaxVoices, "Pop polyphony is not capped at four voices.");
+        // The opening sends two Gremlins; clear the rest so nothing reaches the hero during the music checks.
+        foreach (var other in spawner.ActiveEnemies.ToArray())
+        {
+            foreach (Tap tap in other.Combo.ExpectedInputs()[0].Elements)
+            {
+                Press(other, tap.Key);
+            }
+        }
 
-        await SkipWaves(director, 2);
+        Check(spawner.ActiveEnemies.Count == 0, "Opening enemies left on the street.");
+
+        await SkipStages(director, 2);
         await Wait(0.15);
-        Check(_music.StingerPlayer.Playing && _music.StingerPlayer.Bus == "Stingers", "Wave up had no stinger.");
+        Check(_music.StingerPlayer.Playing && _music.StingerPlayer.Bus == "Stingers", "A new combo kind had no stinger.");
         Check(_music.DuckVolumeDb < -5f, "Stinger did not duck the music.");
         await Wait(0.85);
-        Check(_music.LayerVolumeDb(false, 1) == 0f && _music.LayerVolumeDb(false, 2) <= -59f, "Wave 3 must add the Drive layer only.");
+        Check(_music.LayerVolumeDb(false, 1) == 0f && _music.LayerVolumeDb(false, 2) <= -59f, "The 90 s stage must add the Drive layer only.");
         await Wait(2.2);
         Check(_music.DuckVolumeDb > -0.1f, "Music stayed ducked after the stinger.");
         var waveThree = await Energy(1.875);
-        GD.Print($"Music RMS: wave 1 {waveOne:0.0000}, wave 3 {waveThree:0.0000} ({waveThree / waveOne:0.00}x).");
+        GD.Print($"Music RMS: opening {waveOne:0.0000}, 90 s {waveThree:0.0000} ({waveThree / waveOne:0.00}x).");
         // Drive adds about 1.8 dB of power (an amplitude ratio near 1.23).
         Check(waveThree > waveOne * 1.1f, $"Drive layer did not intensify the music ({waveOne} -> {waveThree}).");
 
-        await SkipWaves(director, 2);
+        await SkipStages(director, 2);
         await Wait(1.0);
-        Check(_music.LayerVolumeDb(false, 2) == 0f, "Wave 5 must add the Peak layer.");
+        Check(_music.LayerVolumeDb(false, 2) == 0f, "The 220 s stage must add the Peak layer.");
 
         run.LoseLife();
         run.LoseLife();
@@ -145,9 +156,9 @@ public partial class AudioTest : Node
         audio.SetOverdrive(false);
         Check(!_music.IsLowPassEnabled && _music.RunA.PitchScale == 1f, "Overdrive filter leaked.");
 
-        await SkipWaves(director, 2);
+        await SkipStages(director, 2);
         await Wait(2.3);
-        Check(_music.RunB.Playing && !_music.RunA.Playing, "Wave 7 did not crossfade to the intense track.");
+        Check(_music.RunB.Playing && !_music.RunA.Playing, "The 420 s stage did not crossfade to the intense track.");
 
         run.LoseLife();
         await Wait(0.3);
@@ -179,9 +190,10 @@ public partial class AudioTest : Node
         return (float)Math.Sqrt(sum / Math.Max(count, 1));
     }
 
-    private async Task SkipWaves(DifficultyDirector director, int count)
+    /// <summary>F2 (debug builds) jumps the difficulty clock to the next stage.</summary>
+    private async Task SkipStages(DifficultyDirector director, int count)
     {
-        var target = director.CurrentWave + count;
+        var target = director.CurrentStage + count;
         for (var i = 0; i < count; i++)
         {
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
@@ -190,7 +202,7 @@ public partial class AudioTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
-        Check(director.CurrentWave == target, $"Expected wave {target}, got {director.CurrentWave}.");
+        Check(director.CurrentStage == target, $"Expected stage {target}, got {director.CurrentStage}.");
     }
 
     private static void Press(EnemyController enemy, GameKey key) =>

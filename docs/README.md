@@ -22,5 +22,5 @@ Read in this order:
 > The reference video (a rhythm game called Syncblade) is used **only for mood, camera and feel**. Our game has its own name, characters, enemies, palette, mechanics (combo typing, not music mapping) and UI. Do not copy its characters, logo, UI or assets.
 
 ## Hackathon scope at a glance
-- **MVP (must ship):** one arena, one hero, 3 enemy types, tap/sequence/chord/hold combos, endless waves, scoring with streak, 3 lives, game over with local top-10, 1 music track with 2 intensity layers, core SFX, toon shading.
+- **MVP (must ship):** one arena, one hero, 3 enemy types, tap/sequence/chord/hold combos, an endless run that speeds up to a human-limit ceiling, scoring with streak, 3 lives, game over with local top-10, 1 music track with 2 intensity layers, core SFX, toon shading.
 - **Stretch:** reverse/mirror/decoy combos, Overdrive, lock-on, second arena, daily seed, online leaderboard, gamepad glyphs.

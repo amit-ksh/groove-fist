@@ -23,7 +23,7 @@ public sealed class ComboGenerator
     }
 
     public Combo Next(
-        in WaveSettings settings,
+        in DifficultySettings settings,
         int phases = 1,
         bool isDecoy = false,
         IReadOnlySet<GameKey>? activeFirstKeys = null)
@@ -36,7 +36,7 @@ public sealed class ComboGenerator
         var budget = RollBudget(settings);
         if (budget < phases)
         {
-            throw new ArgumentException("The wave budget must cover at least one input per phase.", nameof(settings));
+            throw new ArgumentException("The combo budget must cover at least one input per phase.", nameof(settings));
         }
 
         for (var attempt = 0; attempt < MaximumGenerationAttempts; attempt++)
@@ -105,7 +105,7 @@ public sealed class ComboGenerator
         return cost;
     }
 
-    private Combo Generate(WaveSettings settings, float budget, int phaseCount, bool isDecoy)
+    private Combo Generate(DifficultySettings settings, float budget, int phaseCount, bool isDecoy)
     {
         var modifier = ChooseModifier(settings, budget, phaseCount, out var modifierCost);
         var remainingBudget = budget - modifierCost;
@@ -163,7 +163,7 @@ public sealed class ComboGenerator
         return new Combo(phases, ComboModifier.None, isDecoy);
     }
 
-    private ComboModifier ChooseModifier(WaveSettings settings, float budget, int phaseCount, out int cost)
+    private ComboModifier ChooseModifier(DifficultySettings settings, float budget, int phaseCount, out int cost)
     {
         cost = 0;
         if (_random.NextDouble() >= settings.ModifierChance)
@@ -367,7 +367,7 @@ public sealed class ComboGenerator
 
     private float RandomRange(float min, float max) => min == max ? min : min + (float)_random.NextDouble() * (max - min);
 
-    private float RollBudget(WaveSettings settings)
+    private float RollBudget(DifficultySettings settings)
     {
         var min = settings.BudgetMin;
         var max = settings.BudgetMax;

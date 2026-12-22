@@ -44,11 +44,6 @@ public partial class InputBuffer : Node
         }
     }
 
-    public override void _Process(double delta)
-    {
-        _buffer.Tick(GetRealTimeSeconds());
-    }
-
     public override void _Notification(int what)
     {
         if (what != NotificationUnpaused)

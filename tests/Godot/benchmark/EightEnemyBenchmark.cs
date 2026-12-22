@@ -79,15 +79,15 @@ public partial class EightEnemyBenchmark : Node
         return (frames / elapsed, cpu / frames, gpu / frames, worst);
     }
 
-    /// <summary>One wave that keeps eight slow enemies on screen so none reaches the hero during the sample.</summary>
+    /// <summary>One stage that keeps eight slow enemies on screen so none reaches the hero during the sample.</summary>
     private static DifficultyConfig BenchmarkConfig()
     {
-        var wave = new DifficultyWaveData
+        var stage = new DifficultyStageData
         {
-            Wave = 1, BudgetMin = 4, BudgetMax = 6, MaxOnScreen = Enemies, SpawnInterval = 0.6f, ApproachTime = 60f,
+            AtSeconds = 0, BudgetMin = 4, BudgetMax = 6, Population = Enemies, RespawnDelay = 0.6f, ApproachTime = 60f,
             Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord" }
         };
-        return new DifficultyConfig { Waves = new Godot.Collections.Array<DifficultyWaveData> { wave } };
+        return new DifficultyConfig { Stages = new Godot.Collections.Array<DifficultyStageData> { stage } };
     }
 
     private static Vector2I ParseSize()

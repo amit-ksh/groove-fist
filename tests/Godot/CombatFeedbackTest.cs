@@ -45,9 +45,14 @@ public partial class CombatFeedbackTest : Node
         var edge = Vector3.Zero;
         var missed = false;
         var warnings = 0;
+        var cleared = false;
+        // Only warnings before the first spawn count: the next queued enemy may raise its own on that same frame.
+        var spawned = false;
+        spawner.EnemySpawned += _ => spawned = true;
         spawner.SpawnWarningChanged += lane =>
         {
-            if (lane.HasValue)
+            cleared |= !lane.HasValue && !spawned;
+            if (lane.HasValue && !spawned)
             {
                 warnings++;
             }
@@ -65,13 +70,15 @@ public partial class CombatFeedbackTest : Node
         }
 
         Check(missed && run.CorrectInputs == 0, "Scored miss with no target had no fumble feedback.");
-        Check(Math.Abs(warnedAt - 2d) < 0.05, $"Expected edge warning at 2 s, got {warnedAt}.");
+        // The opening fills the street 1 s in (the first stage's respawn delay); the warning leads it by 0.5 s.
+        Check(Math.Abs(warnedAt - 0.5d) < 0.05, $"Expected edge warning at 0.5 s, got {warnedAt}.");
         Check(Math.Abs(elapsed - warnedAt - 0.5) < 0.03, "Expected a half-second lead.");
         Check(warnings == 1, "One spawn produced multiple warnings.");
         var enemy = spawner.ActiveEnemies[0];
         edge.Y = 0;
         Check(edge.Normalized().Dot(enemy.GlobalPosition.Normalized()) > 0.99f, "Wrong edge reserved.");
-        Check(!game.GetNode<Node3D>("SpawnWarning").Visible, "Warning persisted after spawn.");
+        // The spawn clears its warning (the next queued enemy may raise its own on the same frame).
+        Check(cleared, "The spawn did not clear its warning.");
         var wrong = enemy.FirstKey == GameKey.Up ? GameKey.Down : GameKey.Up;
         Press(enemy, wrong);
         await Wait(0.05);
@@ -89,13 +96,14 @@ public partial class CombatFeedbackTest : Node
         }
 
         Check(run.Kills == 1 && !enemy.Visible && !damage.Visible, "Defeat must not count as damage.");
-        Check(pops == 2, "Expected one pop per resolved tap, including the killing blow.");
+        Check(pops == enemy.Combo.GlyphCount, $"Expected one pop per resolved tap, including the killing blow: {pops} pops for {enemy.Combo.GlyphCount} glyphs.");
         Check(sfx.CountPlaying(SfxId.SlashLight) == 1, "No slash voice.");
         Check(game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Missing impact after pooling.");
         Check(game.GetNode<Label3D>("CombatFeedback/Pop0").Visible, "Missing glyph after pooling.");
-        Check(Engine.TimeScale == 0.05 && camera.HOffset != 0, "No hit-stop or shake.");
+        // A kill shakes the camera but never stops time: fast players chain kills without a freeze.
+        Check(Engine.TimeScale == 1d && camera.HOffset != 0, "A kill must shake without hit-stop.");
         GetTree().Paused = true;
-        Check(Engine.TimeScale == 1d && camera.HOffset == 0 && camera.VOffset == 0, "Pause leaked hit-stop or shake.");
+        Check(Engine.TimeScale == 1d && camera.HOffset == 0 && camera.VOffset == 0, "Pause leaked the shake.");
         GetTree().Paused = false;
         spawner.SetSpawningEnabled(false);
         await Wait(0.6);

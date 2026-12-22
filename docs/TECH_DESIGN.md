@@ -1,4 +1,4 @@
-# Technical Design — Ronin Rumble
+# Technical Design - Ronin Rumble
 
 ## 1. Stack
 - **Godot 4.3+ .NET** (C# 12, .NET 8). The project lives at the repo root (`project.godot`).
@@ -38,7 +38,7 @@ tests/RoninRumble.Tests/
 ## 3. Autoloads (singletons)
 | Name | Script | Responsibility |
 |---|---|---|
-| `Events` | `core/Events.cs` | global signals (EnemyKilled, LifeLost, WaveChanged, StreakChanged, OverdriveChanged, GameOver) |
+| `Events` | `core/Events.cs` | global signals (RunStateChanged, StreakMilestoneReached, GameOver) |
 | `GameState` | `core/GameState.cs` | current run state, seed, pause |
 | `SaveSystem` | `core/SaveSystem.cs` | high scores and unlocks (`user://save.json`) |
 | `Settings` | `core/SettingsService.cs` | bindings, volumes, accessibility |
@@ -80,8 +80,8 @@ Godot _UnhandledInput → InputBuffer (timestamps in ms via Time.GetTicksMsec)
 ## 6. ComboGenerator
 ```csharp
 public sealed class ComboGenerator {
-    public ComboGenerator(ulong seed, DifficultyWaveData wave, bool keyboardMode);
-    public Combo Next(EnemyDefinition enemy);
+    public ComboGenerator(System.Random random, bool keyboardMode);
+    public Combo Next(in DifficultySettings settings, int phases, bool isDecoy, IReadOnlySet<GameKey>? activeFirstKeys);
 }
 ```
 - Uses its own `System.Random(seed)` (deterministic across platforms).
@@ -90,19 +90,21 @@ public sealed class ComboGenerator {
 
 ## 7. DifficultyConfig (Godot Resource)
 ```csharp
-[GlobalClass] public partial class DifficultyWaveData : Resource {
-  [Export] public int Wave; [Export] public Vector2I BudgetRange; [Export] public int MaxOnScreen;
-  [Export] public float SpawnInterval; [Export] public float ApproachTime;
-  [Export] public Godot.Collections.Array<string> UnlockedTypes; [Export] public float ModifierChance;
+[GlobalClass] public partial class DifficultyStageData : Resource {
+  [Export] public float AtSeconds; [Export] public float BudgetMin, BudgetMax; [Export] public int Population;
+  [Export] public float RespawnDelay; [Export] public float ApproachTime;
+  [Export] public Godot.Collections.Array<string> Unlocks; [Export] public float ModifierChance;
+  [Export] public Godot.Collections.Array<string> EnemyTypes;
 }
 [GlobalClass] public partial class DifficultyConfig : Resource {
-  [Export] public float WaveDurationSeconds = 45f;
-  [Export] public Godot.Collections.Array<DifficultyWaveData> Waves;
-  [Export] public float BudgetGrowthPerWaveAfterLast = 0.75f; // wave 7+ extrapolation
+  [Export] public Godot.Collections.Array<DifficultyStageData> Stages;
+  [Export] public float WardenEverySeconds = 180f;
 }
 ```
-- The **DifficultyDirector** advances waves on a timer, extrapolates past the last defined wave, and emits `Events.WaveChanged`.
-
+- `DifficultyCurve` (pure C#) samples the stages at a run time: budgets, respawn delay, approach time and modifier chance are interpolated; population, unlocks and enemy types step at each stage; the last stage is the ceiling.
+- The **DifficultyDirector** runs the curve on game time (held in Practice, the tutorial and the countdown), raises `StageReached` and `WardenDue`, and drives the HUD clock and speed bar. There are no waves.
+- The **EnemySpawner** is kill-driven: whenever the street holds fewer enemies than the population, it queues a replacement `RespawnDelay` later (staggered 0.3 s), with a 0.5 s edge warning.
+- Input is never batched: `InputFrameBuffer` emits each press and release the instant it happens; `ComboMatcher` times chords across frames. Kills apply no hit-stop.
 ## 8. Enemies
 - `EnemyDefinition` resource: Name, Model PackedScene, Speed multiplier, Phases count, IsDecoy, Splits, ScoreValue.
 - `EnemyController : CharacterBody3D`: moves toward the hero using `ApproachTime` (speed = distance / approachTime × multiplier), owns a `ComboMatcher`, and has a `ComboTagView` child (a `Sprite3D` with a `SubViewport`, or a `Label3D` row of key caps, set to billboard and no depth test).
@@ -114,7 +116,7 @@ public sealed class ComboGenerator {
 ## 10. Save data
 ```json
 { "version": 1,
-  "highScores": [{ "name": "AMI", "score": 123450, "wave": 9, "streak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
+  "highScores": [{ "name": "AMI", "score": 123450, "survived": 312, "bestStreak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
   "unlocks": ["trail_cyan", "trail_gold"],
   "stats": { "runs": 42, "totalKills": 3100 } }
 ```
@@ -127,7 +129,7 @@ Written atomically: write `save.tmp`, then rename.
 
 ## 12. Testing strategy
 - **Unit (xUnit):** ComboMatcher (every element type, wrong keys, chord window edges, hold early release, reverse/mirror), ComboGenerator (determinism with a seed, budget respected, validation), ScoreCalculator.
-- **In-engine debug:** an F1 overlay shows the wave, seed, current target combo, input log and FPS. F2 skips a wave and F3 toggles god mode (debug builds only).
+- **In-engine debug:** an F1 overlay shows the run time, seed, current target combo, input log and FPS. F2 jumps to the next difficulty stage and F3 toggles god mode (debug builds only).
 - **Playtest log:** CSV of each run (`user://runs.csv`) for balancing.
 
 ## 13. Build & export

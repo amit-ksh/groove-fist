@@ -10,10 +10,12 @@ namespace RoninRumble.Gameplay;
 
 public partial class GameController : Node
 {
+    private const double DashOutSeconds = 0.06;
+    private const double DashBackSeconds = 0.09;
+    private const float MaxLungeMetres = 2.5f;
     private readonly List<TargetSelector.Candidate> _candidates = new();
     private InputBuffer _inputBuffer = null!;
     private EnemySpawner _enemySpawner = null!;
-    private DifficultyDirector _difficultyDirector = null!;
     private ScoreManager _scoreManager = null!;
     private LivesManager _livesManager = null!;
     private HudController _hud = null!;
@@ -39,7 +41,6 @@ public partial class GameController : Node
     {
         _inputBuffer = GetNode<InputBuffer>("%InputBuffer");
         _enemySpawner = GetNode<EnemySpawner>("%EnemySpawner");
-        _difficultyDirector = GetNode<DifficultyDirector>("%DifficultyDirector");
         _scoreManager = GetNode<ScoreManager>("%ScoreManager");
         _livesManager = GetNode<LivesManager>("%LivesManager");
         _hud = GetNode<HudController>("%Hud");
@@ -61,7 +62,6 @@ public partial class GameController : Node
         _events.StreakMilestoneReached += OnStreakMilestoneReached;
         _events.GameOver += OnGameOver;
         _hud.UpdateRunState(_runState);
-        _hud.SetWave(_difficultyDirector.CurrentWave, (int)(_difficultyDirector.WaveProgress * 100d));
     }
 
     public override void _ExitTree()
@@ -172,7 +172,8 @@ public partial class GameController : Node
                 continue;
             }
 
-            var displacement = enemy.GlobalPosition - _player.GlobalPosition;
+            // From the hero's home spot, so a lunge in flight never changes which enemy is nearest.
+            var displacement = enemy.GlobalPosition - _playerHomePosition;
             displacement.Y = 0f;
             // Clockwise as seen from the camera, which looks north (-Z): 0 = up, tau/4 = right.
             var angle = Mathf.PosMod(Mathf.Atan2(displacement.X, -displacement.Z), Mathf.Tau);
@@ -260,14 +261,18 @@ public partial class GameController : Node
         return null;
     }
 
+    /// <summary>A quick lunge to the kill and back (0.15 s), short enough that rapid kills chain without lag.</summary>
     private void StartPlayerDash(Vector3 enemyPosition)
     {
         _dashTween?.Kill();
+        var toEnemy = enemyPosition - _playerHomePosition;
+        toEnemy.Y = 0f;
+        var lunge = _playerHomePosition + toEnemy.LimitLength(MaxLungeMetres);
         _dashTween = CreateTween();
-        _dashTween.TweenProperty(_player, "global_position", enemyPosition, 0.125)
+        _dashTween.TweenProperty(_player, "global_position", lunge, DashOutSeconds)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.Out);
-        _dashTween.TweenProperty(_player, "global_position", _playerHomePosition, 0.125)
+        _dashTween.TweenProperty(_player, "global_position", _playerHomePosition, DashBackSeconds)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.In);
     }

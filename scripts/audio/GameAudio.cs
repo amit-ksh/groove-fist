@@ -12,8 +12,6 @@ public partial class GameAudio : Node
 {
     private const float HoldChargeEndPitch = 1.5f;
     private const double ArmorBreakPitch = 0.8;
-    private const double DecoyPassPitch = 1.5;
-    private const double SummonPitch = 0.7;
 
     private EnemySpawner _spawner = null!;
     private DifficultyDirector _director = null!;
@@ -25,8 +23,9 @@ public partial class GameAudio : Node
     private Tween? _holdTween;
     private int _clearedGlyphs;
     private int _lives = RunState.StartingLives;
-    private int _wave = 1;
+    private double _intensity;
     private bool _overdrive;
+    private ComboUnlocks _unlocks;
 
     public override void _Ready()
     {
@@ -37,27 +36,26 @@ public partial class GameAudio : Node
         _sfx = GetNode<SfxPlayer>("/root/SfxPlayer");
         _music = GetNode<MusicDirector>("/root/MusicDirector");
         _holdCharge = GetNode<AudioStreamPlayer>("HoldCharge");
-        _spawner.SpawnWarningChanged += OnSpawnWarning;
         _spawner.EnemySpawned += Attach;
         _spawner.EnemyRemoved += Detach;
         _spawner.EnemyDefeated += OnDefeated;
-        _spawner.EnemyContacted += OnContacted;
         _game.MissedWithoutTarget += OnWrongKey;
-        _director.WaveChanged += OnWaveChanged;
+        _director.StageReached += OnStageReached;
         _events.RunStateChanged += OnRunStateChanged;
         _events.StreakMilestoneReached += OnMilestone;
+        _unlocks = _director.CurrentSettings.Unlocks;
+        _intensity = _director.Intensity;
         _music.StartRun();
+        _music.SetState(_intensity, _lives, _overdrive);
     }
 
     public override void _ExitTree()
     {
-        _spawner.SpawnWarningChanged -= OnSpawnWarning;
         _spawner.EnemySpawned -= Attach;
         _spawner.EnemyRemoved -= Detach;
         _spawner.EnemyDefeated -= OnDefeated;
-        _spawner.EnemyContacted -= OnContacted;
         _game.MissedWithoutTarget -= OnWrongKey;
-        _director.WaveChanged -= OnWaveChanged;
+        _director.StageReached -= OnStageReached;
         _events.RunStateChanged -= OnRunStateChanged;
         _events.StreakMilestoneReached -= OnMilestone;
         foreach (var enemy in _spawner.ActiveEnemies)
@@ -70,7 +68,19 @@ public partial class GameAudio : Node
     public void SetOverdrive(bool active)
     {
         _overdrive = active;
-        _music.SetState(_wave, _lives, _overdrive);
+        _music.SetState(_intensity, _lives, _overdrive);
+    }
+
+    /// <summary>The music follows the speed ramp; SetState restarts fades, so it is called only when a layer changes.</summary>
+    public override void _Process(double delta)
+    {
+        var intensity = _director.Intensity;
+        var changed = MusicMix.For(intensity, _lives, _overdrive) != MusicMix.For(_intensity, _lives, _overdrive);
+        _intensity = intensity;
+        if (changed)
+        {
+            _music.SetState(_intensity, _lives, _overdrive);
+        }
     }
 
     private void Attach(EnemyController enemy)
@@ -80,7 +90,6 @@ public partial class GameAudio : Node
         enemy.HoldStarted += OnHoldStarted;
         enemy.HoldEnded += OnHoldEnded;
         enemy.PhaseBroken += OnPhaseBroken;
-        enemy.SummonRequested += OnSummon;
         if (enemy.Definition.IsBoss)
         {
             _music.PlayStinger(Stinger.Warden);
@@ -94,17 +103,6 @@ public partial class GameAudio : Node
         enemy.HoldStarted -= OnHoldStarted;
         enemy.HoldEnded -= OnHoldEnded;
         enemy.PhaseBroken -= OnPhaseBroken;
-        enemy.SummonRequested -= OnSummon;
-    }
-
-    private void OnSummon(EnemyController summoner) => _sfx.Play(SfxId.SpawnTell, SummonPitch);
-
-    private void OnSpawnWarning(Vector3? lane)
-    {
-        if (lane.HasValue)
-        {
-            _sfx.Play(SfxId.SpawnTell, jitter: true);
-        }
     }
 
     private void OnGlyphCleared(Label3D symbol) => _sfx.Play(SfxId.KeyCorrect, SoundRules.GlyphPitch(_clearedGlyphs++));
@@ -126,14 +124,6 @@ public partial class GameAudio : Node
         }
     }
 
-    private void OnContacted(EnemyController enemy)
-    {
-        if (enemy.IsDecoy)
-        {
-            _sfx.Play(SfxId.SpawnTell, DecoyPassPitch);
-        }
-    }
-
     private void OnPhaseBroken(EnemyController enemy) => _sfx.Play(SfxId.SlashHeavy, ArmorBreakPitch, jitter: true);
 
     private void OnHoldStarted(EnemyController enemy, double seconds)
@@ -151,11 +141,14 @@ public partial class GameAudio : Node
         _holdCharge.Stop();
     }
 
-    private void OnWaveChanged(WaveSettings settings)
+    /// <summary>A stinger marks a new combo kind joining the run; stages that only add enemies pass quietly.</summary>
+    private void OnStageReached(int stage)
     {
-        _wave = settings.Wave;
-        _music.SetState(_wave, _lives, _overdrive);
-        _music.PlayStinger(Stinger.WaveUp);
+        if (_director.CurrentSettings.Unlocks != _unlocks)
+        {
+            _unlocks = _director.CurrentSettings.Unlocks;
+            _music.PlayStinger(Stinger.Unlock);
+        }
     }
 
     private void OnRunStateChanged(RunState state)
@@ -168,7 +161,7 @@ public partial class GameAudio : Node
         if (state.Lives != _lives)
         {
             _lives = state.Lives;
-            _music.SetState(_wave, _lives, _overdrive);
+            _music.SetState(_intensity, _lives, _overdrive);
         }
     }
 

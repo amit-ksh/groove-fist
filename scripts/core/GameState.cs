@@ -15,7 +15,7 @@ public partial class GameState : Node
 
     private const ulong AudioReleaseMsec = 150;
 
-    // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its waves) must outlive
+    // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its stages) must outlive
     // every C# reference to it. If the GC finalises such a graph in one collection, Godot 4.3 frees the children
     // natively before their own finalisers run and aborts with "gchandle.is_released()". Only that graph is pinned:
     // EnemyDefinition has no scripted children, and keeping its model scenes resident crashed release builds on exit.
@@ -123,7 +123,7 @@ public partial class GameState : Node
     {
         Seed = seed;
         IsPaused = false;
-        CurrentRun = new RunState(Setup.StartWave);
+        CurrentRun = new RunState();
         return CurrentRun;
     }
 }

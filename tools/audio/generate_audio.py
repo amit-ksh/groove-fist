@@ -421,7 +421,7 @@ def place(buffer, sound, at):
     buffer[start:end] += sound[: end - start]
 
 
-def stinger_wave_up():
+def stinger_unlock():
     out = one_shot(2.6)
     place(out, riser(1.5, 0.8), 0.0)
     place(out, taiko(1.0), 1.5)
@@ -556,13 +556,6 @@ def sfx_hit_taken():
     return thump * 0.85 + crack + shatter
 
 
-def sfx_spawn_tell():
-    t = times(0.5)
-    noise = lowpass(RNG.standard_normal(len(t)), 700)
-    swell = np.sin(np.pi * np.clip(t / 0.5, 0, 1)) ** 2
-    return noise * swell * 1.4 + np.sin(2 * np.pi * 65 * t) * swell * 0.25
-
-
 def sfx_overdrive_on():
     t = times(1.3)
     drop_freq = 40 + 160 * np.exp(-t * 5)
@@ -622,7 +615,7 @@ def main():
     write_ogg(os.path.join(music, "mus_gameover.ogg"), gameover_track())
 
     print("stingers")
-    write_ogg(os.path.join(stingers, "stinger_wave_up.ogg"), stinger_wave_up())
+    write_ogg(os.path.join(stingers, "stinger_unlock.ogg"), stinger_unlock())
     write_ogg(os.path.join(stingers, "stinger_milestone.ogg"), stinger_milestone())
     write_ogg(os.path.join(stingers, "stinger_newhighscore.ogg"), stinger_new_high_score())
     write_ogg(os.path.join(stingers, "stinger_warden.ogg"), stinger_warden())
@@ -636,7 +629,6 @@ def main():
         "sfx_enemy_pop": sfx_enemy_pop,
         "sfx_chord_spin": sfx_chord_spin,
         "sfx_hit_taken": sfx_hit_taken,
-        "sfx_spawn_tell": sfx_spawn_tell,
         "sfx_overdrive_on": sfx_overdrive_on,
         "sfx_ui_move": lambda: blip(1200, 1200, 0.035, 0.4),
         "sfx_ui_select": lambda: blip(900, 1350, 0.08, 0.5),

@@ -2,39 +2,37 @@ using System;
 
 namespace RoninRumble.Combos;
 
-public readonly record struct WaveSettings
+/// <summary>
+/// How hard the run is at one moment (GDD 7): combo budget, how many enemies stay on the street, how soon a fallen
+/// enemy is replaced, how fast they walk in, which combo kinds may appear and how often a modifier does.
+/// </summary>
+public readonly record struct DifficultySettings
 {
     private const ComboUnlocks AllUnlocks = ComboUnlocks.Tap | ComboUnlocks.Chord | ComboUnlocks.Hold |
         ComboUnlocks.Mash | ComboUnlocks.Reverse | ComboUnlocks.Mirror | ComboUnlocks.Decoy;
 
-    public WaveSettings(
-        int wave,
+    public DifficultySettings(
         float budgetMin,
         float budgetMax,
-        int maxOnScreen,
-        float spawnInterval,
+        int population,
+        float respawnDelay,
         float approachTime,
         ComboUnlocks unlocks,
         float modifierChance)
     {
-        if (wave < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(wave));
-        }
-
         if (!float.IsFinite(budgetMin) || !float.IsFinite(budgetMax) || budgetMin <= 0f || budgetMax < budgetMin)
         {
             throw new ArgumentOutOfRangeException(nameof(budgetMin), "Budget range must be finite, positive, and ordered.");
         }
 
-        if (maxOnScreen < 1)
+        if (population < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxOnScreen));
+            throw new ArgumentOutOfRangeException(nameof(population));
         }
 
-        if (!float.IsFinite(spawnInterval) || spawnInterval <= 0f)
+        if (!float.IsFinite(respawnDelay) || respawnDelay < 0f)
         {
-            throw new ArgumentOutOfRangeException(nameof(spawnInterval));
+            throw new ArgumentOutOfRangeException(nameof(respawnDelay));
         }
 
         if (!float.IsFinite(approachTime) || approachTime <= 0f)
@@ -52,22 +50,26 @@ public readonly record struct WaveSettings
             throw new ArgumentOutOfRangeException(nameof(modifierChance));
         }
 
-        Wave = wave;
         BudgetMin = budgetMin;
         BudgetMax = budgetMax;
-        MaxOnScreen = maxOnScreen;
-        SpawnInterval = spawnInterval;
+        Population = population;
+        RespawnDelay = respawnDelay;
         ApproachTime = approachTime;
         Unlocks = unlocks;
         ModifierChance = modifierChance;
     }
 
-    public int Wave { get; }
-    public float BudgetMin { get; }
-    public float BudgetMax { get; }
-    public int MaxOnScreen { get; }
-    public float SpawnInterval { get; }
-    public float ApproachTime { get; }
-    public ComboUnlocks Unlocks { get; }
-    public float ModifierChance { get; }
+    public float BudgetMin { get; init; }
+    public float BudgetMax { get; init; }
+
+    /// <summary>Enemies kept on the street: a kill or a contact queues a replacement.</summary>
+    public int Population { get; init; }
+
+    /// <summary>Seconds from a kill (or contact) to its replacement walking in.</summary>
+    public float RespawnDelay { get; init; }
+
+    /// <summary>Seconds a Gremlin takes from the spawn ring to the hero.</summary>
+    public float ApproachTime { get; init; }
+    public ComboUnlocks Unlocks { get; init; }
+    public float ModifierChance { get; init; }
 }

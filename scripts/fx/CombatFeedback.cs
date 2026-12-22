@@ -1,6 +1,5 @@
 using Godot;
 using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
 using RoninRumble.Ui;
 
 namespace RoninRumble.Fx;
@@ -19,7 +18,6 @@ public partial class CombatFeedback : Node3D
     private const float StumbleAngle = 0.65f;
     private const int StrikeCapacity = 8;
     private const int PopCapacity = StrikeCapacity * 2;
-    private const double SlowScale = 0.05;
     private const float HeavyShakeFactor = 2.5f;
     private const float BossShakeFactor = 4f;
     private const double FinisherSlowScale = 0.3;
@@ -27,7 +25,6 @@ public partial class CombatFeedback : Node3D
     private const float FinisherSeconds = 1.2f;
     private const float FinisherSize = 15f;
     private static readonly StringName Age = new("age");
-    private readonly HitStopWindow _hitStop = new();
     private readonly (MeshInstance3D Mesh, float Age)[] _strikes = new (MeshInstance3D, float)[StrikeCapacity];
     private readonly (Label3D Symbol, CpuParticles3D Puff, float Age)[] _pops = new (Label3D, CpuParticles3D, float)[PopCapacity];
     private int _nextStrike;
@@ -110,7 +107,6 @@ public partial class CombatFeedback : Node3D
         }
     }
 
-    /// <summary>Hit-stop or the boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
     /// <summary>GDD 14: shake slider 0-100% and the flash-reduction toggle.</summary>
     private void ApplySettings(RoninRumble.Core.GameSettings settings)
     {
@@ -119,7 +115,8 @@ public partial class CombatFeedback : Node3D
         ((ShaderMaterial)((PlaneMesh)_finisher.Mesh).Material).SetShaderParameter("intensity", settings.ReduceFlashes ? 0.35f : 1f);
     }
 
-    public bool IsSlowingTime => _hitStop.Active || _finisherSlowUntil > Time.GetTicksUsec();
+    /// <summary>The boss finisher's slow motion is holding time; Overdrive must not override it.</summary>
+    public bool IsSlowingTime => _finisherSlowUntil > Time.GetTicksUsec();
 
     public override void _Notification(int what)
     {
@@ -166,7 +163,7 @@ public partial class CombatFeedback : Node3D
         };
         AddChild(_finisher);
 
-        // The impact frame: a brief warm wash over the whole screen on a Perfect kill, under the HUD.
+        // The impact frame: a brief warm wash over the whole screen on a big kill, under the HUD.
         var layer = new CanvasLayer { Name = "ImpactLayer", Layer = 0 };
         _impact = new ColorRect { Name = "Impact", Color = new Color(1f, 0.9f, 0.72f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
         _impact.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -230,8 +227,7 @@ public partial class CombatFeedback : Node3D
             _impact.Color = _impact.Color with { A = ImpactAlpha };
         }
 
-        _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount);
-        Engine.TimeScale = SlowScale;
+        // No hit-stop: a kill never freezes the game, so a fast player is never held back between targets.
         // ART_STYLE section 6: multi-phase kills (Brute, Warden) shake harder than a normal kill.
         var factor = enemy.Definition.IsBoss ? BossShakeFactor : enemy.Definition.Phases > 1 ? HeavyShakeFactor : 1f;
         Shake(KillShakeSeconds * factor, KillShakeStrength * factor);
@@ -249,11 +245,10 @@ public partial class CombatFeedback : Node3D
         _finisher.SetInstanceShaderParameter(Age, 0f);
         _finisher.Show();
         _finisherSlowUntil = Time.GetTicksUsec() + FinisherSlowUsec;
+        Engine.TimeScale = _overdrive.BaseTimeScale * FinisherSlowScale;
         SetProcess(true);
     }
 
-    private double RestingScale() =>
-        _finisherSlowUntil > Time.GetTicksUsec() ? _overdrive.BaseTimeScale * FinisherSlowScale : _overdrive.BaseTimeScale;
 
     /// <summary>Brute armour shattering: an impact burst and a kill-sized shake, without hit-stop.</summary>
     private void OnPhaseBroken(EnemyController enemy)
@@ -297,10 +292,10 @@ public partial class CombatFeedback : Node3D
 
     private void ResetMotion()
     {
-        // Hit-stop returns to the base scale, which Overdrive may have changed meanwhile.
+        // The finisher returns to the base scale, which Overdrive may have changed meanwhile.
         var slowed = _finisherSlowUntil != 0;
         _finisherSlowUntil = 0;
-        if (_hitStop.Cancel() || slowed)
+        if (slowed)
         {
             Engine.TimeScale = _overdrive.BaseTimeScale;
         }
@@ -319,11 +314,7 @@ public partial class CombatFeedback : Node3D
 
     public override void _Process(double delta)
     {
-        if (_hitStop.Expire(Time.GetTicksUsec()))
-        {
-            Engine.TimeScale = RestingScale();
-        }
-        else if (_finisherSlowUntil != 0 && !_hitStop.Active && _finisherSlowUntil <= Time.GetTicksUsec())
+        if (_finisherSlowUntil != 0 && _finisherSlowUntil <= Time.GetTicksUsec())
         {
             _finisherSlowUntil = 0;
             Engine.TimeScale = _overdrive.BaseTimeScale;
@@ -339,7 +330,7 @@ public partial class CombatFeedback : Node3D
         var dt = (float)delta;
         UpdateMotion(dt);
         var active = UpdateEffects(dt);
-        SetProcess(active || _hitStop.Active || _finisherSlowUntil != 0 || _shakeRemaining > 0 || _fumbleRemaining > 0 ||
+        SetProcess(active || _finisherSlowUntil != 0 || _shakeRemaining > 0 || _fumbleRemaining > 0 ||
                    _impactUntil != 0);
     }
 

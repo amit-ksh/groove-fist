@@ -10,7 +10,7 @@ namespace RoninRumble.Tests;
 
 /// <summary>
 /// Windowed screenshot tool for visual review. Saves PNGs of the menu, a busy run and a kill in progress:
-/// Godot --path . tests/Godot/benchmark/Capture.tscn -- out=C:/path/prefix size=1280x720 waves=0
+/// Godot --path . tests/Godot/benchmark/Capture.tscn -- out=C:/path/prefix size=1280x720 stages=0
 ///     types=Gremlin,Brute unlocks=Tap,Chord,Reverse modifiers=0.5
 /// </summary>
 public partial class Capture : Node
@@ -22,7 +22,7 @@ public partial class Capture : Node
         try
         {
             var size = new Vector2I(1280, 720);
-            var waves = 0;
+            var stages = 0;
             var types = "Gremlin";
             var unlocks = "Tap,Chord";
             var modifiers = 0f;
@@ -44,8 +44,8 @@ public partial class Capture : Node
                     case "size" when pair[1].Split('x') is { Length: 2 } parts:
                         size = new Vector2I(int.Parse(parts[0]), int.Parse(parts[1]));
                         break;
-                    case "waves":
-                        waves = int.Parse(pair[1]);
+                    case "stages":
+                        stages = int.Parse(pair[1]);
                         break;
                     case "types":
                         types = pair[1];
@@ -67,7 +67,7 @@ public partial class Capture : Node
 
             DisplayServer.WindowSetSize(size);
             await CaptureMenu();
-            await CaptureRun(waves, CaptureConfig(types, unlocks, modifiers, approach), wait);
+            await CaptureRun(stages, CaptureConfig(types, unlocks, modifiers, approach), wait);
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -87,7 +87,7 @@ public partial class Capture : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    private async Task CaptureRun(int waves, DifficultyConfig config, double wait)
+    private async Task CaptureRun(int stages, DifficultyConfig config, double wait)
     {
         var game = GD.Load<PackedScene>("res://scenes/game/Game.tscn").Instantiate();
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
@@ -96,7 +96,7 @@ public partial class Capture : Node
         director.Config = config;
         AddChild(game);
         RenderFeatures.DisableFromArgs(game);
-        for (var i = 0; i < waves; i++)
+        for (var i = 0; i < stages; i++)
         {
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = true });
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.F2, Pressed = false });
@@ -161,14 +161,14 @@ public partial class Capture : Node
 
     private static DifficultyConfig CaptureConfig(string types, string unlocks, float modifiers, float approach)
     {
-        var wave = new DifficultyWaveData
+        var stage = new DifficultyStageData
         {
-            Wave = 1, BudgetMin = 3, BudgetMax = 5, MaxOnScreen = 8, SpawnInterval = 0.5f, ApproachTime = approach,
+            AtSeconds = 0, BudgetMin = 3, BudgetMax = 5, Population = 8, RespawnDelay = 0.5f, ApproachTime = approach,
             Unlocks = new Godot.Collections.Array<string>(unlocks.Split(',')),
             EnemyTypes = new Godot.Collections.Array<string>(types.Split(',')),
             ModifierChance = modifiers
         };
-        return new DifficultyConfig { Waves = new Godot.Collections.Array<DifficultyWaveData> { wave } };
+        return new DifficultyConfig { Stages = new Godot.Collections.Array<DifficultyStageData> { stage } };
     }
 
     private async Task Save(string name)

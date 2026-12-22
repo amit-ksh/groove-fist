@@ -8,93 +8,34 @@ namespace RoninRumble.Tests;
 public sealed class InputFrameBufferTests
 {
     [Fact]
-    public void SinglePressEmitsOnlyAfterChordWindowPasses()
+    public void APressIsEmittedTheMomentItHappens()
     {
         var buffer = new InputFrameBuffer();
         var frames = CaptureFrames(buffer);
 
         buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.Tick(InputFrameBuffer.ChordWindowSeconds);
-        Assert.Empty(frames);
-
-        buffer.Tick(InputFrameBuffer.ChordWindowSeconds + 0.001);
 
         var frame = Assert.Single(frames);
         Assert.Equal(new[] { GameKey.A }, frame.Pressed);
+        Assert.Empty(frame.Released);
         Assert.Equal(0.0, frame.Timestamp);
     }
 
     [Fact]
-    public void TwoPressesWithinWindowEmitOneFrame()
+    public void QuickPressesStaySeparateFramesInOrder()
     {
         var buffer = new InputFrameBuffer();
         var frames = CaptureFrames(buffer);
 
         buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, 0.059);
-        buffer.Tick(0.061);
+        buffer.SetKeyState(GameKey.B, true, 0.01);
+        buffer.SetKeyState(GameKey.C, true, 0.02);
 
-        var frame = Assert.Single(frames);
-        Assert.Equal(new[] { GameKey.A, GameKey.B }, frame.Pressed);
-    }
-
-    [Fact]
-    public void SecondPressAtWindowBoundaryJoinsTheFrame()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, InputFrameBuffer.ChordWindowSeconds);
-        buffer.Tick(0.061);
-
-        var frame = Assert.Single(frames);
-        Assert.Equal(new[] { GameKey.A, GameKey.B }, frame.Pressed);
-    }
-
-    [Fact]
-    public void PressAfterWindowStartsANewFrame()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, 0.061);
-        buffer.Tick(0.122);
-
-        Assert.Equal(2, frames.Count);
+        Assert.Equal(3, frames.Count);
         Assert.Equal(new[] { GameKey.A }, frames[0].Pressed);
         Assert.Equal(new[] { GameKey.B }, frames[1].Pressed);
-    }
-
-    [Fact]
-    public void ThirdPressJoinsPendingFrame()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, 0.02);
-        buffer.SetKeyState(GameKey.C, true, 0.04);
-        buffer.Tick(0.061);
-
-        var frame = Assert.Single(frames);
-        Assert.Equal(new[] { GameKey.A, GameKey.B, GameKey.C }, frame.Pressed);
-    }
-
-    [Fact]
-    public void RepeatedPendingKeyFlushesTheCurrentFrameWithoutAddingAnotherPress()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, 0.02);
-        buffer.SetKeyState(GameKey.A, true, 0.03);
-        buffer.Tick(0.081);
-
-        var frame = Assert.Single(frames);
-        Assert.Equal(new[] { GameKey.A, GameKey.B }, frame.Pressed);
+        Assert.Equal(new[] { GameKey.C }, frames[2].Pressed);
+        Assert.Equal(0.02, frames[2].Timestamp);
     }
 
     [Fact]
@@ -105,40 +46,15 @@ public sealed class InputFrameBufferTests
 
         buffer.SetKeyState(GameKey.A, true, 0.0);
         buffer.SetKeyState(GameKey.A, true, 0.01);
-        buffer.Tick(0.061);
         buffer.SetKeyState(GameKey.A, false, 0.07);
         buffer.SetKeyState(GameKey.A, false, 0.08);
+        buffer.SetKeyState(GameKey.B, false, 0.09);
 
         Assert.Equal(2, frames.Count);
         Assert.Equal(new[] { GameKey.A }, frames[0].Pressed);
         Assert.Equal(new[] { GameKey.A }, frames[1].Released);
-    }
-
-    [Fact]
-    public void ReleaseFlushesPendingPressBeforeReleaseFrame()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.A, false, 0.02);
-
-        Assert.Equal(2, frames.Count);
-        Assert.Equal(new[] { GameKey.A }, frames[0].Pressed);
-        Assert.Equal(0.0, frames[0].Timestamp);
-        Assert.Equal(new[] { GameKey.A }, frames[1].Released);
-        Assert.Equal(0.02, frames[1].Timestamp);
-    }
-
-    [Fact]
-    public void TickWithNoPendingPressEmitsNothing()
-    {
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.Tick(10.0);
-
-        Assert.Empty(frames);
+        Assert.Equal(0.07, frames[1].Timestamp);
+        Assert.False(buffer.IsDown(GameKey.A));
     }
 
     [Fact]
@@ -158,76 +74,53 @@ public sealed class InputFrameBufferTests
     }
 
     [Fact]
-    public void FrameEmittedIsRaisedWhenPendingPressesFlush()
+    public void ChordPressesInSeparateFramesCompleteTheChord()
     {
-        var buffer = new InputFrameBuffer();
-        var emittedCount = 0;
-        buffer.FrameEmitted += _ => emittedCount++;
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.Tick(0.061);
-
-        Assert.Equal(1, emittedCount);
-    }
-
-    [Fact]
-    public void GroupedPressFrameCompletesChordInComboMatcher()
-    {
-        var combo = new Combo(
-            new[] { new ComboPhase(new ComboElement[] { new Chord(new[] { GameKey.A, GameKey.B }) }) },
-            ComboModifier.None,
-            false);
-        var matcher = new ComboMatcher(combo);
+        var matcher = Matcher(new Chord(new[] { GameKey.A, GameKey.B }));
         var buffer = new InputFrameBuffer();
         var frames = CaptureFrames(buffer);
 
         buffer.SetKeyState(GameKey.A, true, 0.0);
         buffer.SetKeyState(GameKey.B, true, 0.02);
-        buffer.Tick(0.061);
 
-        Assert.Equal(MatchResult.Completed, matcher.Feed(Assert.Single(frames)));
-    }
-
-    [Fact]
-    public void FastSequenceArrivesAsTwoFramesAndCompletesCombo()
-    {
-        var combo = new Combo(
-            new[] { new ComboPhase(new ComboElement[] { new Tap(GameKey.A), new Tap(GameKey.B) }) },
-            ComboModifier.None,
-            false);
-        var matcher = new ComboMatcher(combo);
-        var buffer = new InputFrameBuffer();
-        var frames = CaptureFrames(buffer);
-
-        buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.SetKeyState(GameKey.B, true, 0.061);
-        buffer.Tick(0.122);
-
-        Assert.Equal(2, frames.Count);
         Assert.Equal(MatchResult.Progress, matcher.Feed(frames[0]));
         Assert.Equal(MatchResult.Completed, matcher.Feed(frames[1]));
     }
 
     [Fact]
-    public void HoldPressFlushesAndMatcherCanTickBeforeLateRelease()
+    public void AKeyTypedRightAfterTheFinishingKeyIsNotSwallowed()
     {
-        var combo = new Combo(
-            new[] { new ComboPhase(new ComboElement[] { new Hold(GameKey.A, 0.5f) }) },
-            ComboModifier.None,
-            false);
-        var matcher = new ComboMatcher(combo);
+        // Batching used to put both keys in one frame, and the matcher dropped the rest of a frame once the combo
+        // completed, so the next enemy never saw its first key. Separate frames keep every key.
+        var first = Matcher(new Tap(GameKey.A));
+        var next = Matcher(new Tap(GameKey.B));
         var buffer = new InputFrameBuffer();
         var frames = CaptureFrames(buffer);
 
         buffer.SetKeyState(GameKey.A, true, 0.0);
-        buffer.Tick(0.061);
+        buffer.SetKeyState(GameKey.B, true, 0.015);
+
+        Assert.Equal(MatchResult.Completed, first.Feed(frames[0]));
+        Assert.Equal(MatchResult.Completed, next.Feed(frames[1]));
+    }
+
+    [Fact]
+    public void HoldPressAndLateReleaseWorkWithTheMatcherTick()
+    {
+        var matcher = Matcher(new Hold(GameKey.A, 0.5f));
+        var buffer = new InputFrameBuffer();
+        var frames = CaptureFrames(buffer);
+
+        buffer.SetKeyState(GameKey.A, true, 0.0);
         Assert.Equal(MatchResult.Progress, matcher.Feed(Assert.Single(frames)));
         Assert.Equal(MatchResult.Completed, matcher.Tick(0.5));
 
         buffer.SetKeyState(GameKey.A, false, 0.7);
-        Assert.True(buffer.TryDequeue(0.7, out var releaseFrame));
-        Assert.Equal(MatchResult.None, matcher.Feed(releaseFrame));
+        Assert.Equal(MatchResult.None, matcher.Feed(frames[^1]));
     }
+
+    private static ComboMatcher Matcher(ComboElement element) =>
+        new(new Combo(new[] { new ComboPhase(new[] { element }) }, ComboModifier.None, false));
 
     private static List<InputFrame> CaptureFrames(InputFrameBuffer buffer)
     {

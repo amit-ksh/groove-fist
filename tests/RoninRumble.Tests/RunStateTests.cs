@@ -69,22 +69,6 @@ public sealed class RunStateTests
     }
 
     [Fact]
-    public void WaveAdvanceAwardsClearAndNoHitBonusesAndResetsWaveDamage()
-    {
-        var state = new RunState();
-
-        state.AdvanceWave();
-        Assert.Equal(2, state.WaveReached);
-        Assert.Equal(3_000, state.Score);
-
-        state.LoseLife();
-        state.AdvanceWave();
-
-        Assert.Equal(3, state.WaveReached);
-        Assert.Equal(6_000, state.Score);
-    }
-
-    [Fact]
     public void StrikingADecoyResetsTheStreakWithoutScoring()
     {
         var state = new RunState();
@@ -151,13 +135,11 @@ public sealed class RunStateTests
         state.AddPoints(1_000);
         state.RecordKill(1_000);
         state.RecordInput(true);
-        state.AdvanceWave();
 
         Assert.True(state.IsGameOver);
         Assert.Equal(0, state.Lives);
         Assert.Equal(49_000, state.Score);
         Assert.Equal(0, state.Kills);
-        Assert.Equal(1, state.WaveReached);
         Assert.Equal(0, state.InputAttempts);
     }
 }

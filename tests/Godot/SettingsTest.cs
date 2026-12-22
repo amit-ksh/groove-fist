@@ -110,7 +110,7 @@ public partial class SettingsTest : Node
         var spawner = game.GetNode<EnemySpawner>("EnemySpawner");
         await Until(() => spawner.ActiveEnemies.Count > 0);
         var enemy = spawner.ActiveEnemies[0];
-        Check(enemy.EffectiveApproachTimeSeconds > 7.7f, $"Assist should slow wave 1 to 7.8 s, got {enemy.EffectiveApproachTimeSeconds:0.00}.");
+        Check(enemy.EffectiveApproachTimeSeconds > 7.7f, $"Assist should slow the opening to 7.8 s, got {enemy.EffectiveApproachTimeSeconds:0.00}.");
         var run = _state.CurrentRun;
         while (!run.IsGameOver)
         {

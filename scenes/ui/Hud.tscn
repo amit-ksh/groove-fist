@@ -4,14 +4,14 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/RoninDisplay.ttf" id="9_display"]
 
-[sub_resource type="StyleBoxFlat" id="WaveTrack"]
+[sub_resource type="StyleBoxFlat" id="BarTrack"]
 bg_color = Color(0.06, 0.1, 0.12, 0.85)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
-[sub_resource type="StyleBoxFlat" id="WaveFill"]
+[sub_resource type="StyleBoxFlat" id="SpeedFill"]
 bg_color = Color(0.95, 0.76, 0.4, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
@@ -75,7 +75,7 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 text = "×1.0  STREAK 0"
 
-[node name="WaveLabel" type="Label" parent="."]
+[node name="ClockLabel" type="Label" parent="."]
 unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
@@ -89,9 +89,9 @@ theme_override_colors/font_color = Color(0.95, 0.76, 0.4, 1)
 theme_override_fonts/font = ExtResource("9_display")
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
-text = "WAVE 1"
+text = "0:00"
 
-[node name="WaveProgress" type="ProgressBar" parent="."]
+[node name="SpeedBar" type="ProgressBar" parent="."]
 unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5
@@ -101,12 +101,12 @@ offset_top = 42.0
 offset_right = 110.0
 offset_bottom = 52.0
 grow_horizontal = 2
-theme_override_styles/background = SubResource("WaveTrack")
-theme_override_styles/fill = SubResource("WaveFill")
+theme_override_styles/background = SubResource("BarTrack")
+theme_override_styles/fill = SubResource("SpeedFill")
 show_percentage = false
 value = 0.0
 
-[node name="WaveBanner" type="Label" parent="."]
+[node name="Banner" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 5
@@ -121,7 +121,7 @@ theme_override_colors/font_color = Color(0.95, 0.76, 0.4, 1)
 theme_override_fonts/font = ExtResource("9_display")
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
-text = "WAVE 2"
+text = "CHORDS INCOMING"
 
 [node name="OverdriveLabel" type="Label" parent="."]
 unique_name_in_owner = true
@@ -156,7 +156,7 @@ offset_right = 160.0
 offset_bottom = -70.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/background = SubResource("WaveTrack")
+theme_override_styles/background = SubResource("BarTrack")
 theme_override_styles/fill = SubResource("OverdriveFill")
 show_percentage = false
 value = 0.0

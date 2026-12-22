@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using Godot;
 using RoninRumble.Combos;
+using RoninRumble.Gameplay.Core;
 using RoninRumble.Inputs;
 
 namespace RoninRumble.Ui;
 
 /// <summary>
-/// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, wave, seed, render scale, held keys and
+/// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, run time, seed, render scale, held keys and
 /// recent input frames. F3 toggles god mode (no life loss). Release builds remove it entirely.
 /// </summary>
 public partial class InputDebugLabel : Label
@@ -81,7 +82,7 @@ public partial class InputDebugLabel : Label
             _untilHeader = HeaderSeconds;
             var director = GetNode<RoninRumble.Gameplay.DifficultyDirector>("%DifficultyDirector");
             var state = GetNode<RoninRumble.Core.GameState>("/root/GameState");
-            _header = $"FPS {Engine.GetFramesPerSecond():0}  WAVE {director.CurrentWave}  SEED {state.Seed}  " +
+            _header = $"FPS {Engine.GetFramesPerSecond():0}  T {RunClock.Format(director.Elapsed)}  SEED {state.Seed}  " +
                       $"3D {GetViewport().Scaling3DScale:0.0}  {state.Setup.Mode}";
             UpdateText();
         }

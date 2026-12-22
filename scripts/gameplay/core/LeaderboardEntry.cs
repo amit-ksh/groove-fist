@@ -8,7 +8,7 @@ public sealed record LeaderboardEntry
     public LeaderboardEntry(
         string name,
         long score,
-        int wave,
+        int survivedSeconds,
         int bestStreak,
         DateTimeOffset achievedAt,
         long seed,
@@ -26,9 +26,9 @@ public sealed record LeaderboardEntry
             throw new ArgumentOutOfRangeException(nameof(score));
         }
 
-        if (wave < 1)
+        if (survivedSeconds < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(wave));
+            throw new ArgumentOutOfRangeException(nameof(survivedSeconds));
         }
 
         if (bestStreak < 0)
@@ -38,7 +38,7 @@ public sealed record LeaderboardEntry
 
         Name = normalizedName;
         Score = score;
-        Wave = wave;
+        SurvivedSeconds = survivedSeconds;
         BestStreak = bestStreak;
         AchievedAt = achievedAt;
         Seed = seed;
@@ -47,9 +47,9 @@ public sealed record LeaderboardEntry
 
     public string Name { get; }
     public long Score { get; }
-    // Waves were called tiers before v1.1; the save file keeps the old key so existing boards still load.
-    [JsonPropertyName("tier")]
-    public int Wave { get; }
+    /// <summary>How long the run lasted. Entries saved before Step 29 counted waves instead and load as 0 (shown as -).</summary>
+    [JsonPropertyName("survived")]
+    public int SurvivedSeconds { get; }
     public int BestStreak { get; }
     public DateTimeOffset AchievedAt { get; }
     public long Seed { get; }

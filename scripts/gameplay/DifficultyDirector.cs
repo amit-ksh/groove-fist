@@ -8,127 +8,145 @@ using Godot;
 
 namespace RoninRumble.Gameplay;
 
+/// <summary>
+/// GDD 7: runs the difficulty curve on game time. There are no waves: settings rise smoothly with the run clock up to
+/// the ceiling, new combo kinds and enemy types arrive as stages are reached, and the Warden walks in on a timer.
+/// </summary>
 public partial class DifficultyDirector : Node
 {
-    private WaveClock _clock = null!;
-    private WaveTable _waveTable = null!;
+    private DifficultyCurve _curve = null!;
     private HudController _hud = null!;
     private double _bannerSecondsRemaining;
-    private int _lastProgressPercent = -1;
-    private string[][] _enemyTypes = Array.Empty<string[]>();
-    private int _wardenEveryWaves;
+    private int _shownSecond = -1;
+    private int _shownPercent = -1;
+    private double _wardenEverySeconds;
+    private double _nextWardenAt;
 
     [Export] public DifficultyConfig Config { get; set; } = null!;
 
-    public event Action<WaveSettings>? WaveChanged;
+    /// <summary>A new stage was reached: new combo kinds or enemy types may now appear.</summary>
+    public event Action<int>? StageReached;
 
-    public WaveSettings CurrentSettings { get; private set; }
+    /// <summary>Time for the Warden to walk in.</summary>
+    public event Action? WardenDue;
 
-    /// <summary>While held the wave clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
+    /// <summary>While held the clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
     public bool Held { get; set; }
-    public int CurrentWave => _clock.CurrentWave;
 
-    /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
-    public bool IsWardenWave(int wave) => _wardenEveryWaves > 0 && wave % _wardenEveryWaves == 0;
+    /// <summary>Run time on the difficulty clock, in seconds.</summary>
+    public double Elapsed { get; private set; }
 
-    /// <summary>Enemy names the current wave may spawn; waves past the configured ones keep the last list.</summary>
-    public IReadOnlyList<string> CurrentEnemyTypes => _enemyTypes[Math.Min(CurrentWave, _enemyTypes.Length) - 1];
+    public int CurrentStage { get; private set; }
+    public DifficultySettings CurrentSettings { get; private set; }
 
-    /// <summary>Every wave's enemy names, copied out of the resource once (no Godot collections at run time).</summary>
-    public IReadOnlyList<IReadOnlyList<string>> AllEnemyTypes => _enemyTypes;
-    public double WaveProgress => _clock.Progress;
+    /// <summary>0 at the start, 1 once the ceiling is reached.</summary>
+    public double Intensity => _curve.Intensity(Elapsed);
+
+    /// <summary>Enemy names the current stage may spawn.</summary>
+    public IReadOnlyList<string> CurrentEnemyTypes => _curve.Stages[CurrentStage].EnemyTypes;
+
+    /// <summary>Every stage's enemy names.</summary>
+    public IEnumerable<IReadOnlyList<string>> AllEnemyTypes => _curve.Stages.Select(stage => stage.EnemyTypes);
 
     public override void _Ready()
     {
         ArgumentNullException.ThrowIfNull(Config);
-        if (Config.Waves.Count == 0)
-        {
-            throw new InvalidOperationException("DifficultyConfig must contain at least one wave.");
-        }
-
-        var waveData = Config.Waves;
-        var waves = new WaveSettings[waveData.Count];
-        _enemyTypes = new string[waveData.Count][];
-        _wardenEveryWaves = Config.WardenEveryWaves;
-        for (var index = 0; index < waves.Length; index++)
-        {
-            var data = waveData[index] ?? throw new InvalidOperationException($"Difficulty wave {index + 1} is missing.");
-            _enemyTypes[index] = data.EnemyTypes.ToArray();
-            var unlocks = ComboUnlockParser.Parse(string.Join(",", data.Unlocks));
-            waves[index] = new WaveSettings(
-                data.Wave,
-                data.BudgetMin,
-                data.BudgetMax,
-                data.MaxOnScreen,
-                data.SpawnInterval,
-                data.ApproachTime,
-                unlocks,
-                data.ModifierChance);
-        }
-
-        _waveTable = new WaveTable(waves);
+        _curve = BuildCurve(Config);
+        _wardenEverySeconds = Config.WardenEverySeconds;
         var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
-        _clock = new WaveClock(WaveClock.DefaultWaveDurationSeconds, setup.StartWave);
-        Held = setup.HoldsWave;
-        _clock.WaveChanged += OnWaveChanged;
+        Elapsed = setup.StartSeconds;
+        Held = setup.HoldsClock;
+        // Practice that starts on a Warden time meets the Warden at once.
+        _nextWardenAt = Elapsed <= 0d ? _wardenEverySeconds : Math.Ceiling(Elapsed / _wardenEverySeconds) * _wardenEverySeconds;
+        CurrentStage = _curve.StageAt(Elapsed);
+        CurrentSettings = _curve.Sample(Elapsed);
         _hud = GetNode<HudController>("%Hud");
-        CurrentSettings = _waveTable.Get(_clock.CurrentWave);
-        UpdateWaveHud();
+        UpdateHud();
+    }
+
+    /// <summary>The curve a config describes; also used by the Practice panel to describe a start time.</summary>
+    public static DifficultyCurve BuildCurve(DifficultyConfig config)
+    {
+        var stages = new List<DifficultyStage>();
+        foreach (var data in config.Stages)
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            var unlocks = ComboUnlockParser.Parse(string.Join(",", data.Unlocks));
+            var settings = new DifficultySettings(data.BudgetMin, data.BudgetMax, data.Population, data.RespawnDelay,
+                data.ApproachTime, unlocks, data.ModifierChance);
+            stages.Add(new DifficultyStage(data.AtSeconds, settings, data.EnemyTypes.ToArray()));
+        }
+
+        return new DifficultyCurve(stages);
     }
 
     public override void _Process(double delta)
     {
-        if (!Held)
+        // Held, the clock stays put, but a Warden due at the start time (Practice) still arrives.
+        Advance(Held ? Elapsed : Elapsed + delta);
+        UpdateHud();
+        if (_bannerSecondsRemaining > 0d && (_bannerSecondsRemaining -= delta) <= 0d)
         {
-            _clock.Advance(delta);
-        }
-
-        UpdateWaveHud();
-
-        if (_bannerSecondsRemaining > 0d)
-        {
-            _bannerSecondsRemaining -= delta;
-            if (_bannerSecondsRemaining <= 0d)
-            {
-                _hud.HideWaveBanner();
-            }
+            _hud.HideBanner();
         }
     }
 
     public override void _UnhandledInput(InputEvent inputEvent)
     {
 #if DEBUG
-        if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F2 })
+        if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F2 } &&
+            CurrentStage + 1 < _curve.Stages.Count)
         {
-            _clock.SkipWave();
+            Advance(_curve.Stages[CurrentStage + 1].AtSeconds);
             GetViewport().SetInputAsHandled();
         }
 #endif
     }
 
-    private void OnWaveChanged(int wave)
+    private void Advance(double seconds)
     {
-        var previousUnlocks = CurrentSettings.Unlocks;
-        CurrentSettings = _waveTable.Get(wave);
-        var newlyUnlocked = CurrentSettings.Unlocks & ~previousUnlocks;
-        var bannerText = IsWardenWave(wave) ? "THE WARDEN APPROACHES" : GetUnlockBanner(newlyUnlocked);
-        _hud.ShowWaveBanner(bannerText.Length == 0 ? $"WAVE {wave}" : $"WAVE {wave} - {bannerText}");
-        _bannerSecondsRemaining = 2.5d;
-        _lastProgressPercent = -1;
-        UpdateWaveHud();
-        WaveChanged?.Invoke(CurrentSettings);
+        Elapsed = seconds;
+        CurrentSettings = _curve.Sample(Elapsed);
+        var stage = _curve.StageAt(Elapsed);
+        while (CurrentStage < stage)
+        {
+            var previousUnlocks = _curve.Stages[CurrentStage].Settings.Unlocks;
+            CurrentStage++;
+            var banner = GetUnlockBanner(_curve.Stages[CurrentStage].Settings.Unlocks & ~previousUnlocks);
+            if (banner.Length > 0)
+            {
+                ShowBanner(banner);
+            }
+
+            StageReached?.Invoke(CurrentStage);
+        }
+
+        if (_wardenEverySeconds > 0d && Elapsed >= _nextWardenAt)
+        {
+            _nextWardenAt += _wardenEverySeconds;
+            ShowBanner("THE WARDEN APPROACHES");
+            WardenDue?.Invoke();
+        }
     }
 
-    private void UpdateWaveHud()
+    private void ShowBanner(string text)
     {
-        var progressPercent = (int)Math.Floor(_clock.Progress * 100d);
-        if (_lastProgressPercent == progressPercent)
+        _hud.ShowBanner(text);
+        _bannerSecondsRemaining = 2.5d;
+    }
+
+    private void UpdateHud()
+    {
+        var second = (int)Elapsed;
+        var percent = (int)Math.Floor(Intensity * 100d);
+        if (second == _shownSecond && percent == _shownPercent)
         {
             return;
         }
 
-        _lastProgressPercent = progressPercent;
-        _hud.SetWave(CurrentWave, progressPercent);
+        _shownSecond = second;
+        _shownPercent = percent;
+        _hud.SetClock(Elapsed, Intensity);
     }
 
     private static string GetUnlockBanner(ComboUnlocks unlocks)

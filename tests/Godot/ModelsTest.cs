@@ -55,7 +55,7 @@ public partial class ModelsTest : Node
 
         Check(run.Kills == 1, "Kill did not register.");
         Check(!walk.IsPlaying(), "A pooled enemy kept animating.");
-        // Record the states the hero passes through: frame timing is unreliable under headless hit-stop.
+        // Record the states the hero passes through: frame timing is unreliable headless.
         var sequence = await RecordStates(hero, 2d);
         // The strike starts on the same frame (HeroAnimator.Begin), so the recording opens in Dash.
         Check(sequence == "Dash>Slash>Idle", $"Kill should play Dash>Slash>Idle at once, got {sequence}.");

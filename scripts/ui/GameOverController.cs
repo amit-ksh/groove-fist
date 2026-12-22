@@ -20,6 +20,7 @@ public partial class GameOverController : Control
     private SaveSystem _saveSystem = null!;
     private RunState? _runState;
     private long _seed;
+    private int _survivedSeconds;
     private bool _scoreSaved;
     private bool _restarting;
     private RunSetup _setup = RunSetup.Default;
@@ -101,20 +102,19 @@ public partial class GameOverController : Control
         _saveSystem.RecordRun(runState.Kills);
         _runState = runState;
         _seed = seed;
+        _survivedSeconds = (int)Math.Max(0d, elapsedSeconds);
         _scoreSaved = false;
         _restarting = false;
         _nameInput.Editable = _setup.Ranked;
         _nameInput.Text = "RONIN";
         _saveScoreButton.Disabled = !_setup.Ranked;
         _nameRow.Visible = _setup.Ranked;
-        var timeSurvived = TimeSpan.FromSeconds(Math.Max(0d, elapsedSeconds)).ToString(@"m\:ss");
         _statsLabel.Text =
             $"FINAL SCORE  {runState.Score:N0}\n" +
             $"BEST STREAK  {runState.BestStreak}\n" +
-            $"WAVE REACHED  {runState.WaveReached}\n" +
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
             $"KILLS  {runState.Kills}\n" +
-            $"TIME SURVIVED  {timeSurvived}";
+            $"TIME SURVIVED  {RunClock.Format(elapsedSeconds)}";
         _statusLabel.Text = _setup.Assisted ? "ASSISTED run: marked Assisted and not saved to a leaderboard." : _setup.Mode switch
         {
             GameMode.Practice => "Practice run: scores are not saved.",
@@ -141,7 +141,7 @@ public partial class GameOverController : Control
 
         try
         {
-            var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _runState.WaveReached, _runState.BestStreak,
+            var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _survivedSeconds, _runState.BestStreak,
                 DateTimeOffset.UtcNow, _seed, false);
             var saved = _setup.Mode == GameMode.Daily ? _saveSystem.TrySubmitDaily(entry, _today) : _saveSystem.TrySubmitScore(entry);
             if (!saved)
@@ -185,8 +185,8 @@ public partial class GameOverController : Control
                 .Append(entry.Name)
                 .Append("  ")
                 .Append(entry.Score.ToString("N0"))
-                .Append("  T")
-                .Append(entry.Wave)
+                .Append("  ")
+                .Append(RunClock.Format(entry.SurvivedSeconds, true))
                 .AppendLine();
         }
 

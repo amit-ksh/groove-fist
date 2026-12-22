@@ -15,6 +15,8 @@ public partial class EnemySpawner : Node
     private const float MinSplitApproachFraction = 0.15f;
     private const int MaxActiveEnemies = 8;
     public const double WarningSeconds = 0.5;
+    /// <summary>Queued replacements are at least this far apart, so two never walk in on the same frame.</summary>
+    private const double StaggerSeconds = 0.3;
 
     private static readonly Vector3[] SpawnDirections =
     {
@@ -37,6 +39,7 @@ public partial class EnemySpawner : Node
     private readonly List<EnemyDefinition> _choices = new();
     private readonly List<float> _weights = new();
     private readonly HashSet<string> _lastTypes = new();
+    private readonly List<double> _respawnAt = new();
     private DifficultyDirector _difficultyDirector = null!;
     private OverdriveController _overdrive = null!;
     private Node3D _enemyContainer = null!;
@@ -44,7 +47,7 @@ public partial class EnemySpawner : Node
     private ComboGenerator _generator = null!;
     private System.Random _spawnRandom = null!;
     private ComboUnlocks _lastUnlocks;
-    private double _spawnElapsed;
+    private double _clock;
     private Vector3? _reservedDirection;
     private int _nextEnemyId;
     private bool _spawningEnabled = true;
@@ -57,10 +60,10 @@ public partial class EnemySpawner : Node
     [Export] public PackedScene EnemyScene { get; set; } = null!;
     [Export] public EnemyDefinition GremlinDefinition { get; set; } = null!;
 
-    /// <summary>Every enemy type a wave can name in DifficultyWaveData.EnemyTypes.</summary>
+    /// <summary>Every enemy type a stage can name in DifficultyStageData.EnemyTypes.</summary>
     [Export] public Godot.Collections.Array<EnemyDefinition> Definitions { get; set; } = new();
 
-    /// <summary>The mini-boss that arrives on every DifficultyConfig.WardenEveryWaves wave.</summary>
+    /// <summary>The mini-boss that walks in every DifficultyConfig.WardenEverySeconds.</summary>
     [Export] public EnemyDefinition? WardenDefinition { get; set; }
     [Export] public long Seed { get; set; }
     [Export(PropertyHint.Range, "8.0,15.0,0.1")] public float SpawnRadius { get; set; } = 14f;
@@ -103,7 +106,8 @@ public partial class EnemySpawner : Node
         _spawnRandom = new System.Random(unchecked((int)(unsignedSeed ^ (unsignedSeed >> 32))));
         _generator = new ComboGenerator(_spawnRandom, true);
         _lastUnlocks = _difficultyDirector.CurrentSettings.Unlocks;
-        _difficultyDirector.WaveChanged += OnWaveChanged;
+        _difficultyDirector.StageReached += OnStageReached;
+        _difficultyDirector.WardenDue += OnWardenDue;
         foreach (var definition in Definitions)
         {
             _definitions[definition.EnemyName] = definition;
@@ -114,14 +118,13 @@ public partial class EnemySpawner : Node
         {
             _definitions.TryAdd(WardenDefinition.EnemyName, WardenDefinition);
         }
-        var allTypes = _difficultyDirector.AllEnemyTypes;
-        for (var wave = 0; wave < allTypes.Count; wave++)
+        foreach (var types in _difficultyDirector.AllEnemyTypes)
         {
-            foreach (var name in allTypes[wave])
+            foreach (var name in types)
             {
                 if (!_definitions.ContainsKey(name))
                 {
-                    throw new InvalidOperationException($"Wave {wave + 1} names unknown enemy type '{name}'.");
+                    throw new InvalidOperationException($"The difficulty curve names unknown enemy type '{name}'.");
                 }
             }
         }
@@ -130,9 +133,6 @@ public partial class EnemySpawner : Node
         {
             _lastTypes.Add(name);
         }
-
-        // Practising a Warden wave should include the Warden.
-        _wardenQueued = _difficultyDirector.CurrentWave > 1 && _difficultyDirector.IsWardenWave(_difficultyDirector.CurrentWave);
 
         for (var index = 0; index < PoolSize; index++)
         {
@@ -153,32 +153,53 @@ public partial class EnemySpawner : Node
             return;
         }
 
+        _clock += delta;
         var settings = _difficultyDirector.CurrentSettings;
-        var interval = settings.SpawnInterval;
-        if (_active.Count >= settings.MaxOnScreen)
+        // Kill-driven: every enemy missing from the population gets a replacement, RespawnDelay from now. Killing
+        // faster brings the next enemy sooner; the game never makes the player wait on a timer.
+        var population = Math.Min(settings.Population, MaxActiveEnemies);
+        while (_active.Count + _respawnAt.Count < population)
         {
-            _spawnElapsed = Math.Min(_spawnElapsed, interval);
-            return;
+            Queue(_clock + settings.RespawnDelay);
         }
 
-        _spawnElapsed += delta;
-        while (_spawnElapsed >= interval - WarningSeconds && _active.Count < settings.MaxOnScreen)
+        while (_respawnAt.Count > 0 && _active.Count < MaxActiveEnemies)
         {
-            if (_reservedDirection is null)
+            if (_reservedDirection is null && _respawnAt[0] - _clock <= WarningSeconds)
             {
                 _reservedDirection = SpawnDirections[_spawnRandom.Next(SpawnDirections.Length)];
                 SpawnWarningChanged?.Invoke(_reservedDirection);
             }
 
-            if (_spawnElapsed < interval)
+            if (_respawnAt[0] > _clock || _reservedDirection is not { } direction)
             {
                 break;
             }
 
-            var direction = _reservedDirection.Value;
             ClearWarning();
-            _spawnElapsed -= interval;
+            _respawnAt.RemoveAt(0);
             SpawnEnemy(settings, direction);
+        }
+    }
+
+    /// <summary>Queues a spawn at <paramref name="at"/> (game time), kept in order and staggered.</summary>
+    private void Queue(double at)
+    {
+        var index = _respawnAt.Count;
+        while (index > 0 && _respawnAt[index - 1] > at)
+        {
+            index--;
+        }
+
+        if (index > 0)
+        {
+            at = Math.Max(at, _respawnAt[index - 1] + StaggerSeconds);
+        }
+
+        _respawnAt.Insert(index, at);
+        for (var next = index + 1; next < _respawnAt.Count; next++)
+        {
+            _respawnAt[next] = Math.Max(_respawnAt[next], _respawnAt[next - 1] + StaggerSeconds);
         }
     }
 
@@ -186,7 +207,8 @@ public partial class EnemySpawner : Node
     {
         if (_difficultyDirector is not null)
         {
-            _difficultyDirector.WaveChanged -= OnWaveChanged;
+            _difficultyDirector.StageReached -= OnStageReached;
+            _difficultyDirector.WardenDue -= OnWardenDue;
         }
 
         if (_events is not null)
@@ -201,6 +223,7 @@ public partial class EnemySpawner : Node
         if (!enabled)
         {
             ClearWarning();
+            _respawnAt.Clear();
         }
     }
 
@@ -221,9 +244,9 @@ public partial class EnemySpawner : Node
         }
     }
 
-    private void SpawnEnemy(WaveSettings settings, Vector3 direction)
+    private void SpawnEnemy(DifficultySettings settings, Vector3 direction)
     {
-        var activeFirstKeys = GetActiveFirstKeys(settings.Wave);
+        var activeFirstKeys = GetActiveFirstKeys();
         var isWarden = _wardenQueued && WardenDefinition is not null;
         _wardenQueued = false;
         EnemyDefinition? queued = null;
@@ -250,14 +273,14 @@ public partial class EnemySpawner : Node
     }
 
     /// <summary>GDD 9.3: Overdrive tags use only mastered types and no modifiers.</summary>
-    private static WaveSettings Mastered(WaveSettings settings) => new(
-        settings.Wave, settings.BudgetMin, settings.BudgetMax, settings.MaxOnScreen, settings.SpawnInterval,
-        settings.ApproachTime, MasteredUnlocks.For(settings.Unlocks), 0f);
+    private static DifficultySettings Mastered(DifficultySettings settings) =>
+        settings with { Unlocks = MasteredUnlocks.For(settings.Unlocks), ModifierChance = 0f };
 
     /// <summary>Dynamic assist: one budget point cheaper, never below one input per phase.</summary>
-    private static WaveSettings Eased(WaveSettings settings, int reduction, int phases) => new(
-        settings.Wave, Math.Max(phases, settings.BudgetMin - reduction), Math.Max(phases, settings.BudgetMax - reduction),
-        settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
+    private static DifficultySettings Eased(DifficultySettings settings, int reduction, int phases) => settings with
+    {
+        BudgetMin = Math.Max(phases, settings.BudgetMin - reduction), BudgetMax = Math.Max(phases, settings.BudgetMax - reduction)
+    };
 
     private void OnRunStateChanged(RunState state)
     {
@@ -269,10 +292,9 @@ public partial class EnemySpawner : Node
         _lives = state.Lives;
     }
 
-    private static WaveSettings Boosted(WaveSettings settings, float multiplier) => multiplier <= 1f
+    private static DifficultySettings Boosted(DifficultySettings settings, float multiplier) => multiplier <= 1f
         ? settings
-        : new WaveSettings(settings.Wave, settings.BudgetMin * multiplier, settings.BudgetMax * multiplier,
-            settings.MaxOnScreen, settings.SpawnInterval, settings.ApproachTime, settings.Unlocks, settings.ModifierChance);
+        : settings with { BudgetMin = settings.BudgetMin * multiplier, BudgetMax = settings.BudgetMax * multiplier };
 
     private void Spawn(EnemyDefinition definition, Combo combo, Vector3 position, float approachTime)
     {
@@ -299,7 +321,7 @@ public partial class EnemySpawner : Node
             _weights.Add(_definitions[name].SpawnWeight);
         }
 
-        // A single type needs no draw, which keeps wave 1 runs on the same seed sequence.
+        // A single type needs no draw, which keeps opening runs on the same seed sequence.
         return _choices.Count == 1 ? _choices[0] : _choices[EnemyPicker.Pick(_weights, _spawnRandom.NextDouble())];
     }
 
@@ -329,19 +351,15 @@ public partial class EnemySpawner : Node
             offset.Y = 0f;
             var distance = Math.Max(offset.Length(), MinSplitDistance);
             var position = _player.GlobalPosition + offset.Normalized() * distance;
-            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys(settings.Wave));
+            var combo = _generator.NextTeaching(ComboUnlocks.Tap, 1, false, GetActiveFirstKeys());
             var approach = settings.ApproachTime * Math.Clamp(distance / SpawnRadius, MinSplitApproachFraction, 1f);
             Spawn(GremlinDefinition, combo, position, approach);
         }
     }
 
-    private HashSet<GameKey>? GetActiveFirstKeys(int wave)
+    /// <summary>First keys already on the street; new combos avoid them so the first key always picks one target.</summary>
+    private HashSet<GameKey> GetActiveFirstKeys()
     {
-        if (wave >= 8)
-        {
-            return null;
-        }
-
         _activeFirstKeys.Clear();
         foreach (var enemy in _active)
         {
@@ -362,8 +380,21 @@ public partial class EnemySpawner : Node
         return enemy;
     }
 
-    private void OnWaveChanged(WaveSettings settings)
+    /// <summary>The Warden joins as an extra enemy, on top of the usual population.</summary>
+    private void OnWardenDue()
     {
+        if (WardenDefinition is null || !_spawningEnabled)
+        {
+            return;
+        }
+
+        _wardenQueued = true;
+        Queue(_clock + WarningSeconds);
+    }
+
+    private void OnStageReached(int stage)
+    {
+        var settings = _difficultyDirector.CurrentSettings;
         var newlyUnlocked = settings.Unlocks & ~_lastUnlocks;
         if ((newlyUnlocked & ComboUnlocks.Chord) != 0)
         {
@@ -379,7 +410,6 @@ public partial class EnemySpawner : Node
         }
 
         _lastUnlocks = settings.Unlocks;
-        _wardenQueued |= _difficultyDirector.IsWardenWave(settings.Wave);
         foreach (var name in _difficultyDirector.CurrentEnemyTypes)
         {
             if (_lastTypes.Add(name))

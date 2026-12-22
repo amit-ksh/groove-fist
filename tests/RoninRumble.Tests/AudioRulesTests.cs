@@ -6,19 +6,19 @@ namespace RoninRumble.Tests;
 public class AudioRulesTests
 {
     [Theory]
-    [InlineData(1, 3, false, false, false, false, false)]
-    [InlineData(2, 3, false, false, false, false, false)]
-    [InlineData(3, 3, false, false, true, false, false)]
-    [InlineData(5, 3, false, false, true, true, false)]
-    [InlineData(1, 3, true, false, false, true, false)]
-    [InlineData(6, 2, false, false, true, true, false)]
-    [InlineData(7, 3, false, true, true, true, false)]
-    [InlineData(5, 1, false, false, true, false, true)]
-    [InlineData(5, 1, true, false, true, false, true)]
-    [InlineData(9, 0, false, true, true, true, false)]
-    public void MusicMixFollowsWaveLivesAndOverdrive(
-        int wave, int lives, bool overdrive, bool intense, bool drive, bool peak, bool heartbeat) =>
-        Assert.Equal(new MusicLayers(intense, drive, peak, heartbeat), MusicMix.For(wave, lives, overdrive));
+    [InlineData(0.0, 3, false, false, false, false, false)]
+    [InlineData(0.14, 3, false, false, false, false, false)]
+    [InlineData(0.15, 3, false, false, true, false, false)]
+    [InlineData(0.35, 3, false, false, true, true, false)]
+    [InlineData(0.0, 3, true, false, false, true, false)]
+    [InlineData(0.5, 2, false, false, true, true, false)]
+    [InlineData(0.7, 3, false, true, true, true, false)]
+    [InlineData(0.35, 1, false, false, true, false, true)]
+    [InlineData(0.35, 1, true, false, true, false, true)]
+    [InlineData(1.0, 0, false, true, true, true, false)]
+    public void MusicMixFollowsIntensityLivesAndOverdrive(
+        double intensity, int lives, bool overdrive, bool intense, bool drive, bool peak, bool heartbeat) =>
+        Assert.Equal(new MusicLayers(intense, drive, peak, heartbeat), MusicMix.For(intensity, lives, overdrive));
 
     [Fact]
     public void GlyphPitchRisesOneSemitonePerGlyphAndCapsAtAnOctave()

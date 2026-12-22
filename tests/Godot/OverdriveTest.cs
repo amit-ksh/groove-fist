@@ -32,7 +32,7 @@ public partial class OverdriveTest : Node
             await CheckWrongKeyEnds();
             await CheckTimeout();
             await CheckLastLifeAndExit();
-            GD.Print("PASS: overdrive meter, trigger, slow-mo, x2, mastered tags, hit-stop base, cancel, timeout, crimson grade.");
+            GD.Print("PASS: overdrive meter, trigger, slow-mo, x2, mastered tags, kills keep the scale, cancel, timeout, crimson grade.");
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -49,11 +49,11 @@ public partial class OverdriveTest : Node
         _spawner.Seed = 9;
         _game.GetNode<DifficultyDirector>("DifficultyDirector").Config = new DifficultyConfig
         {
-            Waves = new Godot.Collections.Array<DifficultyWaveData>
+            Stages = new Godot.Collections.Array<DifficultyStageData>
             {
                 new()
                 {
-                    Wave = 1, BudgetMin = 2, BudgetMax = 3, MaxOnScreen = 2, SpawnInterval = 0.4f, ApproachTime = 30f,
+                    AtSeconds = 0, BudgetMin = 2, BudgetMax = 3, Population = 2, RespawnDelay = 0.4f, ApproachTime = 30f,
                     Unlocks = new Godot.Collections.Array<string> { "Tap", "Chord", "Reverse" }, ModifierChance = 1f
                 }
             }
@@ -85,8 +85,6 @@ public partial class OverdriveTest : Node
         PressOverdrive();
         await Frame();
         Check(_overdrive.IsActive && _score.IsOverdriveActive, "Space did not start Overdrive.");
-        // A kill's real-time hit-stop may still be running; Overdrive sets the scale it returns to.
-        await Until(() => Engine.TimeScale > 0.1);
         Check(Math.Abs(Engine.TimeScale - OverdriveMeter.TimeScale) < 1e-6, $"Time scale {Engine.TimeScale}, expected 0.6.");
         Check(_music.IsLowPassEnabled, "Music is not filtered during Overdrive.");
         Check(HeroRim() > 0.4f, "The hero does not glow.");
@@ -101,8 +99,7 @@ public partial class OverdriveTest : Node
         var charge = _overdrive.Meter.Charge;
         await Kill();
         Check(_overdrive.Meter.Charge == charge, "Kills must not charge the meter during Overdrive.");
-        await Until(() => Engine.TimeScale > 0.1);
-        Check(Math.Abs(Engine.TimeScale - OverdriveMeter.TimeScale) < 1e-6, $"Hit-stop returned to {Engine.TimeScale}, not 0.6.");
+        Check(Math.Abs(Engine.TimeScale - OverdriveMeter.TimeScale) < 1e-6, $"A kill changed the Overdrive time scale to {Engine.TimeScale}.");
         Check(Label().Text == "OVERDRIVE ×2", $"Active HUD shows '{Label().Text}'.");
     }
 
