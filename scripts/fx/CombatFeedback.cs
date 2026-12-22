@@ -34,8 +34,6 @@ public partial class CombatFeedback : Node3D
     private Transform3D _scarfRest;
     private Camera3D _camera = null!;
     private Vector2 _cameraRest;
-    private AudioStreamPlayer _slash = null!;
-    private AudioStreamPlayer _fumble = null!;
     private DamageFlash _damage = null!;
     private GameController _game = null!;
     private HudController _hud = null!;
@@ -65,10 +63,6 @@ public partial class CombatFeedback : Node3D
         _scarfRest = _scarf.Transform;
         _camera = GetViewport().GetCamera3D();
         _cameraRest = new Vector2(_camera.HOffset, _camera.VOffset);
-        _slash = GetNode<AudioStreamPlayer>("Slash");
-        _slash.Stream = CombatSounds.Slash();
-        _fumble = GetNode<AudioStreamPlayer>("Fumble");
-        _fumble.Stream = CombatSounds.Fumble();
         _damage = GetNode<DamageFlash>("%Damage");
         _game = GetNode<GameController>("%GameController");
         _hud = GetNode<HudController>("%Hud");
@@ -173,7 +167,6 @@ public partial class CombatFeedback : Node3D
     {
         _fumbleRemaining = FumbleSeconds;
         _body.MaterialOverlay = _red;
-        _fumble.Play();
         SetProcess(true);
     }
 
@@ -187,7 +180,6 @@ public partial class CombatFeedback : Node3D
         strike.Mesh.Rotation = Vector3.Up * Mathf.Atan2(direction.X, direction.Z);
         strike.Mesh.SetInstanceShaderParameter(Age, 0f);
         strike.Mesh.Show();
-        _slash.Play();
         _hitStop.Start(Time.GetTicksUsec(), enemy.Combo.GlyphCount, Engine.TimeScale);
         Engine.TimeScale = SlowScale;
         Shake(KillShakeSeconds, KillShakeStrength);

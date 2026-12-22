@@ -86,6 +86,12 @@ public partial class SettingsService : Node
 
     private static void ApplyVolume(string busName, double volume)
     {
+        // Stingers are music, but sit on their own bus so they can duck the Music bus.
+        if (busName == "Music")
+        {
+            ApplyVolume("Stingers", volume);
+        }
+
         var busIndex = AudioServer.GetBusIndex(busName);
         if (busIndex < 0)
         {

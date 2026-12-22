@@ -117,6 +117,19 @@ public sealed class ComboMatcherTests
     }
 
     [Fact]
+    public void IsHoldingTracksTheActiveHold()
+    {
+        var matcher = CreateMatcher(new Hold(GameKey.A, 0.6f), new Tap(GameKey.B));
+
+        Assert.False(matcher.IsHolding);
+        matcher.Feed(Frame(2.0, GameKey.A));
+        Assert.True(matcher.IsHolding);
+        Assert.Equal(0.6, matcher.CurrentHoldSeconds, 6);
+        matcher.Tick(2.61);
+        Assert.False(matcher.IsHolding);
+    }
+
+    [Fact]
     public void HoldFailsWhenReleasedEarly()
     {
         var matcher = CreateMatcher(new Hold(GameKey.A, 0.6f));

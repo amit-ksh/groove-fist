@@ -26,6 +26,8 @@ public sealed class ComboMatcher
     public int CurrentPhaseIndex { get; private set; }
     public int ElementIndex { get; private set; }
     public int MashCount { get; private set; }
+    public bool IsHolding => _holdInProgress;
+    public double CurrentHoldSeconds => _holdInProgress && GetCurrentElement() is Hold hold ? hold.Seconds : 0d;
 
     public MatchResult Feed(InputFrame frame)
     {

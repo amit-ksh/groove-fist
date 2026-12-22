@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/game/Arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/actors/Player.tscn" id="2_player"]
@@ -22,6 +22,8 @@
 [ext_resource type="Shader" path="res://assets/shaders/strike.gdshader" id="20_strike"]
 [ext_resource type="Script" path="res://scripts/fx/DamageFlash.cs" id="21_damage"]
 [ext_resource type="Shader" path="res://assets/shaders/damage_flash.gdshader" id="22_vignette"]
+[ext_resource type="Script" path="res://scripts/audio/GameAudio.cs" id="23_game_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/sfx_hold_charge.wav" id="24_hold_charge"]
 
 [sub_resource type="ShaderMaterial" id="DamageMaterial"]
 resource_local_to_scene = true
@@ -77,11 +79,12 @@ script = ExtResource("5_game_controller")
 script = ExtResource("19_combat")
 StrikeShader = ExtResource("20_strike")
 
-[node name="Slash" type="AudioStreamPlayer" parent="CombatFeedback"]
-bus = &"SFX"
-max_polyphony = 4
+[node name="GameAudio" type="Node" parent="."]
+script = ExtResource("23_game_audio")
 
-[node name="Fumble" type="AudioStreamPlayer" parent="CombatFeedback"]
+[node name="HoldCharge" type="AudioStreamPlayer" parent="GameAudio"]
+stream = ExtResource("24_hold_charge")
+volume_db = -6.0
 bus = &"SFX"
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]

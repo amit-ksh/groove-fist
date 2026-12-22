@@ -10,7 +10,8 @@
 | 6. Score, streak, lives, game over | Done | `5c111bd` | Pure score/run-state/leaderboard rules, HUD, persistent top 10, game-over stats, score entry, and retry. |
 | 7. Main menu, pause, settings | Done | `6972de6` | Keyboard/gamepad menus, persistent volume controls, local leaderboard view, and menu routes from pause and game over. |
 | 8. Shaders and environment | Done | `c69dc01` | Toon bands and ink contours, tiled plaza, raised magenta trim, city backdrop and gameplay floor ripples. Checked at 1280×720 in Forward+ with up to eight enemy scenes. |
-| 9. Juice | Done | `9b3ab22` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
+| 9. Juice | Done | `66616cf` | Slash arc and yellow starburst per kill, 40 ms real-time hit-stop (+4 ms per extra glyph, capped at 80 ms), bounded shake, placeholder slash sound on the SFX bus, correct-glyph pops, fumble stumble, 0.5 s edge warning before spawn, and life-lost vignette on accepted life loss only. |
+| 10. Audio | Done | This commit | Five-bus layout, pooled `SfxPlayer`, and `MusicDirector` with `AudioStreamSynchronized` stems: Drive fades in at tier 3, Peak at tier 5, crossfade to the harder track at tier 7, tier-up stinger with a −6 dB duck, heartbeat at one life, and an Overdrive low-pass hook. All audio is synthesized by `tools/audio/generate_audio.py`. |
 
 ## Visual direction decisions
 
@@ -30,6 +31,15 @@
 - The kill sound is a short procedural placeholder on the SFX bus with no pooling. Step 10 replaces it with `SfxPlayer` and the real catalogue.
 - Known limits: pre-existing tag overlap where long billboard rows converge at tight range is not fixed; it is a layout limitation, not a shading one. Eight-actor coverage came from a temporary probe, and the capture reported about 20.9 ms GPU time on Intel UHD. 60 FPS with eight enemies is not established and belongs to Step 11.
 - Verification at this step: `dotnet build PulseRonin.sln` (0 warnings), `tests\run-tests.ps1` (118/118 passed), headless `CombatFeedbackTest` and `EnemyContactTest` passed, and Forward+ `CombatFeedbackTest` at 1280x720 passed with no shader errors.
+
+## Step 10 decisions and known limits
+
+- All audio is original and synthesized by `tools/audio/generate_audio.py` (numpy + ffmpeg/libvorbis), recorded in `CREDITS.md`. Run stems share exact sample counts (30.0 s at 128 BPM, 27.43 s at 140 BPM); the full run mix measures about −17 LUFS. Loop tails wrap onto the loop start, so loops are seamless.
+- `SfxPlayer` is an autoload (not in TECH_DESIGN §3) because menus and gameplay both use it. `GameAudio` in `Game.tscn` maps gameplay events to sounds and music state; `CombatSounds` is gone.
+- The Stingers bus follows the Music slider. Ducking uses an Amplify effect on the Music bus, so it never touches the user's volume. `GameAudio.SetOverdrive` is the Step 13 hook.
+- Quitting goes through `GameState.Quit` (menu Quit, window close, scene tests): it pauses, stops every player and waits 150 ms. Quitting while audio plays leaks playback objects in Godot 4.3.
+- `tests/run-godot-tests.ps1` builds and runs every `tests/Godot/*Test.tscn`. `AudioTest` measures real Music-bus energy, so it holds frames to real time.
+- `sfx_countdown` exists, but the 3-2-1 countdown screen is not built yet.
 
 ## Open design questions
 

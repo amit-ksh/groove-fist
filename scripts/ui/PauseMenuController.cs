@@ -62,10 +62,12 @@ public partial class PauseMenuController : Control
         GetViewport().SetInputAsHandled();
         if (_settingsPanel is not null)
         {
+            UiStyle.PlayBack();
             _settingsPanel.Close();
         }
         else if (Visible)
         {
+            UiStyle.PlayBack();
             Resume();
         }
         else

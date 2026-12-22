@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
+using PulseRonin.Audio;
+using PulseRonin.Audio.Core;
 using PulseRonin.Combos;
 using PulseRonin.Core;
 using PulseRonin.Gameplay;
@@ -16,12 +18,12 @@ public partial class CombatFeedbackTest : Node
         {
             await CheckFeedback();
             GD.Print("PASS: spawn warning, fumble, glyphs, kill, pause cleanup and life loss.");
-            GetTree().Quit();
+            GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
         {
             GD.PushError(error.ToString());
-            GetTree().Quit(1);
+            GetNode<GameState>("/root/GameState").Quit(1);
         }
     }
 
@@ -77,7 +79,7 @@ public partial class CombatFeedbackTest : Node
         Check(run.Kills == 0 && Engine.TimeScale == 1d, "Wrong key triggered kill effects.");
         await Wait(0.3);
         Check(body.Transform == rest, "Fumble drifted.");
-        var slash = game.GetNode<AudioStreamPlayer>("CombatFeedback/Slash");
+        var sfx = GetNode<SfxPlayer>("/root/SfxPlayer");
         var damage = game.GetNode<Control>("DamageLayer/Damage");
         var pops = 0;
         enemy.Tag.GlyphCleared += _ => pops++;
@@ -88,7 +90,7 @@ public partial class CombatFeedbackTest : Node
 
         Check(run.Kills == 1 && !enemy.Visible && !damage.Visible, "Defeat must not count as damage.");
         Check(pops == 2, "Expected one pop per resolved tap, including the killing blow.");
-        Check(slash.Playing && slash.Bus == "SFX", "No slash voice on SFX.");
+        Check(sfx.CountPlaying(SfxId.SlashLight) == 1, "No slash voice.");
         Check(game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Missing impact after pooling.");
         Check(game.GetNode<Label3D>("CombatFeedback/Pop0").Visible, "Missing glyph after pooling.");
         Check(Engine.TimeScale == 0.05 && camera.HOffset != 0, "No hit-stop or shake.");
@@ -98,11 +100,11 @@ public partial class CombatFeedbackTest : Node
         spawner.SetSpawningEnabled(false);
         await Wait(0.6);
         var timeout = Time.GetTicksMsec() + 1500;
-        while (slash.Playing && Time.GetTicksMsec() < timeout)
+        while (sfx.CountPlaying(SfxId.SlashLight) > 0 && Time.GetTicksMsec() < timeout)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
-        Check(!slash.Playing, "Slash did not finish on the real-time audio clock.");
+        Check(sfx.CountPlaying(SfxId.SlashLight) == 0, "Slash did not finish on the real-time audio clock.");
         Check(!game.GetNode<Node3D>("CombatFeedback/Strike0").Visible, "Strike did not expire.");
         run.LoseLife();
         Check(damage.Visible, "No vignette on life loss.");

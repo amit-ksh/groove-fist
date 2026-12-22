@@ -24,9 +24,12 @@ public partial class EnemyController : CharacterBody3D
     private float _approachSpeed;
     private double _elapsedApproachSeconds;
     private bool _isActive;
+    private bool _isHolding;
 
     public event Action<EnemyController>? Defeated;
     public event Action<EnemyController>? Contacted;
+    public event Action<EnemyController, double>? HoldStarted;
+    public event Action<EnemyController>? HoldEnded;
 
     public int Id { get; private set; }
     public EnemyDefinition Definition { get; private set; } = null!;
@@ -56,6 +59,7 @@ public partial class EnemyController : CharacterBody3D
         Velocity = Vector3.Zero;
         CollisionLayer = 0;
         CollisionMask = 0;
+        UpdateHold();
         _tag?.SetTargeted(false);
         Hide();
         SetProcess(false);
@@ -193,8 +197,30 @@ public partial class EnemyController : CharacterBody3D
                 _isActive = false;
                 _tag.ShowProgress(_matcher!.CurrentPhaseIndex, _matcher.ElementIndex, _matcher.MashCount);
                 _tag.SetTargeted(false);
+                UpdateHold();
                 Defeated?.Invoke(this);
-                break;
+                return;
+        }
+
+        UpdateHold();
+    }
+
+    private void UpdateHold()
+    {
+        var holding = _isActive && _matcher?.IsHolding == true;
+        if (holding == _isHolding)
+        {
+            return;
+        }
+
+        _isHolding = holding;
+        if (holding)
+        {
+            HoldStarted?.Invoke(this, _matcher!.CurrentHoldSeconds);
+        }
+        else
+        {
+            HoldEnded?.Invoke(this);
         }
     }
 

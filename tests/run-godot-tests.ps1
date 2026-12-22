@@ -1,0 +1,26 @@
+param([string]$Godot = $env:GODOT_BIN)
+# Runs every tests/Godot/*Test.tscn headless. Set GODOT_BIN or pass -Godot with the Godot 4.3 .NET console executable.
+# Godot logs to stderr; 'Stop' would turn every log line into a terminating error in Windows PowerShell.
+$ErrorActionPreference = 'Continue'
+if (-not $Godot) { $Godot = 'C:\Godot_v4.3-stable_mono_win64\Godot_v4.3-stable_mono_win64_console.exe' }
+Push-Location (Split-Path $PSScriptRoot)
+try {
+    dotnet build PulseRonin.csproj --nologo -v q
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $failed = 0
+    foreach ($scene in Get-ChildItem tests/Godot -Filter '*Test.tscn') {
+        $output = & $Godot --headless --path . --fixed-fps 60 "tests/Godot/$($scene.Name)" 2>&1 | ForEach-Object { "$_" } | Out-String
+        # The dummy renderer's mesh_get_surface_count error is a known headless artifact (.junie/learnings.md).
+        $errors = $output -split "`n" | Where-Object { $_ -match 'ERROR|SCRIPT ERROR' -and $_ -notmatch 'Parameter "m" is null' }
+        if ($LASTEXITCODE -ne 0 -or $errors -or $output -notmatch 'PASS:') {
+            $failed++
+            Write-Host "FAIL $($scene.BaseName)" -ForegroundColor Red
+            Write-Host $output
+        } else {
+            Write-Host "PASS $($scene.BaseName)" -ForegroundColor Green
+        }
+    }
+    exit $failed
+} finally {
+    Pop-Location
+}

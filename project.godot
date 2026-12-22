@@ -21,6 +21,8 @@ Events="*res://scripts/core/Events.cs"
 GameState="*res://scripts/core/GameState.cs"
 SaveSystem="*res://scripts/core/SaveSystem.cs"
 Settings="*res://scripts/core/SettingsService.cs"
+MusicDirector="*res://scripts/audio/MusicDirector.cs"
+SfxPlayer="*res://scripts/audio/SfxPlayer.cs"
 
 [audio]
 

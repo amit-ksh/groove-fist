@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using PulseRonin.Core;
 
 namespace PulseRonin.Ui;
 
@@ -42,7 +43,7 @@ public partial class MainMenuController : Control
         var playButton = AddButton(content, "PLAY", StartGame);
         AddButton(content, "LEADERBOARD", OpenLeaderboard);
         AddButton(content, "SETTINGS", OpenSettings);
-        AddButton(content, "QUIT", () => GetTree().Quit());
+        AddButton(content, "QUIT", () => GetNode<GameState>("/root/GameState").Quit());
         playButton.GrabFocus();
     }
 
@@ -55,6 +56,7 @@ public partial class MainMenuController : Control
         }
 
         GetViewport().SetInputAsHandled();
+        UiStyle.PlayBack();
         if (_activePanel is SettingsPanel settingsPanel)
         {
             settingsPanel.Close();

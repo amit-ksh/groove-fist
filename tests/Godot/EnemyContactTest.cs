@@ -1,4 +1,7 @@
 using Godot;
+using PulseRonin.Audio;
+using PulseRonin.Audio.Core;
+using PulseRonin.Core;
 using PulseRonin.Gameplay;
 
 namespace PulseRonin.Tests;
@@ -7,6 +10,7 @@ public partial class EnemyContactTest : Node
 {
     private const double TimeoutSeconds = 12d;
     private const float ContactRadius = 0.95f;
+    private bool _finished;
 
     public override void _Ready()
     {
@@ -14,7 +18,7 @@ public partial class EnemyContactTest : Node
         var game = GetNode<GameController>("Game/GameController");
         var player = GetNode<Node3D>("Game/Player");
         var damage = GetNode<Control>("Game/DamageLayer/Damage");
-        var slash = GetNode<AudioStreamPlayer>("Game/CombatFeedback/Slash");
+        var sfx = GetNode<SfxPlayer>("/root/SfxPlayer");
         EnemyController? contacted = null;
         EnemyController? returned = null;
 
@@ -39,7 +43,7 @@ public partial class EnemyContactTest : Node
             {
                 Fail("First contact should cost exactly one life.");
             }
-            else if (!damage.Visible || slash.Playing || Engine.TimeScale != 1d)
+            else if (!damage.Visible || sfx.CountPlaying(SfxId.SlashLight) > 0 || Engine.TimeScale != 1d)
             {
                 Fail("Contact must flash damage, not play slash or slow time.");
             }
@@ -58,15 +62,31 @@ public partial class EnemyContactTest : Node
             }
             else if (enemy == returned)
             {
-                GD.Print("PASS: enemy contact, life loss and pooled collision restoration.");
-                GetTree().Quit();
+                Finish(0, "PASS: enemy contact, life loss and pooled collision restoration.");
             }
         };
     }
 
-    private void Fail(string reason)
+    private void Fail(string reason) => Finish(1, reason);
+
+    /// <summary>Reports once; the graceful quit takes a few frames in which later events must not report again.</summary>
+    private void Finish(int exitCode, string message)
     {
-        GD.PushError(reason);
-        GetTree().Quit(1);
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        if (exitCode == 0)
+        {
+            GD.Print(message);
+        }
+        else
+        {
+            GD.PushError(message);
+        }
+
+        GetNode<GameState>("/root/GameState").Quit(exitCode);
     }
 }

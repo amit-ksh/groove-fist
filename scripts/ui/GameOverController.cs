@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using Godot;
+using PulseRonin.Audio;
 using PulseRonin.Core;
 using PulseRonin.Gameplay.Core;
 
@@ -80,6 +81,16 @@ public partial class GameOverController : Control
 
     public void Present(RunState runState, long seed, double elapsedSeconds)
     {
+        var scores = _saveSystem.HighScores;
+        var isNewHighScore = runState.Score > 0 && (scores.Count == 0 || runState.Score > scores[0].Score);
+        GetNode<Label>("%Title").Text = isNewHighScore ? "NEW HIGH SCORE!" : "GAME OVER";
+        var music = GetNode<MusicDirector>("/root/MusicDirector");
+        music.PlayGameOver();
+        if (isNewHighScore)
+        {
+            music.PlayStinger(Stinger.NewHighScore);
+        }
+
         _runState = runState;
         _seed = seed;
         _scoreSaved = false;

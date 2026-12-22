@@ -1,4 +1,6 @@
 using Godot;
+using PulseRonin.Audio;
+using PulseRonin.Audio.Core;
 
 namespace PulseRonin.Ui;
 
@@ -44,8 +46,32 @@ public static class UiStyle
         button.AddThemeStyleboxOverride("hover", CreateButtonStyle(new Color(0.16f, 0.06f, 0.13f), Accent));
         button.AddThemeStyleboxOverride("pressed", CreateButtonStyle(new Color(0.22f, 0.07f, 0.16f), Accent));
         button.AddThemeStyleboxOverride("focus", CreateButtonStyle(new Color(0.09f, 0.045f, 0.1f), Text));
+        AddSounds(button);
         return button;
     }
+
+    /// <summary>Navigation and confirm sounds. Focus set by code (a menu opening) stays silent.</summary>
+    public static void AddSounds(Control control)
+    {
+        control.FocusEntered += () =>
+        {
+            if (IsNavigating())
+            {
+                SfxPlayer.Instance?.Play(SfxId.UiMove);
+            }
+        };
+        if (control is BaseButton button)
+        {
+            button.Pressed += () => SfxPlayer.Instance?.Play(SfxId.UiSelect);
+        }
+    }
+
+    public static void PlayBack() => SfxPlayer.Instance?.Play(SfxId.UiBack);
+
+    private static bool IsNavigating() =>
+        Input.IsActionPressed("ui_up") || Input.IsActionPressed("ui_down") ||
+        Input.IsActionPressed("ui_left") || Input.IsActionPressed("ui_right") ||
+        Input.IsActionPressed("ui_focus_next") || Input.IsActionPressed("ui_focus_prev");
 
     public static Label CreateLabel(string text, int fontSize, Color color, HorizontalAlignment alignment = HorizontalAlignment.Left)
     {
