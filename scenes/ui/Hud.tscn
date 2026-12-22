@@ -1,16 +1,18 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HudController.cs" id="1_hud"]
 
+[ext_resource type="FontFile" path="res://assets/fonts/RoninDisplay.ttf" id="9_display"]
+
 [sub_resource type="StyleBoxFlat" id="WaveTrack"]
-bg_color = Color(0.08, 0.04, 0.1, 1)
+bg_color = Color(0.06, 0.1, 0.12, 0.85)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="WaveFill"]
-bg_color = Color(1, 0.31, 0.847, 1)
+bg_color = Color(0.95, 0.76, 0.4, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -39,7 +41,7 @@ offset_left = 20.0
 offset_top = 14.0
 offset_right = 270.0
 offset_bottom = 52.0
-theme_override_colors/font_color = Color(1, 0.78, 0.87, 1)
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
 theme_override_font_sizes/font_size = 24
 text = "LIVES  ♥ ♥ ♥"
 
@@ -68,7 +70,7 @@ offset_top = 54.0
 offset_right = -20.0
 offset_bottom = 82.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.72, 0.86, 1)
+theme_override_colors/font_color = Color(0.95, 0.76, 0.4, 1)
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 text = "×1.0  STREAK 0"
@@ -83,7 +85,8 @@ offset_top = 12.0
 offset_right = 100.0
 offset_bottom = 42.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.62, 0.82, 1)
+theme_override_colors/font_color = Color(0.95, 0.76, 0.4, 1)
+theme_override_fonts/font = ExtResource("9_display")
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 text = "WAVE 1"
@@ -114,7 +117,8 @@ offset_top = 58.0
 offset_right = 300.0
 offset_bottom = 104.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.72, 0.86, 1)
+theme_override_colors/font_color = Color(0.95, 0.76, 0.4, 1)
+theme_override_fonts/font = ExtResource("9_display")
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 text = "WAVE 2"
@@ -133,7 +137,7 @@ offset_bottom = -84.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.85, 0.95, 0.93, 1)
-theme_override_colors/font_outline_color = Color(0.039, 0.031, 0.078, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.06, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "OVERDRIVE"
@@ -169,7 +173,7 @@ offset_right = 420.0
 offset_bottom = 172.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.97, 0.94, 0.97, 1)
-theme_override_colors/font_outline_color = Color(0.039, 0.031, 0.078, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.06, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1

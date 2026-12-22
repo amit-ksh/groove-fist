@@ -25,7 +25,8 @@
 | 21. Target-only combo tags | Done | `c802f1e` | Only the targeted enemy shows its combo tag; every other enemy is read by its attire colour. Compact tags and the overlap solver are gone: `TagLayout` now only keeps the one tag inside the screen margin, with a leader line when clamped. `AdvancedCombosTest` checks that exactly the target's tag shows with several enemies up. |
 | 22. Painterly look | Done | `c5700ce` | No more pixel pass or dither: the world renders cleanly and the painted feel comes from code-painted textures (cobbles, flagstones, brass rail, three steampunk storefronts, patina roofs, crystal lamps, crates, golden-hour sky; `tools/textures/build_textures.py`), a brass-inlaid plaza floor shader, and brush-broken warm/cool toon shading on the characters. UI uses Ronin Display (Cinzel Bold) for titles and Ronin Sans (Alegreya Sans Bold plus bold pad glyphs) for text. The target's tag is 1.6×. 8 enemies: 87 FPS at 720p; about 55 FPS at 1080p (see notes). |
 | 23. Rhythm combat | Done | `597a834` | Combo typing is replaced by original rhythm combat: `RhythmConductor` runs the game's own beat clock (128 BPM, 140 from wave 7, never derived from the music); a seeded `RhythmChart` schedules every enemy to reach the hero's ring on a beat or half-beat from one of 8 lanes; pressing that direction (two keys for a diagonal) is judged Perfect/Great/Good/Miss from the key-down time. Bruisers take two hits, Twins split into flanking Punks, Runners walk in fast, Phantoms must be let through, and the Warden steps round the ring between hits. Jacket colours name each lane's keys, and the brass ring pulses on the beat and lights the lane of an enemy within two beats. Combos, tags, targeting, lock-on, the action keys and the glyph-size/high-contrast options are gone. New `RhythmTest`; all 9 scene tests and 134 unit tests pass. |
-| 24. Painted animation and effects | Done | (this commit) | Hero and enemy animation steps on twos (manual AnimationTree/AnimationPlayer advance in 1/12 s steps), with new actions starting on the frame they fire. The slash becomes a brush-broken painted smear in teal and gold, sparks turn gold, and Perfect kills get an 80 ms warm impact frame (off with Reduce flashes). 8 enemies: 86 FPS at 720p, 70 FPS at 1080p (Intel UHD). |
+| 24. Painted animation and effects | Done | `5a2c4b0` | Hero and enemy animation steps on twos (manual AnimationTree/AnimationPlayer advance in 1/12 s steps), with new actions starting on the frame they fire. The slash becomes a brush-broken painted smear in teal and gold, sparks turn gold, and Perfect kills get an 80 ms warm impact frame (off with Reduce flashes). 8 enemies: 86 FPS at 720p, 70 FPS at 1080p (Intel UHD). |
+| 25. Title screen and UI | Done | (this commit) | An original logo (the brass beat ring with eight lane notches and a katana, RONIN RUMBLE in gold Cinzel-based serif, STRIKE ON THE BEAT) on a title screen with a vignette and a pulsing PRESS ANY KEY that reveals the menu. `UiStyle`, the HUD and Game Over move to parchment, gold and brass-framed deep teal, with the display serif for titles and the wave banner. Game Over lists Perfect/Great/Good counts. |
 
 ## Visual direction decisions
 
@@ -176,6 +177,11 @@
 - The hero keeps processing through the Game Over pause so the death animation still plays.
 - The impact frame is a CanvasLayer tint timed on real time, so hit-stop does not stretch it.
 - 1080p is back above 60 FPS (70) with the Step 22 changes (no bloom, 720-line render cap).
+## Step 25 decisions and known limits
+
+- The user's style reference was a well-known series poster. Its logo, emblem and characters are not used or imitated; the logo is built from this game's own beat ring, an OFL serif and original drawing.
+- The title shows once per launch (`MainMenuController._titleShown`); returning from a run lands on the menu. `ShowMenu()` is public so tools (`MenuCapture`) can reveal the menu without a key press.
+- Settings toggles still use Godot's default switch icons; restyling them would need custom icon textures.
 ## Verification of the finished build
 
 - `dotnet build RoninRumble.sln`: 0 warnings. `tests\run-tests.ps1`: 193/193 xUnit tests pass.

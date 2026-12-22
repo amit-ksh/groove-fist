@@ -28,6 +28,9 @@ public partial class MenuCapture : Node
             var main = GD.Load<PackedScene>("res://scenes/main/Main.tscn").Instantiate();
             AddChild(main);
             await Wait(0.8);
+            await Save("title");
+            main.GetNode<RoninRumble.Ui.MainMenuController>("MenuLayer/MainMenu").ShowMenu();
+            await Wait(0.5);
             await Save("menu");
             await Open(main, "PRACTICE", "practice");
             await Open(main, "LEADERBOARD", "leaderboard");

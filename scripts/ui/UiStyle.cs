@@ -6,9 +6,14 @@ namespace RoninRumble.Ui;
 
 public static class UiStyle
 {
-    public static readonly Color Text = new(0.98f, 0.94f, 0.98f);
-    public static readonly Color MutedText = new(0.82f, 0.75f, 0.84f);
-    public static readonly Color Accent = new(1f, 0.31f, 0.72f);
+    // ART_STYLE 11: parchment text, a gold accent, and deep-teal panels framed in brass.
+    public static readonly Color Text = new(0.96f, 0.92f, 0.84f);
+    public static readonly Color MutedText = new(0.76f, 0.74f, 0.68f);
+    public static readonly Color Accent = new(0.95f, 0.76f, 0.4f);
+    public static readonly Color Brass = new(0.72f, 0.55f, 0.3f);
+    public static readonly Color PanelFill = new(0.05f, 0.09f, 0.11f, 0.94f);
+    public static readonly Color ButtonFill = new(0.08f, 0.13f, 0.15f);
+    public static readonly Color ButtonHover = new(0.12f, 0.19f, 0.21f);
 
     /// <summary>Labels this size and up are titles and use the engraved display face (ART_STYLE section 11).</summary>
     public const int TitleSize = 28;
@@ -22,17 +27,17 @@ public static class UiStyle
         var panel = new PanelContainer { CustomMinimumSize = minimumSize };
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            BgColor = new Color(0.045f, 0.025f, 0.065f, 0.98f),
-            BorderColor = new Color(0.72f, 0.25f, 0.53f),
+            BgColor = PanelFill,
+            BorderColor = Brass,
             BorderWidthLeft = 2,
             BorderWidthTop = 2,
             BorderWidthRight = 2,
             BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 8,
-            CornerRadiusTopRight = 8,
-            CornerRadiusBottomLeft = 8,
-            CornerRadiusBottomRight = 8,
-            ShadowColor = new Color(0.02f, 0.008f, 0.024f, 0.75f),
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+            ShadowColor = new Color(0f, 0f, 0f, 0.55f),
             ShadowSize = 12
         });
         return panel;
@@ -47,12 +52,13 @@ public static class UiStyle
             FocusMode = Control.FocusModeEnum.All
         };
         button.AddThemeColorOverride("font_color", Text);
-        button.AddThemeColorOverride("font_hover_color", Text);
-        button.AddThemeColorOverride("font_pressed_color", Text);
-        button.AddThemeStyleboxOverride("normal", CreateButtonStyle(new Color(0.09f, 0.045f, 0.1f), new Color(0.72f, 0.25f, 0.53f)));
-        button.AddThemeStyleboxOverride("hover", CreateButtonStyle(new Color(0.16f, 0.06f, 0.13f), Accent));
-        button.AddThemeStyleboxOverride("pressed", CreateButtonStyle(new Color(0.22f, 0.07f, 0.16f), Accent));
-        button.AddThemeStyleboxOverride("focus", CreateButtonStyle(new Color(0.09f, 0.045f, 0.1f), Text));
+        button.AddThemeColorOverride("font_hover_color", Accent);
+        button.AddThemeColorOverride("font_focus_color", Accent);
+        button.AddThemeColorOverride("font_pressed_color", Accent);
+        button.AddThemeStyleboxOverride("normal", CreateButtonStyle(ButtonFill, Brass));
+        button.AddThemeStyleboxOverride("hover", CreateButtonStyle(ButtonHover, Accent));
+        button.AddThemeStyleboxOverride("pressed", CreateButtonStyle(ButtonHover, Accent));
+        button.AddThemeStyleboxOverride("focus", CreateButtonStyle(new Color(0f, 0f, 0f, 0f), Accent, 3));
         AddSounds(button);
         return button;
     }
@@ -74,6 +80,26 @@ public static class UiStyle
     }
 
     public static void PlayBack() => SfxPlayer.Instance?.Play(SfxId.UiBack);
+
+    public static void PlaySelect() => SfxPlayer.Instance?.Play(SfxId.UiSelect);
+
+    /// <summary>Darkens the screen edges behind a menu so the title and buttons sit in a pool of light.</summary>
+    public static TextureRect CreateVignette()
+    {
+        var gradient = new Gradient { Colors = new[] { new Color(0f, 0f, 0f, 0f), new Color(0.02f, 0.04f, 0.05f, 0.78f) }, Offsets = new[] { 0.35f, 1f } };
+        var vignette = new TextureRect
+        {
+            Name = "Vignette", MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            Texture = new GradientTexture2D
+            {
+                Gradient = gradient, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.45f),
+                FillTo = new Vector2(1.05f, 1.05f), Width = 256, Height = 256
+            }
+        };
+        vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return vignette;
+    }
 
     private static bool IsNavigating() =>
         Input.IsActionPressed("ui_up") || Input.IsActionPressed("ui_down") ||
@@ -108,8 +134,8 @@ public static class UiStyle
             MinValue = min, MaxValue = max, Step = step, Value = value,
             CustomMinimumSize = new Vector2(0, 28), FocusMode = Control.FocusModeEnum.All
         };
-        slider.AddThemeStyleboxOverride("slider", Track(new Color(0.2f, 0.1f, 0.22f)));
-        slider.AddThemeStyleboxOverride("grabber_area", Track(new Color(0.72f, 0.25f, 0.53f)));
+        slider.AddThemeStyleboxOverride("slider", Track(new Color(0.14f, 0.2f, 0.22f)));
+        slider.AddThemeStyleboxOverride("grabber_area", Track(Brass));
         slider.AddThemeStyleboxOverride("grabber_area_highlight", Track(Accent));
         return slider;
     }
@@ -147,27 +173,27 @@ public static class UiStyle
     {
         var dimmer = new ColorRect
         {
-            Color = new Color(0.025f, 0.012f, 0.035f, 0.84f),
+            Color = new Color(0.02f, 0.035f, 0.045f, 0.82f),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         dimmer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         return dimmer;
     }
 
-    private static StyleBoxFlat CreateButtonStyle(Color background, Color border)
+    private static StyleBoxFlat CreateButtonStyle(Color background, Color border, int borderWidth = 2)
     {
         return new StyleBoxFlat
         {
             BgColor = background,
             BorderColor = border,
-            BorderWidthLeft = 2,
-            BorderWidthTop = 2,
-            BorderWidthRight = 2,
-            BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 5,
-            CornerRadiusTopRight = 5,
-            CornerRadiusBottomLeft = 5,
-            CornerRadiusBottomRight = 5
+            BorderWidthLeft = borderWidth,
+            BorderWidthTop = borderWidth,
+            BorderWidthRight = borderWidth,
+            BorderWidthBottom = borderWidth,
+            CornerRadiusTopLeft = 3,
+            CornerRadiusTopRight = 3,
+            CornerRadiusBottomLeft = 3,
+            CornerRadiusBottomRight = 3
         };
     }
 }

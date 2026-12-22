@@ -113,6 +113,7 @@ public partial class GameOverController : Control
             $"BEST STREAK  {runState.BestStreak}\n" +
             $"WAVE REACHED  {runState.WaveReached}\n" +
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
+            $"PERFECT  {runState.Perfects}    GREAT  {runState.Greats}    GOOD  {runState.Goods}\n" +
             $"KILLS  {runState.Kills}\n" +
             $"TIME SURVIVED  {timeSurvived}";
         _statusLabel.Text = _setup.Assisted ? "ASSISTED run: marked Assisted and not saved to a leaderboard." : _setup.Mode switch
