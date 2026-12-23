@@ -14,6 +14,9 @@ public partial class GameState : Node
     /// <summary>Chosen by the menu (or Retry) before Game.tscn loads; read by the run's systems on start.</summary>
     public RunSetup Setup { get; set; } = RunSetup.Default;
 
+    /// <summary>The player who proved their password this session; their next saves skip the password. Never stored.</summary>
+    public string? SignedInPlayer { get; set; }
+
     private const ulong AudioReleaseMsec = 150;
 
     // A C#-scripted resource whose sub-resources are also C# scripts (DifficultyConfig and its stages) must outlive

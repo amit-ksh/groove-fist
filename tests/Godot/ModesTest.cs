@@ -26,7 +26,7 @@ public partial class ModesTest : Node
             await CheckCountdown();
             await CheckGameOverSave();
             _state.Setup = RunSetup.Default;
-            GD.Print("PASS: tutorial lessons and handover, countdown, Game Over save to the top 10.");
+            GD.Print("PASS: tutorial lessons and handover, countdown, Game Over login (new name, signed in, wrong and right password) and save to the top 10.");
             _state.Quit();
         }
         catch (Exception error)
@@ -82,6 +82,47 @@ public partial class ModesTest : Node
 
     private async Task CheckGameOverSave()
     {
+        const string over = "GameOverLayer/GameOver/CenterContainer/Panel/Content";
+        // A new name: the player creates a password and the score is saved under the new account.
+        var (game, nodes) = await EndRun();
+        Check(nodes.Name.Text.Length == 0 && game.GetNode<Control>($"{over}/NameRow").Visible, "A first Game Over asks for a name.");
+        nodes.Name.Text = "Tester";
+        nodes.Name.EmitSignal(LineEdit.SignalName.TextChanged, nodes.Name.Text);
+        Check(nodes.Password.Visible && nodes.PasswordLabel.Text.StartsWith("CREATE", StringComparison.Ordinal), "A new name must ask for a new password.");
+        nodes.Password.Text = "abc";
+        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_save.FindPlayer("Tester") is null && _save.HighScores.Count == 0, "A too-short password must not claim the name.");
+        nodes.Password.Text = "disco";
+        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_save.VerifyPlayer("TESTER", "disco") && _state.SignedInPlayer == "Tester", "Saving must claim the name and sign in.");
+        Check(_save.HighScores.Count == 1 && _save.HighScores[0].Name == "Tester", "The score must reach the top 10 under the account.");
+        Check(_save.Runs == 1, "The run must be counted at Game Over.");
+        await Close(game);
+
+        // The same session: signed in, so no password is asked.
+        (game, nodes) = await EndRun();
+        Check(nodes.Name.Text == "Tester" && !nodes.Password.Visible, "A signed-in player is not asked again.");
+        await Close(game);
+
+        // A later session: the name is taken, so its password is required.
+        _state.SignedInPlayer = null;
+        (game, nodes) = await EndRun();
+        Check(nodes.Name.Text == "Tester" && nodes.Password.Visible && nodes.PasswordLabel.Text == "PASSWORD", "A taken name asks for its password.");
+        nodes.Password.Text = "wrong";
+        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_save.HighScores.Count == 1 && _state.SignedInPlayer is null && nodes.Password.Text.Length == 0, "A wrong password must save nothing.");
+        nodes.Password.Text = "disco";
+        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_save.HighScores.Count == 2 && _state.SignedInPlayer == "Tester", "The right password signs in and saves.");
+        await Close(game);
+        var file = Godot.FileAccess.GetFileAsString(SaveFilePath());
+        Check(file.Contains("\"players\"", StringComparison.Ordinal) && !file.Contains("disco", StringComparison.Ordinal), "Only a password hash may reach the save file.");
+    }
+
+    private sealed record GameOverNodes(LineEdit Name, LineEdit Password, Label PasswordLabel, Button Save);
+
+    private async Task<(Node Game, GameOverNodes Nodes)> EndRun()
+    {
         var (game, spawner) = await Start(RunSetup.Endless() with { Countdown = false });
         var run = _state.CurrentRun;
         Clear(await Next(spawner));
@@ -91,15 +132,19 @@ public partial class ModesTest : Node
         }
 
         await Frame();
-        var over = "GameOverLayer/GameOver/CenterContainer/Panel/Content";
-        Check(game.GetNode<Control>($"{over}/NameRow").Visible, "A ranked Game Over must offer saving.");
-        game.GetNode<Button>($"{over}/ButtonRow/SaveScoreButton").EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.HighScores.Count == 1 && _save.HighScores[0].Score == run.Score, "The saved score must reach the top 10.");
-        Check(_save.Runs == 1, "The run must be counted at Game Over.");
+        return (game, new GameOverNodes(game.GetNode<LineEdit>("GameOverLayer/GameOver/%NameInput"), game.GetNode<LineEdit>("GameOverLayer/GameOver/%PasswordInput"),
+            game.GetNode<Label>("GameOverLayer/GameOver/%PasswordLabel"), game.GetNode<Button>("GameOverLayer/GameOver/%SaveScoreButton")));
+    }
+
+    private async Task Close(Node game)
+    {
         GetTree().Paused = false;
         game.QueueFree();
         await Frame();
     }
+
+    private static string SaveFilePath() =>
+        OS.GetCmdlineUserArgs().FirstOrDefault(argument => argument.StartsWith("save=", StringComparison.Ordinal))?[5..] ?? "user://save.json";
 
     private async Task<(Node Game, EnemySpawner Spawner)> Start(RunSetup setup)
     {

@@ -20,6 +20,10 @@ public sealed class SaveData
     public Leaderboard HighScores { get; private set; } = new();
     public bool TutorialDone { get; set; }
 
+    /// <summary>Step 34: registered players (salted password hashes) and the name to pre-fill at the next Game Over.</summary>
+    public PlayerAccounts Accounts { get; set; } = new();
+    public string? LastPlayer { get; set; }
+
     /// <summary>GDD 13.2: the lock-on hint shows once, the first time enemies crowd together.</summary>
     public bool TargetHintShown { get; set; }
     public int Runs { get; private set; }
@@ -29,6 +33,8 @@ public sealed class SaveData
     {
         HighScores = new Leaderboard(HighScores.Entries),
         TutorialDone = TutorialDone,
+        Accounts = new PlayerAccounts(Accounts.All),
+        LastPlayer = LastPlayer,
         TargetHintShown = TargetHintShown,
         Runs = Runs,
         TotalKills = TotalKills
@@ -46,6 +52,8 @@ public sealed class SaveData
         {
             ["version"] = 1,
             ["highScores"] = JsonSerializer.SerializeToNode(HighScores.Entries, JsonOptions),
+            ["players"] = JsonSerializer.SerializeToNode(Accounts.All, JsonOptions),
+            ["lastPlayer"] = LastPlayer,
             ["tutorialDone"] = TutorialDone,
             ["targetHintShown"] = TargetHintShown,
             ["stats"] = new JsonObject { ["runs"] = Runs, ["totalKills"] = TotalKills }
@@ -82,6 +90,10 @@ public sealed class SaveData
             }
 
             data.HighScores = ReadBoard(root, "highScores");
+            data.Accounts = ReadAccounts(root);
+            data.LastPlayer = root.TryGetProperty("lastPlayer", out var last) && last.ValueKind == JsonValueKind.String
+                ? PlayerAccounts.NormalizeName(last.GetString())
+                : null;
             data.TutorialDone = root.TryGetProperty("tutorialDone", out var done) && done.ValueKind == JsonValueKind.True;
             data.TargetHintShown = root.TryGetProperty("targetHintShown", out var hint) && hint.ValueKind == JsonValueKind.True;
             if (root.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object)
@@ -92,6 +104,31 @@ public sealed class SaveData
         }
 
         return data;
+    }
+
+    /// <summary>Each record is read on its own, so one damaged account never costs the others.</summary>
+    private static PlayerAccounts ReadAccounts(JsonElement root)
+    {
+        var accounts = new List<PlayerAccount>();
+        if (root.TryGetProperty("players", out var players) && players.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var record in players.EnumerateArray())
+            {
+                try
+                {
+                    if (record.ValueKind == JsonValueKind.Object &&
+                        record.Deserialize<PlayerAccount>(JsonOptions) is { Name: not null, Salt: not null, Hash: not null } account)
+                    {
+                        accounts.Add(account);
+                    }
+                }
+                catch (JsonException)
+                {
+                }
+            }
+        }
+
+        return new PlayerAccounts(accounts);
     }
 
     private static Leaderboard ReadBoard(JsonElement parent, string name)

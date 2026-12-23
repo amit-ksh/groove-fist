@@ -166,6 +166,7 @@ The game becomes **Ronin Rumble** (renamed Groove Fist in Step 33), with human c
 ### Step 34. Arcade player login and leaderboard
 - **User decision:** record players like an arcade cabinet: enter a name; if it is taken, enter its password, otherwise create one. Saved on this PC only (the user chose local over online).
 - Passwords stored as salted hashes, never in plain text. Scores belong to the signed-in player.
+- **Accept:** a new name claims an account with its password; a taken name needs the right password and a wrong one saves nothing; a signed-in player is not asked again in the same session; the save holds no plain-text password; all tests pass.
 
 ### Step 35. Crowd around the dance floor
 - **User decision:** people around the disco floor to make the club feel alive. Original low-poly dancers that never block the fight or the tags.
