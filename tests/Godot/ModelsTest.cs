@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Godot;
 using GrooveFist.Combos;
 using GrooveFist.Core;
+using GrooveFist.Fx;
 using GrooveFist.Gameplay;
 using GrooveFist.Gameplay.Core;
 using GrooveFist.Inputs;
@@ -16,7 +17,7 @@ public partial class ModelsTest : Node
         try
         {
             await CheckModels();
-            GD.Print("PASS: enemy models, attire tint, walk cycle, pooled reuse and hero animation states.");
+            GD.Print("PASS: enemy models, crowd, attire tint, walk cycle, pooled reuse and hero animation states.");
             GetNode<GameState>("/root/GameState").Quit();
         }
         catch (Exception error)
@@ -36,6 +37,7 @@ public partial class ModelsTest : Node
         var run = GetNode<GameState>("/root/GameState").CurrentRun;
         await Frames(2);
         Check(hero.CurrentState == "Idle", $"Hero should idle, not {hero.CurrentState}.");
+        await CheckCrowd(game.FindChild("Crowd", true, false) as Crowd);
 
         var enemy = await NextEnemy(spawner);
         var model = enemy.GetNode<Node3D>("Model");
@@ -74,6 +76,31 @@ public partial class ModelsTest : Node
         await Wait(0.2);
         Check(hero.CurrentState == "Death", $"Game over should play the death, not {hero.CurrentState}.");
         GetTree().Paused = false;
+    }
+
+    /// <summary>Every clubber stands outside the fight area and keeps dancing under the crowd's own clock.</summary>
+    private async Task CheckCrowd(Crowd? crowd)
+    {
+        Check(crowd is not null, "The arena has no crowd.");
+        Check(crowd!.GetChildCount() == Crowd.Capacity, $"Expected {Crowd.Capacity} clubbers, got {crowd.GetChildCount()}.");
+        var players = new AnimationPlayer[crowd.GetChildCount()];
+        var started = new double[players.Length];
+        for (var index = 0; index < players.Length; index++)
+        {
+            var person = crowd.GetChild<Node3D>(index);
+            var floor = new Vector2(person.GlobalPosition.X, person.GlobalPosition.Z);
+            Check(floor.Length() >= Crowd.MinDistance, $"{person.Name} stands in the fight area at {floor}.");
+            players[index] = person.GetNode<AnimationPlayer>("AnimationPlayer");
+            Check(players[index].IsPlaying(), $"{person.Name} is not dancing.");
+            started[index] = players[index].CurrentAnimationPosition;
+        }
+
+        await Frames(4);
+        for (var index = 0; index < players.Length; index++)
+        {
+            Check(!Mathf.IsEqualApprox(players[index].CurrentAnimationPosition, started[index]),
+                $"{players[index].GetParent().Name} froze on its first pose.");
+        }
     }
 
     private async Task<string> RecordStates(HeroAnimator hero, double timeoutSeconds)

@@ -30,7 +30,7 @@ Blender's GPL does not apply to its output).
 
 | Files | Source | Licence |
 |---|---|---|
-| `assets/models/*.glb` (hero, gremlin, dasher, brute, splitter, ghost, warden) | `tools/models/build_models.py` | Original, project-owned |
+| `assets/models/*.glb` (hero, gremlin, dasher, brute, splitter, ghost, warden, dancera, dancerb, dancerc) | `tools/models/build_models.py` | Original, project-owned |
 | `assets/models/club/*.glb` (walls, DJ booth, speakers, cabinets, bar, stools, booths, mirror ball, signs) | `tools/models/build_club.py` | Original, project-owned |
 
 ## Audio

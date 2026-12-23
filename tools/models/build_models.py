@@ -4,6 +4,7 @@ Run headless from the repo root:
 
     "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" -b -P tools/models/build_models.py
     ... -P tools/models/build_models.py -- --preview C:/some/folder   (also renders a look-check PNG per character)
+    ... -P tools/models/build_models.py -- --only dancer               (rebuilds only the matching builders)
 
 Characters are low-poly primitives with rigid skinning: each part is bound to one bone and all parts are joined
 into a single skinned mesh, so a character costs one draw per material. Material names are the contract with
@@ -245,7 +246,7 @@ class Body:
 
 
 def human(c, prefix="", x=0.0, s=1.0, g=1.0, shoulder=0.21, skin="Skin", torso=("AttireLeft", "AttireRight"),
-          sleeves=("AttireLeft", "AttireRight"), forearms=None, hands=None, legs="Jeans", feet="Boots", parent="root"):
+          sleeves=("AttireLeft", "AttireRight"), forearms=None, hands=None, legs="Jeans", feet="Boots", parent="root", eyes="Pupil"):
     """Adds the bones and body of one person and returns its Body. `forearms` and `hands` default to `skin`."""
     b = Body(prefix, x, s, g, shoulder * g)
     forearms = forearms or (skin, skin)
@@ -281,7 +282,7 @@ def human(c, prefix="", x=0.0, s=1.0, g=1.0, shoulder=0.21, skin="Skin", torso=(
     c.limb(b.n("head"), skin, (x, 0, b.neck_z + 0.07 * s), (x, 0, b.neck_z - 0.04 * s), 0.05 * g)
     c.part("sphere", b.n("head"), skin, (x, 0, b.head_z), (b.head_r * 0.92, b.head_r, b.head_r * 1.08), segments=10, rings=7)
     for ex in (-0.045 * s, 0.045 * s):  # Eyes: two dark pixels on the face.
-        c.part("box", b.n("head"), "Pupil", (x + ex, -b.head_r * 0.93, b.head_z + 0.01 * s),
+        c.part("box", b.n("head"), eyes, (x + ex, -b.head_r * 0.93, b.head_z + 0.01 * s),
                (0.032 * s, 0.02, 0.026 * s))
     return b
 
@@ -606,10 +607,147 @@ def warden():
     return c, "Cast", 0.36
 
 
+# ---------------------------------------------------------------- the crowd (Step 35)
+
+BEAT = 60 / 140  # The run music's tempo (AUDIO.md), so the crowd bounces on the beat.
+
+
+def held(bones_poses, times):
+    """{bone: [pose per time]} -> animate() keys; each pose is (rotation, location)."""
+    return {bone: [(t, rot, loc) for t, (rot, loc) in zip(times, poses)] for bone, poses in bones_poses.items()}
+
+
+def dance(c, b):
+    """Five looping club clips for one Body: Bounce, Arms, Sway, Point (the disco point) and Play (at a cabinet)."""
+    o = (0, 0, 0)
+    down, up = (0, -0.07, 0), o
+    # Bounce: knees dip on every beat, elbows bent, arms pumping in turn, a nod.
+    t = (0, BEAT / 2, BEAT, BEAT * 1.5, BEAT * 2)
+    c.animate("Bounce", BEAT * 2, held({
+        b.n("hips"): [(o, down), (o, up), (o, down), (o, up), (o, down)],
+        b.n("chest"): [((6, -10, 0), o), ((2, 0, 0), o), ((6, 10, 0), o), ((2, 0, 0), o), ((6, -10, 0), o)],
+        b.n("head"): [((12, 0, 0), o), ((0, 0, 0), o), ((12, 0, 0), o), ((0, 0, 0), o), ((12, 0, 0), o)],
+        b.n("thigh_l"): [((-20, 0, 0), o), ((-4, 0, 0), o), ((-20, 0, 0), o), ((-4, 0, 0), o), ((-20, 0, 0), o)],
+        b.n("thigh_r"): [((-20, 0, 0), o), ((-4, 0, 0), o), ((-20, 0, 0), o), ((-4, 0, 0), o), ((-20, 0, 0), o)],
+        b.n("shin_l"): [((34, 0, 0), o), ((6, 0, 0), o), ((34, 0, 0), o), ((6, 0, 0), o), ((34, 0, 0), o)],
+        b.n("shin_r"): [((34, 0, 0), o), ((6, 0, 0), o), ((34, 0, 0), o), ((6, 0, 0), o), ((34, 0, 0), o)],
+        b.n("upperarm_l"): [((-45, 0, -10), o), ((-10, 0, -10), o), ((5, 0, -10), o), ((-10, 0, -10), o), ((-45, 0, -10), o)],
+        b.n("upperarm_r"): [((5, 0, 10), o), ((-10, 0, 10), o), ((-45, 0, 10), o), ((-10, 0, 10), o), ((5, 0, 10), o)],
+        b.n("forearm_l"): [((-90, 0, 0), o)] * 5,
+        b.n("forearm_r"): [((-90, 0, 0), o)] * 5,
+    }, t))
+    # Arms: both hands up in a V, waving side to side, hips swaying, a small dip on each beat.
+    t = tuple(BEAT * k / 2 for k in range(9))
+    sway = [0.06, 0.0, -0.06, 0.0, 0.06, 0.0, -0.06, 0.0, 0.06]
+    wave = [-15, 0, 15, 0, -15, 0, 15, 0, -15]
+    c.animate("Arms", BEAT * 4, held({
+        b.n("hips"): [(o, (x, -0.04 if k % 2 == 0 else 0, 0)) for k, x in enumerate(sway)],
+        b.n("chest"): [((0, 0, -w * 0.4), o) for w in wave],
+        b.n("upperarm_l"): [((-160, 0, -25 + w), o) for w in wave],
+        b.n("upperarm_r"): [((-160, 0, 25 + w), o) for w in wave],
+        b.n("forearm_l"): [((-20, 0, 0), o)] * 9,
+        b.n("forearm_r"): [((-20, 0, 0), o)] * 9,
+        b.n("shin_l"): [((18 if k % 2 == 0 else 4, 0, 0), o) for k in range(9)],
+        b.n("shin_r"): [((18 if k % 2 == 0 else 4, 0, 0), o) for k in range(9)],
+        b.n("thigh_l"): [((-10 if k % 2 == 0 else -2, 0, 0), o) for k in range(9)],
+        b.n("thigh_r"): [((-10 if k % 2 == 0 else -2, 0, 0), o) for k in range(9)],
+    }, t))
+    # Sway: a side step each two beats, shoulders rolling, elbows bent and snapping.
+    t = (0, BEAT, BEAT * 2, BEAT * 3, BEAT * 4)
+    c.animate("Sway", BEAT * 4, held({
+        b.n("hips"): [(o, (0.09, 0, 0)), (o, (0.02, -0.05, 0)), (o, (-0.09, 0, 0)), (o, (-0.02, -0.05, 0)), (o, (0.09, 0, 0))],
+        b.n("chest"): [((4, 0, 8), o), ((6, 0, 0), o), ((4, 0, -8), o), ((6, 0, 0), o), ((4, 0, 8), o)],
+        b.n("head"): [((0, 0, -6), o), ((6, 0, 0), o), ((0, 0, 6), o), ((6, 0, 0), o), ((0, 0, -6), o)],
+        b.n("upperarm_l"): [((-30, 0, -15), o), ((-15, 0, -10), o), ((-35, 0, -20), o), ((-15, 0, -10), o), ((-30, 0, -15), o)],
+        b.n("upperarm_r"): [((-35, 0, 20), o), ((-15, 0, 10), o), ((-30, 0, 15), o), ((-15, 0, 10), o), ((-35, 0, 20), o)],
+        b.n("forearm_l"): [((-75, 0, 0), o), ((-95, 0, 0), o), ((-75, 0, 0), o), ((-95, 0, 0), o), ((-75, 0, 0), o)],
+        b.n("forearm_r"): [((-95, 0, 0), o), ((-75, 0, 0), o), ((-95, 0, 0), o), ((-75, 0, 0), o), ((-95, 0, 0), o)],
+        b.n("thigh_l"): [((-6, 0, -6), o), ((-14, 0, 0), o), ((-6, 0, 4), o), ((-14, 0, 0), o), ((-6, 0, -6), o)],
+        b.n("thigh_r"): [((-6, 0, -4), o), ((-14, 0, 0), o), ((-6, 0, 6), o), ((-14, 0, 0), o), ((-6, 0, -4), o)],
+        b.n("shin_l"): [((10, 0, 0), o), ((24, 0, 0), o), ((10, 0, 0), o), ((24, 0, 0), o), ((10, 0, 0), o)],
+        b.n("shin_r"): [((10, 0, 0), o), ((24, 0, 0), o), ((10, 0, 0), o), ((24, 0, 0), o), ((10, 0, 0), o)],
+    }, t))
+    # Point: right hand up to the mirror ball for two beats, then down across the body; left hand on the hip.
+    t = (0, BEAT * 0.25, BEAT * 1.75, BEAT * 2.25, BEAT * 3.75, BEAT * 4)
+    upr, dnr = ((-155, 0, 30), o), ((-35, 0, -35), o)
+    c.animate("Point", BEAT * 4, held({
+        b.n("upperarm_r"): [dnr, upr, upr, dnr, dnr, dnr],
+        b.n("forearm_r"): [((-10, 0, 0), o)] * 6,
+        b.n("upperarm_l"): [((10, 0, -40), o)] * 6,
+        b.n("forearm_l"): [((-100, 0, 0), o)] * 6,
+        b.n("hips"): [(o, (0.05, -0.05, 0)), (o, (-0.06, 0, 0)), (o, (-0.06, -0.05, 0)), (o, (0.06, 0, 0)),
+                       (o, (0.06, -0.05, 0)), (o, (0.05, -0.05, 0))],
+        b.n("chest"): [((0, 15, -6), o), ((0, -12, 8), o), ((0, -12, 8), o), ((0, 15, -6), o), ((0, 15, -6), o), ((0, 15, -6), o)],
+        b.n("head"): [((10, -10, 0), o), ((-15, 10, 0), o), ((-15, 10, 0), o), ((10, -10, 0), o), ((10, -10, 0), o), ((10, -10, 0), o)],
+        b.n("thigh_l"): [((-12, 0, 0), o)] * 6,
+        b.n("shin_l"): [((20, 0, 0), o)] * 6,
+    }, t))
+    # Play: hands on the controls, the right hand jiggling the stick, head bobbing.
+    t = (0, BEAT / 2, BEAT, BEAT * 1.5, BEAT * 2)
+    c.animate("Play", BEAT * 2, held({
+        b.n("chest"): [((14, 0, 0), o), ((10, 0, 0), o), ((14, 0, 0), o), ((10, 0, 0), o), ((14, 0, 0), o)],
+        b.n("head"): [((10, 0, 0), o), ((2, 0, 0), o), ((10, 0, 0), o), ((2, 0, 0), o), ((10, 0, 0), o)],
+        b.n("upperarm_l"): [((-50, 0, 10), o)] * 5,
+        b.n("upperarm_r"): [((-50, 0, -10), o), ((-58, 0, -4), o), ((-50, 0, -14), o), ((-58, 0, -6), o), ((-50, 0, -10), o)],
+        b.n("forearm_l"): [((-45, 0, 0), o), ((-52, 0, 0), o), ((-45, 0, 0), o), ((-52, 0, 0), o), ((-45, 0, 0), o)],
+        b.n("forearm_r"): [((-45, 0, 0), o), ((-38, 0, 0), o), ((-45, 0, 0), o), ((-38, 0, 0), o), ((-45, 0, 0), o)],
+        b.n("hips"): [(o, (0, -0.03, 0)), (o, o), (o, (0, -0.03, 0)), (o, o), (o, (0, -0.03, 0))],
+    }, t))
+
+
+# Clubbers wear one top colour on both sides and dark eyes from the hair material: every material is a draw call
+# (two with the outline), and twenty-odd of them dance at once.
+CLUBBER = dict(torso=("AttireLeft", "AttireLeft"), sleeves=("AttireLeft", "AttireLeft"), eyes="Hair")
+
+
+def dancer_a():
+    """Clubber with a big afro and hoop earrings. The top takes a party colour from the game."""
+    c = Character("DancerA")
+    c.bone("root", (0, 0, 0))
+    b = human(c, s=0.98, g=0.9, skin="SkinDark", legs="Track", feet="Sneaker", **CLUBBER)
+    r = b.head_r
+    c.part("sphere", "head", "Hair", (0, 0.1, b.head_z + 0.08), (r * 1.6, r * 1.35, r * 1.4), segments=10, rings=6)
+    for ex in (-1, 1):
+        c.part("torus", "head", "Trim", (ex * r * 0.98, 0, b.head_z - r * 0.55), (0.05, 0.05, 0.12), segments=8,
+               rotation=(0, 90, 0))
+    c.build()
+    dance(c, b)
+    return c, "Arms", 0.3
+
+
+def dancer_b():
+    """Clubber in an open-collar shirt with a gold chain and slicked hair."""
+    c = Character("DancerB")
+    c.bone("root", (0, 0, 0))
+    b = human(c, s=1.05, g=1.05, skin="Skin", legs="Jeans", feet="Boots", **CLUBBER)
+    hair_cap(c, b, top=0.02, back=0.03)
+    c.part("box", "chest", "Shirt", (0, -0.108, 1.36 * b.s), (0.1, 0.02, 0.12))  # The open collar.
+    c.part("torus", "chest", "Trim", (0, -0.02, 1.43 * b.s), (0.11, 0.11, 0.2), segments=10, rotation=(18, 0, 0))
+    c.build()
+    dance(c, b)
+    return c, "Point", 0.3
+
+
+def dancer_c():
+    """Clubber in a backwards cap, track pants and white sneakers."""
+    c = Character("DancerC")
+    c.bone("root", (0, 0, 0))
+    b = human(c, s=0.94, g=0.95, skin="SkinTan", legs="Track", feet="Sneaker", **CLUBBER)
+    hair_cap(c, b, top=0.03)
+    c.part("box", "head", "Sneaker", (0, 0.1, b.head_z + 0.06), (0.11, 0.08, 0.025))
+    c.build()
+    dance(c, b)
+    return c, "Bounce", 0.25
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     preview = argv[argv.index("--preview") + 1] if "--preview" in argv else None
-    for build in (hero, gremlin, dasher, brute, splitter, ghost, warden):
+    # "--only dancer" rebuilds just the builders whose names contain the word, leaving the other GLBs untouched.
+    only = argv[argv.index("--only") + 1] if "--only" in argv else ""
+    for build in (hero, gremlin, dasher, brute, splitter, ghost, warden, dancer_a, dancer_b, dancer_c):
+        if only not in build.__name__:
+            continue
         reset()
         character, action, at = build()
         character.export()

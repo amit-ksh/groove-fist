@@ -170,6 +170,8 @@ The game becomes **Ronin Rumble** (renamed Groove Fist in Step 33), with human c
 
 ### Step 35. Crowd around the dance floor
 - **User decision:** people around the disco floor to make the club feel alive. Original low-poly dancers that never block the fight or the tags.
+- Three original clubbers with beat-timed dance clips and a cabinet-playing clip; a seeded crowd placed outside the enemies' spawn circle (round the floor, at the cabinets, by the bar), in softer party colours than the enemies' key colours.
+- **Accept:** the crowd shows on the title screen and in runs at 720p and 1080p without covering a tag, a fighter or the HUD; no clubber stands within the fight area and every one keeps dancing (ModelsTest); the eight-enemy benchmark stays at 60 FPS at 1080p; all tests pass.
 
 ### Step 36. Disco soundtrack pass
 - **User decision:** "music can be improved, give some disco vibes". Rework the tracks toward a real disco groove (four-on-the-floor with open hats, octave bass, strings and brass stabs) while keeping the layers and loudness rules.

@@ -60,6 +60,9 @@ public static class RenderFeatures
                         }
 
                         break;
+                    case "crowd":
+                        game.GetNode<Node3D>("Arena/Club/Crowd").QueueFree();
+                        break;
                     case "walls":
                         game.GetNode<Node3D>("Arena/Club/Walls").Visible = false;
                         break;
