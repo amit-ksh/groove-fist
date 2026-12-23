@@ -263,19 +263,154 @@ def disco_kick(level=1.0):
     return np.tanh((body + click) * 1.5) * level
 
 
+# ---------------------------------------------------------------- disco instruments
+
+def ramp_saw(freq):
+    """Band-limited (polyBLEP) saw that follows a per-sample frequency, for slides, vibrato and detuned ensembles."""
+    dt = np.clip(freq / SR, 1e-6, 0.5)
+    phase = (np.cumsum(dt) + RNG.uniform()) % 1.0
+    out = 2 * phase - 1
+    low = phase < dt
+    x = phase[low] / dt[low]
+    out[low] -= 2 * x - x * x - 1
+    high = phase > 1 - dt
+    x = (phase[high] - 1) / dt[high]
+    out[high] -= x * x + 2 * x + 1
+    return out
+
+
+def filter_sweep(signal, t, bright, dark, speed):
+    """A filter envelope on the cheap: crossfades a bright and a dark copy as the note decays."""
+    opening = np.exp(-t * speed)
+    return lowpass(signal, bright) * opening + lowpass(signal, dark) * (1 - opening)
+
+
+def disco_bass(note, seconds, level=1.0):
+    """Fingered synth bass: a plucky filtered saw over a sine sub, the octave-jumping disco bass."""
+    t = times(seconds + 0.02)
+    f = midi(note)
+    tone = filter_sweep(ramp_saw(np.full(len(t), f)), t, 2400, 500, 14) + 0.9 * np.sin(2 * np.pi * f * t)
+    return np.tanh(tone * 1.3) * env(t, 0.003, 0.18, 0.55, seconds, 0.02) * level
+
+
+def rhodes(notes, seconds, level=1.0):
+    """Electric piano chord: FM sine tines with a bell attack that mellows as it rings, and a slow tremolo."""
+    t = times(seconds + 0.25)
+    out = np.zeros_like(t)
+    for note in notes:
+        f = midi(note)
+        index = 0.25 + 1.4 * np.exp(-t * 9)
+        out += np.sin(2 * np.pi * f * t + index * np.sin(2 * np.pi * f * t))
+        out += 0.12 * np.sin(2 * np.pi * f * 7.0 * t) * np.exp(-t * 40)  # The tine's metallic ping.
+    tremolo = 1 + 0.12 * np.sin(2 * np.pi * 4.5 * t)
+    return out / len(notes) * tremolo * env(t, 0.002, 0.9, 0.35, seconds, 0.22) * level
+
+
+def ensemble(note, length, detune=0.0035, voices=4, vibrato=0.0035, glide_from=None):
+    """Detuned saws with a slow shared vibrato: one note of a string or brass section."""
+    t = np.arange(length) / SR
+    f = np.full(length, midi(note))
+    if glide_from is not None:
+        f = midi(glide_from) * (midi(note) / midi(glide_from)) ** np.clip(t / (length / SR), 0, 1)
+    f = f * (1 + vibrato * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.3, 0, 1))
+    spread = np.linspace(-detune, detune, voices)
+    return sum(ramp_saw(f * (1 + d)) for d in spread) / voices
+
+
+def strings(notes, seconds, level=1.0, attack=0.12):
+    """Disco string section: a warm detuned ensemble that swells in and rings out."""
+    t = times(seconds + 0.35)
+    out = sum(ensemble(note, len(t)) for note in notes) / max(len(notes), 1)
+    out = bandpass(out, 250, 4800)
+    return out * env(t, attack, 0.6, 0.85, seconds, 0.3) * level
+
+
+def string_rise(note, seconds, level=1.0):
+    """The classic disco string run: an octave glissando up into the next phrase, swelling as it climbs."""
+    t = times(seconds)
+    out = sum(ensemble(n, len(t), glide_from=n - 12) for n in (note, note + 7, note + 12)) / 3
+    # It peaks right on the downbeat, then a 30 ms fade hands over to the phrase without a click.
+    return bandpass(out, 300, 6000) * np.clip(t / seconds, 0, 1) ** 1.5 * np.clip((seconds - t) / 0.03, 0, 1) * level
+
+
+def brass(notes, seconds, level=1.0):
+    """Brass stab: bright saws that scoop up into pitch and close down fast, like a horn section's hit."""
+    t = times(seconds + 0.08)
+    out = np.zeros_like(t)
+    for note in notes:
+        scoop = note - 0.6 * np.exp(-t * 45)
+        f = midi(69) * 2 ** ((scoop - 69) / 12)
+        out += sum(ramp_saw(f * (1 + d)) for d in (-0.003, 0.0, 0.003)) / 3
+    out = filter_sweep(out / len(notes), t, 5200, 1400, 10)
+    return np.tanh(out * 1.6) * env(t, 0.012, 0.12, 0.6, seconds, 0.07) * level
+
+
+def disco_lead(note, seconds, level=1.0, slide_from=None):
+    """The hook voice: a brassy synth lead (two saws and a pulse) with a slide in and a delayed vibrato."""
+    t = times(seconds + 0.06)
+    target = midi(note)
+    start = midi(slide_from) if slide_from is not None else target
+    f = target + (start - target) * np.exp(-t * 50)
+    f = f * (1 + 0.006 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - 0.18) / 0.2, 0, 1))
+    tone = ramp_saw(f * 0.998) + ramp_saw(f * 1.002) + 0.5 * np.sign(ramp_saw(f))
+    tone = filter_sweep(tone / 2.5, t, min(9000, target * 7), min(4000, target * 3), 8)
+    return tone * env(t, 0.008, 0.3, 0.75, seconds, 0.06) * level
+
+
+def guitar(notes, seconds, level=1.0):
+    """Funk rhythm guitar: a bright, quickly damped chord strum."""
+    t = times(seconds + 0.03)
+    out = np.zeros_like(t)
+    for i, note in enumerate(notes):
+        delay = int(i * 0.004 * SR)  # A downstroke: strings sound a few milliseconds apart.
+        f = midi(note)
+        pluck = np.zeros_like(t)
+        pluck[delay:] = sum(np.sin(2 * np.pi * k * f * t[: len(t) - delay]) * 0.7 ** k for k in range(1, 6))
+        out += pluck
+    out = bandpass(out / len(notes), 500, 4200)
+    return out * env(t, 0.002, 0.05, 0.4, seconds, 0.02) * level
+
+
+def scratch(level=1.0):
+    """A muted 'chicken scratch': strings damped by the fretting hand, all pick and no pitch."""
+    t = times(0.05)
+    return bandpass(RNG.standard_normal(len(t)), 900, 3800) * np.exp(-t * 90) * 0.5 * level
+
+
+def tambourine(level=1.0):
+    t = times(0.16)
+    jingle = highpass(RNG.standard_normal(len(t)), 7000) * (1 + 0.6 * np.sin(2 * np.pi * 9000 * t))
+    return jingle * np.exp(-t * 32) * 0.35 * level
+
+
+def hat(level=1.0, open_hat=False):
+    """Hi-hat: metallic square partials over bright noise; the open hat rings on to the next beat."""
+    t = times(0.32 if open_hat else 0.06)
+    metal = sum(np.sign(np.sin(2 * np.pi * f * t)) for f in (205.3, 304.4, 369.6, 522.7, 540.0, 800.0))
+    out = highpass(metal / 6 * 0.5 + RNG.standard_normal(len(t)) * 0.6, 7000)
+    return out * np.exp(-t * (9 if open_hat else 70)) * 0.5 * level
+
+
+def snare(level=1.0):
+    t = times(0.24)
+    body = np.sin(2 * np.pi * (185 + 60 * np.exp(-t * 30)) * t) * np.exp(-t * 22)
+    rattle = bandpass(RNG.standard_normal(len(t)), 1500, 9000) * np.exp(-t * 18)
+    return (body * 0.7 + rattle * 0.8) * level
+
+
 # ---------------------------------------------------------------- music
 
-# Original bright arcade material in the style the user asked for (an upbeat major-key arcade track), under a
-# four-on-the-floor disco beat for the disco arena: I - V - vi - IV, then I - V - IV - V, one bar per chord.
+# Original material: a bright disco groove in F major with an arcade hook. One bar per chord, I - V - vi - IV,
+# then I - V - IV - V. Each bar has the bass root and an electric-piano voicing with the disco sevenths and ninths.
 F_MAJOR_BARS = [
-    (41, [65, 69, 72]),  # F
-    (36, [64, 67, 72]),  # C
-    (38, [62, 65, 69]),  # Dm
-    (34, [62, 65, 70]),  # Bb
-    (41, [65, 69, 72]),  # F
-    (36, [64, 67, 72]),  # C
-    (34, [62, 65, 70]),  # Bb
-    (36, [64, 67, 72]),  # C
+    (41, [60, 64, 65, 69]),  # Fmaj7
+    (36, [60, 62, 64, 67]),  # Cadd9
+    (38, [60, 62, 65, 69]),  # Dm7
+    (34, [58, 62, 65, 69]),  # Bbmaj7
+    (41, [60, 64, 65, 69]),  # Fmaj7
+    (36, [60, 62, 64, 67]),  # Cadd9
+    (34, [58, 62, 65, 69]),  # Bbmaj7
+    (36, [59, 62, 65, 67]),  # G7/C: the dominant pull back to F
 ]
 
 # The hook: (bar, beat, note, beats). Eight bars over F_MAJOR_BARS.
@@ -291,105 +426,123 @@ HOOK = [
     (7, 0, 76, 1.5), (7, 1.5, 74, 0.5), (7, 2, 76, 0.5), (7, 2.5, 79, 0.5), (7, 3, 72, 1),
 ]
 
+# Bass line per bar: (beat, octave up, beats). Root and octave on the eighths with a sixteenth pickup, the disco bounce.
+BASS = [(0, 0, 0.4), (0.5, 12, 0.4), (1, 0, 0.4), (1.5, 12, 0.4), (2, 0, 0.4), (2.5, 12, 0.4), (3, 0, 0.3),
+        (3.5, 12, 0.2), (3.75, 7, 0.2)]
 
-def disco_beat(buffer, track, bar, hard):
-    """Kick on every beat, snare (and claps when hard) on 2 and 4, open hats on the off-beats."""
+# Electric piano comp per bar: (beat, beats). Pushed, syncopated chords.
+COMP = [(0, 0.9), (1.5, 0.4), (2.5, 0.4), (3.5, 0.9)]
+
+
+def disco_drums(buffer, track, bar, hard):
+    """Kick on every beat, snare and clap on 2 and 4, open hats on the off-beats, tambourine sixteenths."""
     for beat in range(4):
-        add(buffer, disco_kick(0.5), track.at(bar, beat))
-        add(buffer, chip_hat(0.55, open_hat=True), track.at(bar, beat + 0.5))
+        add(buffer, disco_kick(0.55), track.at(bar, beat))
+        add(buffer, hat(0.4, open_hat=True), track.at(bar, beat + 0.5))
     for beat in (1, 3):
-        add(buffer, chip_snare(0.35), track.at(bar, beat))
-        if hard:
-            add(buffer, clap(0.5), track.at(bar, beat))
-    for sixteenth in range(16 if hard else 8):
-        step = sixteenth / (4 if hard else 2)
-        if step % 0.5:
-            add(buffer, chip_hat(0.3), track.at(bar, step))
-    if bar % 8 == 7:  # A snare fill into the loop point.
+        add(buffer, snare(0.32), track.at(bar, beat))
+        add(buffer, clap(0.45 if hard else 0.3), track.at(bar, beat))
+    for sixteenth in range(16):
+        accent = 1.0 if sixteenth % 2 else 0.55
+        add(buffer, tambourine(accent * (0.32 if hard else 0.24)), track.at(bar, sixteenth / 4))
+        if hard and sixteenth % 2:
+            add(buffer, hat(0.25), track.at(bar, sixteenth / 4))
+    if bar % 8 == 7:  # A snare fill into the next phrase.
         for sixteenth in range(12, 16):
-            add(buffer, chip_snare(0.2 + 0.05 * (sixteenth - 12)), track.at(bar, sixteenth / 4))
+            add(buffer, snare(0.18 + 0.05 * (sixteenth - 12)), track.at(bar, sixteenth / 4))
 
 
 def run_track(bpm, bars, shift, hard):
-    """Three stems of one loop. Base carries a quiet run alone; Drive adds the beat and arps; Peak adds the hook."""
+    """Three stems of one loop. Base carries a quiet run alone; Drive adds the band; Peak adds the hook and horns."""
     track = Track(bpm, bars)
     base, drive, peak = track.buffer(), track.buffer(), track.buffer()
     for bar in range(bars):
-        root, triad = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
-        root, triad = root + shift, [n + shift for n in triad]
-        # Base: octave-bouncing disco bass and off-beat chord stabs.
-        for eighth in range(8):
-            note = root + (12 if eighth % 2 else 0)
-            add(base, chip_bass(note, track.beat / 2 * 0.8, 0.5), track.at(bar, eighth / 2))
-        for beat in range(4):
-            for note in triad:
-                add(base, chip_arp(note, track.beat * 0.3, 0.2, 0.5), track.at(bar, beat + 0.5))
-        add(base, chip_hat(0.25), track.at(bar, 1))
-        add(base, chip_hat(0.25), track.at(bar, 3))
+        root, chord = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
+        root, chord = root + shift, [n + shift for n in chord]
 
-        # Drive: the disco beat and a rippling arpeggio (32nds when hard, 16ths otherwise).
-        disco_beat(drive, track, bar, hard)
-        arp = triad + [n + 12 for n in triad]
-        steps = 32 if hard else 16
-        order = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1] if hard else [0, 1, 2, 3, 2, 1]
+        # Base: the bass, the electric piano and a soft string bed, with a hat tick to keep time.
+        for beat, octave, length in BASS:
+            add(base, disco_bass(root + octave, length * track.beat, 0.45), track.at(bar, beat))
+        for beat, length in COMP:
+            add(base, rhodes(chord, length * track.beat, 0.6), track.at(bar, beat))
+        add(base, strings([n + 12 for n in chord[1:]], 4 * track.beat * 0.96, 0.1, attack=0.3), track.at(bar))
+        for beat in range(4):
+            add(base, hat(0.22), track.at(bar, beat + 0.5))
+
+        # Drive: the full disco kit, sixteenth-note funk guitar and the arcade arpeggio sparkling on top.
+        disco_drums(drive, track, bar, hard)
+        for sixteenth in range(16):
+            step = sixteenth / 4
+            if sixteenth in (2, 6, 10, 14) or (hard and sixteenth in (7, 15)):
+                add(drive, guitar([n + 12 for n in chord], track.beat * 0.2, 0.42), track.at(bar, step))
+            else:
+                add(drive, scratch(0.55 if sixteenth % 2 else 0.35), track.at(bar, step))
+        arp = [chord[1], chord[2], chord[3], chord[1] + 12, chord[3], chord[2]]
+        steps = 16 if hard else 8
         for step in range(steps):
-            add(drive, chip_arp(arp[order[step % len(order)]] + 12, track.beat * 4 / steps * 0.9, 0.22),
+            add(drive, chip_arp(arp[step % len(arp)] + 12, track.beat * 4 / steps * 0.8, 0.1),
                 track.at(bar, step * 4 / steps))
 
-    # Peak: the hook, then (second eight bars) the hook again with a third-below harmony; an octave up when hard.
+        # Peak: brass stabs on the push into every other bar, and a string run into each eight-bar phrase.
+        if bar % 2 == 1:
+            add(peak, brass([n + 12 for n in chord[1:]], track.beat * 0.35, 0.3), track.at(bar, 3.5))
+        if bar % 8 == 7:
+            add(peak, string_rise(root + 36, track.beat * 4, 0.22), track.at(bar))
+
+    # Peak: the hook on the synth lead, doubled an octave up by the strings; the second time with a harmony a third below.
     lift = 12 if hard else 0
     for repeat in range(bars // 8):
         for bar, beat, note, length in HOOK:
             at = track.at(repeat * 8 + bar, beat)
-            add(peak, chip_lead(note + shift + lift, length * track.beat * 0.92, 0.5,
-                                slide_from=note + shift + lift - 1 if length >= 1 else None), at)
+            pitch = note + shift + lift
+            seconds = length * track.beat * 0.92
+            add(peak, disco_lead(pitch, seconds, 0.42, slide_from=pitch - 1 if length >= 1 else None), at)
+            add(peak, strings([pitch + 12], seconds, 0.12, attack=0.03), at)
             if repeat % 2 == 1:
-                harmony = note + shift + lift - (4 if note % 12 in (5, 0, 7) else 3)
-                add(peak, chip_lead(harmony, length * track.beat * 0.92, 0.25, duty=0.5), at)
-            # A quiet echo an eighth later, the classic chip "delay".
-            add(peak, chip_lead(note + shift + lift, length * track.beat * 0.6, 0.12, duty=0.125), at + track.beat / 2)
+                harmony = pitch - (4 if note % 12 in (5, 0, 7) else 3)
+                add(peak, disco_lead(harmony, seconds, 0.2), at)
 
-    base = reverb(base, 0.8, 0.12, 5000)
-    drive = reverb(drive, 0.6, 0.08, 6000)
-    peak = reverb(peak, 1.2, 0.18, 6000)
+    base = reverb(base, 1.0, 0.14, 5000)
+    drive = reverb(drive, 0.6, 0.08, 7000)
+    peak = reverb(peak, 1.4, 0.2, 6000)
     # Mastered at -2 dB: the Music bus compressor (-6 dB, 2:1) only catches the loudest peaks, so the four-on-the-floor
     # kick never pumps the mix down and each added layer makes the music louder.
-    return master_stems([base * 1.4, drive * 1.5, peak * 0.95], -2.0)
+    return master_stems([base * 1.2, drive * 1.5, peak * 1.9], -2.0)
 
 
 def menu_track():
-    """Title loop: the same chords at a relaxed 112 BPM, a soft arp, bass and a light disco pulse; no hook."""
+    """Title loop: the same chords at a relaxed 112 BPM: bass, electric piano, strings and a light disco pulse."""
     track = Track(112, 16)
     out = track.buffer()
     for bar in range(track.bars):
-        root, triad = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
+        root, chord = F_MAJOR_BARS[bar % len(F_MAJOR_BARS)]
         for beat in range(4):
-            add(out, chip_bass(root + (12 if beat % 2 else 0), track.beat * 0.85, 0.45), track.at(bar, beat))
-            add(out, disco_kick(0.35), track.at(bar, beat))
-            add(out, chip_hat(0.25, open_hat=True), track.at(bar, beat + 0.5))
-        pattern = [triad[0], triad[1], triad[2], triad[0] + 12, triad[2], triad[1]]
-        for eighth in range(8):
-            add(out, chip_arp(pattern[eighth % len(pattern)] + 12, track.beat * 0.45, 0.25, 0.25),
-                track.at(bar, eighth / 2))
-        if bar % 4 == 0:
-            add(out, chip_lead(triad[2] + 12, track.beat * 3.5, 0.18, duty=0.5), track.at(bar))
-    out = reverb(out, 1.6, 0.25, 4500)
+            add(out, disco_bass(root + (12 if beat % 2 else 0), track.beat * 0.7, 0.45), track.at(bar, beat))
+            add(out, disco_kick(0.3), track.at(bar, beat))
+            add(out, hat(0.35, open_hat=True), track.at(bar, beat + 0.5))
+        for beat in (1, 3):
+            add(out, clap(0.2), track.at(bar, beat))
+        for beat, length in COMP:
+            add(out, rhodes(chord, length * track.beat, 0.4), track.at(bar, beat))
+        add(out, strings([n + 12 for n in chord[1:]], 4 * track.beat * 0.96, 0.16, attack=0.4), track.at(bar))
+        if bar % 4 == 3:
+            add(out, string_rise(root + 36, track.beat * 4, 0.12), track.at(bar))
+    out = reverb(out, 1.6, 0.22, 4500)
     return master_stems([out], -2.0)[0]
 
 
 def gameover_track():
-    """A slow, wistful chip loop in D minor (the relative minor): vi - IV - I - V."""
+    """A slow, wistful loop in D minor (the relative minor): vi - IV - I - V on electric piano and strings."""
     track = Track(80, 8)
     out = track.buffer()
-    chords = [(38, [62, 65, 69]), (34, [62, 65, 70]), (41, [65, 69, 72]), (36, [64, 67, 72])]
+    chords = [(38, [60, 62, 65, 69]), (34, [58, 62, 65, 69]), (41, [60, 64, 65, 69]), (36, [59, 62, 64, 67])]
     for bar in range(track.bars):
-        root, triad = chords[(bar // 2) % len(chords)]
+        root, chord = chords[(bar // 2) % len(chords)]
         if bar % 2 == 0:
-            add(out, chip_bass(root, track.beat * 7.6, 0.4), track.at(bar))
+            add(out, disco_bass(root, track.beat * 7.6, 0.3), track.at(bar))
+            add(out, strings([n + 12 for n in chord[1:]], track.beat * 7.6, 0.2, attack=0.8), track.at(bar))
         for eighth in range(8):
-            add(out, chip_arp(triad[eighth % 3] + 12, track.beat * 0.9, 0.18, 0.5), track.at(bar, eighth / 2))
-        add(out, chip_lead(triad[2] + 12, track.beat * 3.6, 0.2, duty=0.5, slide_from=triad[2] + 10),
-            track.at(bar, 0))
+            add(out, rhodes([chord[eighth % 4] + 12], track.beat * 1.2, 0.22), track.at(bar, eighth / 2))
     out = lowpass(reverb(out, 2.4, 0.35, 3500), 5000)
     return master_stems([out], -3.0)[0]
 

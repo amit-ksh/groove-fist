@@ -3,17 +3,18 @@
 The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **not** synced to or generated from music. The music only reacts to game state through intensity layers.
 
 ## 1. Music direction
-- **Genre (Step 31, user decision):** bright, upbeat arcade chiptune over a four-on-the-floor disco beat, for the retro arcade disco arena. Reference: an upbeat major-key arcade track the user supplied ("atlasaudio - arcade game", not shipped and not copied): a fast arcade tempo, F major, bright (spectral centroid near 2.9 kHz). All material is original: pulse-wave leads, triangle bass, rippling arpeggios, sample-and-hold noise drums.
+- **Genre (Step 36, user decision "give some disco vibes"):** a real disco groove with an arcade sparkle, for the retro arcade disco arena. Four-on-the-floor kick, snare and clap on 2 and 4, open hats on the off-beats and tambourine sixteenths; an octave-bouncing fingered synth bass; electric piano comping seventh and ninth chords; a detuned string section that pads, doubles the hook and runs up into each phrase; brass stabs; sixteenth-note funk guitar (muted scratches and chord strums); a brassy synth lead for the hook, with the chiptune arpeggio from Step 31 kept quietly on top. All material is original and synthesized from code.
+- **History (Step 31):** the first club soundtrack was arcade chiptune over a disco beat, after an upbeat major-key arcade track the user supplied ("atlasaudio - arcade game", not shipped and not copied). Step 36 keeps its tempo, keys, chords and hook and replaces the chip instruments in the music with disco ones; the stingers stay chiptune.
 - **Tempo and key:** run A 140 BPM in F major; run B 150 BPM, a step up in G major. Menu 112 BPM, game over 80 BPM in D minor. 4/4. Tracks loop seamlessly.
-- **Mood:** happy and driving, getting busier (32nd-note arps, claps, the hook an octave up) as the run speeds up.
+- **Mood:** happy and driving, getting busier (louder claps and tambourine, sixteenth hats, extra guitar pushes, a faster arp, the hook an octave up) as the run speeds up.
 
 ## 2. Track list
 | ID | Use | Length | Structure |
 |---|---|---|---|
-| `mus_menu` | main menu, leaderboard | 34 s loop | soft chip arps, bass, light disco pulse |
+| `mus_menu` | main menu, leaderboard | 34 s loop | relaxed disco: bass, electric piano, strings with a run every 4 bars, light kick, hats and claps |
 | `mus_run_a` | in-game, until speed 70% (7:00) | 27 s loop (16 bars) | 3 stems (see section 3) |
 | `mus_run_b` | in-game, from speed 70% (crossfade) | 26 s loop (16 bars) | 3 stems, faster, busier, a step higher |
-| `mus_gameover` | game-over screen | 24 s loop | slow, wistful chip arps in the relative minor |
+| `mus_gameover` | game-over screen | 24 s loop | slow, wistful electric-piano arpeggios over strings in the relative minor |
 | `stinger_unlock` | a new combo kind joins the run | 1.9 s | quick chip up-run into a held chord and kick |
 | `stinger_milestone` | streak 10/25/50/100 | 1.4 s | two chip stabs, a "level up" |
 | `stinger_newhighscore` | new high score | 3 s | two-octave chip fanfare and sparkle arps |
@@ -23,9 +24,9 @@ The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **no
 
 ## 3. Adaptive layering (no music analysis)
 In-game tracks are made of **stems that share the exact same length and tempo**:
-1. **Base:** octave-bouncing disco bass, off-beat chord stabs, light hats (always playing)
-2. **Drive:** the disco beat and rippling arpeggios (fade in at speed 15%, 1:30)
-3. **Peak:** the chip hook, with a harmony and echo on its second pass (fade in at speed 35%, about 3:30, or during Overdrive)
+1. **Base:** octave-bouncing disco bass, syncopated electric piano, a soft string bed, light hats (always playing)
+2. **Drive:** the disco kit, funk guitar and the arcade arpeggio (fade in at speed 15%, 1:30)
+3. **Peak:** the hook on the synth lead doubled by strings, with a harmony on its second pass, brass stabs and string runs (fade in at speed 35%, about 3:30, or during Overdrive)
 
 Implementation: Godot 4.3 `AudioStreamSynchronized` plays all stems in sync, and `MusicDirector.cs` changes per-stem volume with tweens (0.8 s fade). Overdrive adds a low-pass on the **Music** bus (cutoff to 900 Hz) plus pitch 0.95 for a slow-mo feel. At 1 life, the Peak layer drops and a heartbeat SFX loop fades in.
 

@@ -175,6 +175,8 @@ The game becomes **Ronin Rumble** (renamed Groove Fist in Step 33), with human c
 
 ### Step 36. Disco soundtrack pass
 - **User decision:** "music can be improved, give some disco vibes". Rework the tracks toward a real disco groove (four-on-the-floor with open hats, octave bass, strings and brass stabs) while keeping the layers and loudness rules.
+- New synthesized instruments in `tools/audio/generate_audio.py` (fingered synth bass, electric piano, string section and runs, brass, funk guitar, tambourine, hats, snare, synth lead); run A/B, menu and game over regenerated; tempo, keys, chords, hook, stems and stingers kept.
+- **Accept:** every stem of a track has the same length and loops without a click; the Drive layer makes the run music louder in game (AudioTest, at least 1.1x) and Peak adds level again offline; all tests pass.
 ---
 
 ## Hackathon timeline (example 48 h)
