@@ -12,8 +12,6 @@ public partial class GameOverController : Control
 {
     private Label _statsLabel = null!;
     private LineEdit _nameInput = null!;
-    private LineEdit _passwordInput = null!;
-    private Label _passwordLabel = null!;
     private GameState _gameState = null!;
     private Button _saveScoreButton = null!;
     private Button _retryButton = null!;
@@ -26,6 +24,7 @@ public partial class GameOverController : Control
     private int _survivedSeconds;
     private bool _scoreSaved;
     private bool _restarting;
+    private bool _confirming;
     private RunSetup _setup = RunSetup.Default;
     private Control _nameRow = null!;
 
@@ -34,8 +33,6 @@ public partial class GameOverController : Control
         ProcessMode = ProcessModeEnum.Always;
         _statsLabel = GetNode<Label>("%StatsLabel");
         _nameInput = GetNode<LineEdit>("%NameInput");
-        _passwordInput = GetNode<LineEdit>("%PasswordInput");
-        _passwordLabel = GetNode<Label>("%PasswordLabel");
         _gameState = GetNode<GameState>("/root/GameState");
         _saveScoreButton = GetNode<Button>("%SaveScoreButton");
         _retryButton = GetNode<Button>("%RetryButton");
@@ -52,13 +49,11 @@ public partial class GameOverController : Control
 
         UiStyle.AddGlow(GetNode<Label>("%Title"), UiStyle.Accent, 12);
         UiStyle.StyleLineEdit(_nameInput);
-        UiStyle.StyleLineEdit(_passwordInput);
         _saveScoreButton.Pressed += SaveScore;
         _retryButton.Pressed += Retry;
         _menuButton.Pressed += ReturnToMenu;
         _nameInput.TextSubmitted += OnNameSubmitted;
         _nameInput.TextChanged += OnNameChanged;
-        _passwordInput.TextSubmitted += OnPasswordSubmitted;
         Hide();
     }
 
@@ -91,11 +86,6 @@ public partial class GameOverController : Control
         {
             _nameInput.TextSubmitted -= OnNameSubmitted;
             _nameInput.TextChanged -= OnNameChanged;
-        }
-
-        if (_passwordInput is not null)
-        {
-            _passwordInput.TextSubmitted -= OnPasswordSubmitted;
         }
     }
 
@@ -134,9 +124,8 @@ public partial class GameOverController : Control
         _survivedSeconds = (int)Math.Max(0d, elapsedSeconds);
         _scoreSaved = false;
         _restarting = false;
-        _nameInput.Editable = _passwordInput.Editable = _setup.Ranked;
-        _nameInput.Text = _gameState.SignedInPlayer ?? _saveSystem.LastPlayer ?? string.Empty;
-        _passwordInput.Text = string.Empty;
+        _nameInput.Editable = _setup.Ranked;
+        _nameInput.Text = _gameState.SessionPlayer ?? _saveSystem.LastPlayer ?? string.Empty;
         _saveScoreButton.Disabled = !_setup.Ranked;
         _nameRow.Visible = _setup.Ranked;
         _statsLabel.Text =
@@ -147,7 +136,7 @@ public partial class GameOverController : Control
             $"TIME SURVIVED  {RunClock.Format(elapsedSeconds)}";
         if (_setup.Ranked)
         {
-            UpdateLogin();
+            UpdateName();
         }
         else
         {
@@ -160,40 +149,44 @@ public partial class GameOverController : Control
         FocusNextField();
     }
 
-    private enum Login
+    private enum Player
     {
         InvalidName,
-        SignedIn,
+        Session,
         Existing,
         New
     }
 
-    /// <summary>Step 34: a taken name asks for its password, a new one asks the player to create one.</summary>
-    private Login CurrentLogin()
+    /// <summary>A name already saved on this PC is the same player, so adding a score to it is confirmed first.</summary>
+    private Player CurrentPlayer()
     {
-        var name = PlayerAccounts.NormalizeName(_nameInput.Text);
-        var registered = _saveSystem.FindPlayer(name);
-        return name is null ? Login.InvalidName
-            : registered is not null && string.Equals(registered, _gameState.SignedInPlayer, StringComparison.OrdinalIgnoreCase) ? Login.SignedIn
-            : registered is not null ? Login.Existing
-            : Login.New;
+        var saved = _saveSystem.FindPlayer(_nameInput.Text);
+        return PlayerRoster.NormalizeName(_nameInput.Text) is null ? Player.InvalidName
+            : saved is not null && string.Equals(saved, _gameState.SessionPlayer, StringComparison.OrdinalIgnoreCase) ? Player.Session
+            : saved is not null ? Player.Existing
+            : Player.New;
     }
 
-    private void UpdateLogin()
+    private void UpdateName()
     {
-        var login = CurrentLogin();
-        var name = PlayerAccounts.NormalizeName(_nameInput.Text);
-        _passwordLabel.Visible = _passwordInput.Visible = login is Login.Existing or Login.New;
-        _passwordLabel.Text = login == Login.New
-            ? $"CREATE A PASSWORD ({PlayerAccounts.MinPasswordLength}-{PlayerAccounts.MaxPasswordLength} CHARACTERS)"
-            : "PASSWORD";
-        Status(login switch
+        var saved = _saveSystem.FindPlayer(_nameInput.Text);
+        _confirming = false;
+        _saveScoreButton.Text = "SAVE SCORE";
+        switch (CurrentPlayer())
         {
-            Login.InvalidName => "Enter a player name to save this score.",
-            Login.SignedIn => $"Signed in as {_saveSystem.FindPlayer(name)}. Save to the local top 10.",
-            Login.Existing => $"{_saveSystem.FindPlayer(name)} is taken: enter its password.",
-            _ => $"New player: create a password to claim {name}."
-        });
+            case Player.InvalidName:
+                Status("Enter a player name to save this score.");
+                break;
+            case Player.Session:
+                Status($"Playing as {saved}. Save to the local top 10.");
+                break;
+            case Player.Existing:
+                Status($"{saved} already exists: this score will be saved to {saved}.");
+                break;
+            default:
+                Status($"New player: SAVE to add {PlayerRoster.NormalizeName(_nameInput.Text)}.");
+                break;
+        }
     }
 
     private void FocusNextField()
@@ -202,13 +195,9 @@ public partial class GameOverController : Control
         {
             _retryButton.GrabFocus();
         }
-        else if (CurrentLogin() == Login.InvalidName)
+        else if (CurrentPlayer() == Player.InvalidName)
         {
             _nameInput.GrabFocus();
-        }
-        else if (_passwordInput.Visible && _passwordInput.Text.Length == 0)
-        {
-            _passwordInput.GrabFocus();
         }
         else
         {
@@ -222,44 +211,6 @@ public partial class GameOverController : Control
         _statusLabel.AddThemeColorOverride("font_color", error ? UiStyle.Pink : UiStyle.Cyan);
     }
 
-    /// <summary>Checks or claims the name; returns the registered display name, or null with the reason shown.</summary>
-    private string? SignIn()
-    {
-        var name = PlayerAccounts.NormalizeName(_nameInput.Text);
-        switch (CurrentLogin())
-        {
-            case Login.InvalidName:
-                Status("Name must be 3 to 10 characters.", true);
-                _nameInput.GrabFocus();
-                return null;
-            case Login.SignedIn:
-                return _saveSystem.FindPlayer(name);
-            case Login.Existing:
-                if (_saveSystem.VerifyPlayer(name, _passwordInput.Text))
-                {
-                    return _saveSystem.FindPlayer(name);
-                }
-
-                Status($"Wrong password for {_saveSystem.FindPlayer(name)}.", true);
-                _passwordInput.Clear();
-                _passwordInput.GrabFocus();
-                return null;
-            default:
-                switch (_saveSystem.RegisterPlayer(name, _passwordInput.Text))
-                {
-                    case RegisterResult.Created:
-                        return _saveSystem.FindPlayer(name);
-                    case RegisterResult.InvalidPassword:
-                        Status($"Password must be {PlayerAccounts.MinPasswordLength} to {PlayerAccounts.MaxPasswordLength} characters.", true);
-                        _passwordInput.GrabFocus();
-                        return null;
-                    default:
-                        Status("Could not save the new player. Check the disk and try again.", true);
-                        return null;
-                }
-        }
-    }
-
     private void SaveScore()
     {
         if (_scoreSaved || _runState is null || !_setup.Ranked)
@@ -267,49 +218,50 @@ public partial class GameOverController : Control
             return;
         }
 
-        if (SignIn() is not { } player)
+        var current = CurrentPlayer();
+        if (current == Player.InvalidName)
         {
+            Status("Name must be 3 to 10 characters.", true);
+            _nameInput.GrabFocus();
             return;
         }
 
-        _gameState.SignedInPlayer = player;
-        _saveSystem.SetLastPlayer(player);
+        if (current == Player.Existing && !_confirming)
+        {
+            // First press on a name someone already saved under: ask before adding this score to that player.
+            _confirming = true;
+            _saveScoreButton.Text = "YES, SAVE";
+            Status($"{_saveSystem.FindPlayer(_nameInput.Text)} already exists. Save this score to {_saveSystem.FindPlayer(_nameInput.Text)}?", true);
+            _saveScoreButton.GrabFocus();
+            return;
+        }
+
+        var player = _saveSystem.FindPlayer(_nameInput.Text) ?? PlayerRoster.NormalizeName(_nameInput.Text)!;
+        if (!_saveSystem.RecordPlayer(player))
+        {
+            Status("Could not save. Check the disk and try again.", true);
+            return;
+        }
+
+        _gameState.SessionPlayer = player;
         _nameInput.Text = player;
-        _passwordInput.Text = string.Empty;
-        _passwordLabel.Hide();
-        _passwordInput.Hide();
         _nameInput.Editable = false;
-        // The name is already validated by SignIn, so the entry cannot throw.
+        // The name is validated above, so the entry cannot throw.
         var entry = new LeaderboardEntry(player, _runState.Score, _survivedSeconds, _runState.BestStreak,
             DateTimeOffset.UtcNow, _seed, false);
         _scoreSaved = true;
+        _saveScoreButton.Text = "SAVE SCORE";
         _saveScoreButton.Disabled = true;
         Status(_saveSystem.TrySubmitScore(entry)
             ? $"SCORE SAVED FOR {player.ToUpperInvariant()}"
-            : $"Signed in as {player}. This score did not make the top 10.");
+            : $"Saved as {player}. This score did not make the top 10.");
         UpdateLeaderboard();
         _retryButton.GrabFocus();
     }
 
-    /// <summary>Enter on the name moves on to the password when one is needed, otherwise saves.</summary>
-    private void OnNameSubmitted(string text)
-    {
-        if (_passwordInput.Visible && _passwordInput.Text.Length == 0)
-        {
-            _passwordInput.GrabFocus();
-            return;
-        }
+    private void OnNameSubmitted(string text) => SaveScore();
 
-        SaveScore();
-    }
-
-    private void OnPasswordSubmitted(string text) => SaveScore();
-
-    private void OnNameChanged(string text)
-    {
-        _passwordInput.Text = string.Empty;
-        UpdateLogin();
-    }
+    private void OnNameChanged(string text) => UpdateName();
 
     private void UpdateLeaderboard()
     {

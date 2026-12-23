@@ -83,43 +83,43 @@ public partial class ModesTest : Node
     private async Task CheckGameOverSave()
     {
         const string over = "GameOverLayer/GameOver/CenterContainer/Panel/Content";
-        // A new name: the player creates a password and the score is saved under the new account.
+        // A new name: one press saves the score and adds the player.
         var (game, nodes) = await EndRun();
         Check(nodes.Name.Text.Length == 0 && game.GetNode<Control>($"{over}/NameRow").Visible, "A first Game Over asks for a name.");
+        Check(game.FindChild("PasswordInput", true, false) is null, "There is no password field any more.");
         nodes.Name.Text = "Tester";
         nodes.Name.EmitSignal(LineEdit.SignalName.TextChanged, nodes.Name.Text);
-        Check(nodes.Password.Visible && nodes.PasswordLabel.Text.StartsWith("CREATE", StringComparison.Ordinal), "A new name must ask for a new password.");
-        nodes.Password.Text = "abc";
+        Check(nodes.Status.Text.StartsWith("New player", StringComparison.Ordinal), $"A new name must say so, not '{nodes.Status.Text}'.");
         nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.FindPlayer("Tester") is null && _save.HighScores.Count == 0, "A too-short password must not claim the name.");
-        nodes.Password.Text = "disco";
-        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.VerifyPlayer("TESTER", "disco") && _state.SignedInPlayer == "Tester", "Saving must claim the name and sign in.");
-        Check(_save.HighScores.Count == 1 && _save.HighScores[0].Name == "Tester", "The score must reach the top 10 under the account.");
+        Check(_save.FindPlayer("TESTER") == "Tester" && _state.SessionPlayer == "Tester", "Saving must add the player.");
+        Check(_save.HighScores.Count == 1 && _save.HighScores[0].Name == "Tester", "The score must reach the top 10 under the name.");
         Check(_save.Runs == 1, "The run must be counted at Game Over.");
         await Close(game);
 
-        // The same session: signed in, so no password is asked.
+        // The same session: the name is pre-filled and saves without a confirmation.
         (game, nodes) = await EndRun();
-        Check(nodes.Name.Text == "Tester" && !nodes.Password.Visible, "A signed-in player is not asked again.");
+        Check(nodes.Name.Text == "Tester" && nodes.Status.Text.StartsWith("Playing as Tester", StringComparison.Ordinal), "This session's player is not asked again.");
+        nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(_save.HighScores.Count == 2, "This session's player saves in one press.");
         await Close(game);
 
-        // A later session: the name is taken, so its password is required.
-        _state.SignedInPlayer = null;
+        // A later session: the name exists, so the first press asks to confirm and only the second saves.
+        _state.SessionPlayer = null;
         (game, nodes) = await EndRun();
-        Check(nodes.Name.Text == "Tester" && nodes.Password.Visible && nodes.PasswordLabel.Text == "PASSWORD", "A taken name asks for its password.");
-        nodes.Password.Text = "wrong";
+        nodes.Name.Text = "tester";
+        nodes.Name.EmitSignal(LineEdit.SignalName.TextChanged, nodes.Name.Text);
+        Check(nodes.Status.Text.StartsWith("Tester already exists", StringComparison.Ordinal), $"An existing name must say so, not '{nodes.Status.Text}'.");
         nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.HighScores.Count == 1 && _state.SignedInPlayer is null && nodes.Password.Text.Length == 0, "A wrong password must save nothing.");
-        nodes.Password.Text = "disco";
+        Check(_save.HighScores.Count == 2 && nodes.Save.Text == "YES, SAVE", "An existing name must confirm before saving.");
         nodes.Save.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.HighScores.Count == 2 && _state.SignedInPlayer == "Tester", "The right password signs in and saves.");
+        Check(_save.HighScores.Count == 3 && _save.HighScores.All(entry => entry.Name == "Tester") && _state.SessionPlayer == "Tester",
+            "Confirming saves to the existing player under its saved casing.");
         await Close(game);
         var file = Godot.FileAccess.GetFileAsString(SaveFilePath());
-        Check(file.Contains("\"players\"", StringComparison.Ordinal) && !file.Contains("disco", StringComparison.Ordinal), "Only a password hash may reach the save file.");
+        Check(file.Contains("\"players\"", StringComparison.Ordinal) && !file.Contains("hash", StringComparison.Ordinal), "The save keeps names only.");
     }
 
-    private sealed record GameOverNodes(LineEdit Name, LineEdit Password, Label PasswordLabel, Button Save);
+    private sealed record GameOverNodes(LineEdit Name, Label Status, Button Save);
 
     private async Task<(Node Game, GameOverNodes Nodes)> EndRun()
     {
@@ -132,8 +132,8 @@ public partial class ModesTest : Node
         }
 
         await Frame();
-        return (game, new GameOverNodes(game.GetNode<LineEdit>("GameOverLayer/GameOver/%NameInput"), game.GetNode<LineEdit>("GameOverLayer/GameOver/%PasswordInput"),
-            game.GetNode<Label>("GameOverLayer/GameOver/%PasswordLabel"), game.GetNode<Button>("GameOverLayer/GameOver/%SaveScoreButton")));
+        return (game, new GameOverNodes(game.GetNode<LineEdit>("GameOverLayer/GameOver/%NameInput"),
+            game.GetNode<Label>("GameOverLayer/GameOver/%StatusLabel"), game.GetNode<Button>("GameOverLayer/GameOver/%SaveScoreButton")));
     }
 
     private async Task Close(Node game)

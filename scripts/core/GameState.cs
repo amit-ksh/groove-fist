@@ -14,8 +14,8 @@ public partial class GameState : Node
     /// <summary>Chosen by the menu (or Retry) before Game.tscn loads; read by the run's systems on start.</summary>
     public RunSetup Setup { get; set; } = RunSetup.Default;
 
-    /// <summary>The player who proved their password this session; their next saves skip the password. Never stored.</summary>
-    public string? SignedInPlayer { get; set; }
+    /// <summary>Who saved a score this session; their next saves skip the "already exists" confirmation. Never stored.</summary>
+    public string? SessionPlayer { get; set; }
 
     private const ulong AudioReleaseMsec = 150;
 

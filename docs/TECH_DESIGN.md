@@ -117,14 +117,14 @@ public sealed class ComboGenerator {
 ```json
 { "version": 1,
   "highScores": [{ "name": "AMI", "score": 123450, "survived": 312, "bestStreak": 77, "date": "2026-12-20", "seed": 12345, "assisted": false }],
-  "players": [{ "name": "Amit", "salt": "<base64, 16 bytes>", "hash": "<base64 PBKDF2-SHA256, 32 bytes>", "iterations": 100000 }],
+  "players": ["Amit", "Neo"],
   "lastPlayer": "Amit",
   "unlocks": ["trail_cyan", "trail_gold"],
   "stats": { "runs": 42, "totalKills": 3100 } }
 ```
 Written atomically: write `save.tmp`, then rename.
 
-**Players (Step 34):** arcade-cabinet accounts on this PC only (`PlayerAccounts`). A name (3–10 characters, compared case-insensitively) is claimed by the first player who sets a 4–32 character password for it; passwords are kept only as a per-player random salt and a PBKDF2-SHA256 hash (100,000 iterations), compared in constant time. `GameState.SignedInPlayer` remembers who proved their password this session (never stored); `lastPlayer` only pre-fills the name. Damaged player records are dropped one by one, never costing the top 10.
+**Players (Step 34, revised):** names only, on this PC (`PlayerRoster`), no passwords. A name (3–10 characters, compared case-insensitively, saved with its first casing) joins the roster the first time a score is saved under it; names already on the top 10 count too. Saving to a name that already exists asks for confirmation first, except for `GameState.SessionPlayer`, who saved this session (never stored); `lastPlayer` pre-fills the name. Step 34 player records with password hashes load as their names only, and the hashes are dropped on the next save.
 
 ## 11. Performance targets
 - 60 FPS at 1080p on integrated graphics (Iris Xe class), with 8 enemies and full VFX.

@@ -187,7 +187,7 @@ Pause (Esc) → Resume / Restart / Settings / Quit to menu
 - **Bottom edge:** a compact legend maps the eight coloured symbols to the current keyboard or gamepad labels.
 
 ### 12.2 Game Over screen
-Shows final score (counts up), best streak, accuracy %, combos cleared by type, time survived, and "NEW HIGH SCORE!" if it applies. Saving asks for a player name (3–10 characters), arcade style: a taken name asks for its password, a new one asks the player to create one (4–32 characters), and the player stays signed in until the game closes (Step 34, saved on this PC only). Retry is instant with **R / A button** (under 1 s back into the game).
+Shows final score (counts up), best streak, accuracy %, combos cleared by type, time survived, and "NEW HIGH SCORE!" if it applies. Saving asks for a player name (3–10 characters), arcade style, with no password: a new name is added as a player, and a name that already exists asks "already exists, save this score to it?" before saving (YES, SAVE). The same player is not asked again until the game closes (Step 34, saved on this PC only). Retry is instant with **R / A button** (under 1 s back into the game).
 
 ## 13. Onboarding (first run)
 1. A 30-second interactive tutorial before the first run: one Gremlin with `J`, then `← J`, then `[J+K]`. Text explains each.

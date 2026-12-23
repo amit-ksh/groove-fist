@@ -20,8 +20,8 @@ public sealed class SaveData
     public Leaderboard HighScores { get; private set; } = new();
     public bool TutorialDone { get; set; }
 
-    /// <summary>Step 34: registered players (salted password hashes) and the name to pre-fill at the next Game Over.</summary>
-    public PlayerAccounts Accounts { get; set; } = new();
+    /// <summary>The players known on this PC (names only) and the name to pre-fill at the next Game Over.</summary>
+    public PlayerRoster Players { get; set; } = new();
     public string? LastPlayer { get; set; }
 
     /// <summary>GDD 13.2: the lock-on hint shows once, the first time enemies crowd together.</summary>
@@ -33,7 +33,7 @@ public sealed class SaveData
     {
         HighScores = new Leaderboard(HighScores.Entries),
         TutorialDone = TutorialDone,
-        Accounts = new PlayerAccounts(Accounts.All),
+        Players = new PlayerRoster(Players.All),
         LastPlayer = LastPlayer,
         TargetHintShown = TargetHintShown,
         Runs = Runs,
@@ -52,7 +52,7 @@ public sealed class SaveData
         {
             ["version"] = 1,
             ["highScores"] = JsonSerializer.SerializeToNode(HighScores.Entries, JsonOptions),
-            ["players"] = JsonSerializer.SerializeToNode(Accounts.All, JsonOptions),
+            ["players"] = JsonSerializer.SerializeToNode(Players.All, JsonOptions),
             ["lastPlayer"] = LastPlayer,
             ["tutorialDone"] = TutorialDone,
             ["targetHintShown"] = TargetHintShown,
@@ -90,9 +90,9 @@ public sealed class SaveData
             }
 
             data.HighScores = ReadBoard(root, "highScores");
-            data.Accounts = ReadAccounts(root);
+            data.Players = ReadPlayers(root, data.HighScores);
             data.LastPlayer = root.TryGetProperty("lastPlayer", out var last) && last.ValueKind == JsonValueKind.String
-                ? PlayerAccounts.NormalizeName(last.GetString())
+                ? PlayerRoster.NormalizeName(last.GetString())
                 : null;
             data.TutorialDone = root.TryGetProperty("tutorialDone", out var done) && done.ValueKind == JsonValueKind.True;
             data.TargetHintShown = root.TryGetProperty("targetHintShown", out var hint) && hint.ValueKind == JsonValueKind.True;
@@ -106,29 +106,35 @@ public sealed class SaveData
         return data;
     }
 
-    /// <summary>Each record is read on its own, so one damaged account never costs the others.</summary>
-    private static PlayerAccounts ReadAccounts(JsonElement root)
+    /// <summary>
+    /// Player names, each read on its own so a damaged record never costs the others. Step 34 saved objects with a
+    /// password hash; only their name is kept. Names on the top 10 count as players too.
+    /// </summary>
+    private static PlayerRoster ReadPlayers(JsonElement root, Leaderboard board)
     {
-        var accounts = new List<PlayerAccount>();
+        var names = new List<string?>();
         if (root.TryGetProperty("players", out var players) && players.ValueKind == JsonValueKind.Array)
         {
             foreach (var record in players.EnumerateArray())
             {
-                try
+                if (record.ValueKind == JsonValueKind.String)
                 {
-                    if (record.ValueKind == JsonValueKind.Object &&
-                        record.Deserialize<PlayerAccount>(JsonOptions) is { Name: not null, Salt: not null, Hash: not null } account)
-                    {
-                        accounts.Add(account);
-                    }
+                    names.Add(record.GetString());
                 }
-                catch (JsonException)
+                else if (record.ValueKind == JsonValueKind.Object && record.TryGetProperty("name", out var name) &&
+                         name.ValueKind == JsonValueKind.String)
                 {
+                    names.Add(name.GetString());
                 }
             }
         }
 
-        return new PlayerAccounts(accounts);
+        foreach (var entry in board.Entries)
+        {
+            names.Add(entry.Name);
+        }
+
+        return new PlayerRoster(names);
     }
 
     private static Leaderboard ReadBoard(JsonElement parent, string name)

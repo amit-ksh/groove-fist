@@ -19,26 +19,13 @@ public partial class SaveSystem : Node
     public int Runs => _data.Runs;
     public string? LastPlayer => _data.LastPlayer;
 
-    /// <summary>The registered display name for <paramref name="name"/>, or null if nobody has claimed it.</summary>
-    public string? FindPlayer(string? name) => _data.Accounts.Find(name);
+    /// <summary>The saved display name for <paramref name="name"/>, or null if no one has played under it yet.</summary>
+    public string? FindPlayer(string? name) => _data.Players.Find(name);
 
-    public bool VerifyPlayer(string? name, string? password) => _data.Accounts.Verify(name, password);
-
-    /// <summary>Claims a new name; kept only once it is on disk.</summary>
-    public RegisterResult RegisterPlayer(string? name, string? password)
+    /// <summary>Adds the player if new and pre-fills their name next time; returns false if the save failed.</summary>
+    public bool RecordPlayer(string name) => Update(data =>
     {
-        var result = RegisterResult.InvalidName;
-        var saved = Update(data =>
-        {
-            result = data.Accounts.Register(name, password);
-            return result == RegisterResult.Created;
-        });
-        return result == RegisterResult.Created && !saved ? RegisterResult.SaveFailed : result;
-    }
-
-    public void SetLastPlayer(string name) => Update(data =>
-    {
-        data.LastPlayer = name;
+        data.LastPlayer = data.Players.Add(name) ?? data.LastPlayer;
         return true;
     });
 

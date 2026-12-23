@@ -84,9 +84,14 @@ public partial class MenuCapture : Node
             var name = run.GetNode<LineEdit>("GameOverLayer/GameOver/%NameInput");
             name.Text = "Newbie";
             name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
-            run.GetNode<LineEdit>("GameOverLayer/GameOver/%PasswordInput").Text = "secret";
             await Wait(0.2);
-            await Save("gameover-login");
+            await Save("gameover-name");
+            // A name already on this PC: the first SAVE asks to confirm adding the score to that player.
+            GetNode<SaveSystem>("/root/SaveSystem").RecordPlayer("Newbie");
+            name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
+            run.GetNode<Button>("GameOverLayer/GameOver/%SaveScoreButton").EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(0.2);
+            await Save("gameover-confirm");
             GetTree().Paused = false;
             run.QueueFree();
             state.Setup = RunSetup.Default;
