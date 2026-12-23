@@ -42,14 +42,6 @@ def saw(freq, t, max_harmonics=36):
     return out * (2 / np.pi)
 
 
-def square(freq, t, max_harmonics=25):
-    out = np.zeros_like(t)
-    count = int(min(max_harmonics, (SR / 2.2) // max(freq, 1)))
-    for k in range(1, count + 1, 2):
-        out += np.sin(2 * np.pi * k * freq * t) / k
-    return out * (4 / np.pi)
-
-
 def env(t, attack, decay, sustain=0.0, length=None, release=0.05):
     """ADSR envelope over t; length is the gate time (None = no sustain stage)."""
     a = np.clip(t / max(attack, 1e-4), 0, 1)
