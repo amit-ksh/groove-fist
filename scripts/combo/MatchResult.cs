@@ -1,4 +1,4 @@
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public enum MatchResult
 {

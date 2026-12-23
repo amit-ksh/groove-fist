@@ -1,9 +1,9 @@
 using System;
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class MainMenuController : Control
 {
@@ -27,7 +27,7 @@ public partial class MainMenuController : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(UiStyle.CreateVignette());
 
-        // ART_STYLE 11: the painted title, then the menu column under it.
+        // ART_STYLE 13: the neon title, then the menu column under it.
         _logo = new TextureRect
         {
             Name = "Logo", Texture = GD.Load<Texture2D>("res://assets/ui/logo.png"),
@@ -35,7 +35,7 @@ public partial class MainMenuController : Control
             MouseFilter = MouseFilterEnum.Ignore
         };
         AddChild(_logo);
-        _prompt = UiStyle.CreateLabel("PRESS ANY KEY", 22, UiStyle.Text, HorizontalAlignment.Center);
+        _prompt = UiStyle.CreateLabel("PRESS ANY KEY", 34, UiStyle.Cyan, HorizontalAlignment.Center);
         _prompt.Name = "Prompt";
         _prompt.SetAnchorsPreset(LayoutPreset.CenterTop);
         _prompt.AnchorTop = _prompt.AnchorBottom = 0.74f;
@@ -59,12 +59,9 @@ public partial class MainMenuController : Control
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 10);
         margin.AddChild(content);
-        var save = GetNode<SaveSystem>("/root/SaveSystem");
         _playButton = AddButton(content, "PLAY", StartGame);
-        AddButton(content, save.AttemptedDaily(SaveSystem.UtcToday) ? "DAILY SEED  (RETRY, UNRANKED)" : "DAILY SEED", StartDaily);
-        AddButton(content, "PRACTICE", OpenPractice);
-        AddButton(content, "LEADERBOARD", OpenLeaderboard);
         AddButton(content, "SETTINGS", OpenSettings);
+        AddButton(content, "LEADERBOARD", OpenLeaderboard);
         AddButton(content, "QUIT", () => GetNode<GameState>("/root/GameState").Quit());
 
         // TECH_DESIGN 13: the build version in the menu corner.
@@ -165,33 +162,12 @@ public partial class MainMenuController : Control
     /// <summary>The first Play of a fresh install goes through the tutorial, which then starts Endless.</summary>
     private void StartGame() => Launch(GetNode<SaveSystem>("/root/SaveSystem").TutorialDone ? RunSetup.Endless() : RunSetup.Tutorial());
 
-    /// <summary>GDD 10: the first Daily attempt of the UTC day is ranked; it is used up as soon as it starts.</summary>
-    private void StartDaily()
-    {
-        var save = GetNode<SaveSystem>("/root/SaveSystem");
-        var today = SaveSystem.UtcToday;
-        var first = !save.AttemptedDaily(today);
-        if (first)
-        {
-            save.MarkDailyAttempt(today);
-        }
-
-        Launch(RunSetup.Daily(today, first));
-    }
-
     private void Launch(RunSetup setup)
     {
         var assist = GetNode<SettingsService>("/root/Settings").CurrentSettings.AssistMode;
         GetNode<GameState>("/root/GameState").Setup = setup.WithAssist(assist);
         GetTree().Paused = false;
         GetTree().ChangeSceneToFile("res://scenes/game/Game.tscn");
-    }
-
-    private void OpenPractice()
-    {
-        var panel = new PracticePanel { Name = "PracticePanel" };
-        panel.Closed += ClosePanel;
-        ShowPanel(panel);
     }
 
     private void OpenLeaderboard()

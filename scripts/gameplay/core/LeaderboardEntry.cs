@@ -1,7 +1,7 @@
 using System;
 using System.Text.Json.Serialization;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 public sealed record LeaderboardEntry
 {

@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 /// <summary>
 /// GDD 7 flow: a bot that types every enemy's whole combo through the real input path the moment it appears, several

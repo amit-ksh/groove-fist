@@ -1,12 +1,12 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 /// <summary>
 /// Windowed screenshot tool for visual review. Saves PNGs of the menu, a busy run and a kill in progress:
@@ -116,11 +116,11 @@ public partial class Capture : Node
             overdrive.Meter.RecordKill(1);
         }
 
-        game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(overdrive.Meter.Charge, false, false);
+        game.GetNode<GrooveFist.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(overdrive.Meter.Charge, false, false);
         await Wait(0.1);
         await Save("charging");
         overdrive.Meter.RecordKill(5);
-        game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1, true, false);
+        game.GetNode<GrooveFist.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1, true, false);
         await Wait(0.2);
         await Save("ready");
         Input.ParseInputEvent(new InputEventAction { Action = "overdrive", Pressed = true });

@@ -1,13 +1,13 @@
 using System;
 using Godot;
-using RoninRumble.Audio;
-using RoninRumble.Audio.Core;
-using RoninRumble.Core;
-using RoninRumble.Fx;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Ui;
+using GrooveFist.Audio;
+using GrooveFist.Audio.Core;
+using GrooveFist.Core;
+using GrooveFist.Fx;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Ui;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 /// <summary>
 /// GDD 9.3 Overdrive: owns the meter and the game's base time scale (hit-stop returns to it), and turns

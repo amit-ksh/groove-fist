@@ -4,7 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 public sealed class Leaderboard
 {

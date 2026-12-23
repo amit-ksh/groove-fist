@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 public partial class LivesManager : Node
 {

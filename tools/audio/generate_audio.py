@@ -1,4 +1,4 @@
-"""Generates every Ronin Rumble music stem, stinger and sound effect.
+"""Generates every Groove Fist music stem, stinger and sound effect.
 
 All audio is synthesized from scratch (no samples), so the output is original work
 with no third-party licence. Run from the repo root:

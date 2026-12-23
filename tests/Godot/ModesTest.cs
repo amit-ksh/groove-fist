@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public partial class ModesTest : Node
 {
@@ -24,10 +24,9 @@ public partial class ModesTest : Node
             Check(!_save.TutorialDone && _save.HighScores.Count == 0, "Scene tests must start from an empty save.");
             await CheckTutorial();
             await CheckCountdown();
-            await CheckPractice();
-            await CheckDaily();
+            await CheckGameOverSave();
             _state.Setup = RunSetup.Default;
-            GD.Print("PASS: tutorial lessons and handover, countdown, held practice clock, daily seed and boards.");
+            GD.Print("PASS: tutorial lessons and handover, countdown, Game Over save to the top 10.");
             _state.Quit();
         }
         catch (Exception error)
@@ -81,34 +80,9 @@ public partial class ModesTest : Node
         await Frame();
     }
 
-    private async Task CheckPractice()
+    private async Task CheckGameOverSave()
     {
-        var (game, _) = await Start(RunSetup.Practice(4) with { Countdown = false });
-        var director = game.GetNode<DifficultyDirector>("DifficultyDirector");
-        var run = _state.CurrentRun;
-        Check(director.Elapsed == 240d && director.Held, "Practice must start held at the chosen minute.");
-        await Wait(2);
-        Check(director.Elapsed == 240d, "Practice must never advance the difficulty clock.");
-        while (!run.IsGameOver)
-        {
-            run.LoseLife();
-        }
-
-        await Frame();
-        Check(game.GetNode<Control>("GameOverLayer/GameOver/CenterContainer/Panel/Content/NameRow").Visible == false &&
-              game.GetNode<Button>("GameOverLayer/GameOver/CenterContainer/Panel/Content/ButtonRow/SaveScoreButton").Disabled &&
-              game.GetNode<Label>("GameOverLayer/GameOver/CenterContainer/Panel/Content/StatusLabel").Text.StartsWith("Practice", StringComparison.Ordinal),
-            "Practice Game Over must not offer saving.");
-        GetTree().Paused = false;
-        game.QueueFree();
-        await Frame();
-    }
-
-    private async Task CheckDaily()
-    {
-        var today = SaveSystem.UtcToday;
-        var (game, spawner) = await Start(RunSetup.Daily(today, true) with { Countdown = false });
-        Check(spawner.Seed == DailySeed.For(today), "Daily runs must use today's seed.");
+        var (game, spawner) = await Start(RunSetup.Endless() with { Countdown = false });
         var run = _state.CurrentRun;
         Clear(await Next(spawner));
         while (!run.IsGameOver)
@@ -118,10 +92,10 @@ public partial class ModesTest : Node
 
         await Frame();
         var over = "GameOverLayer/GameOver/CenterContainer/Panel/Content";
-        Check(game.GetNode<Label>($"{over}/StatusLabel").Text.StartsWith("First Daily", StringComparison.Ordinal), "Daily status missing.");
+        Check(game.GetNode<Control>($"{over}/NameRow").Visible, "A ranked Game Over must offer saving.");
         game.GetNode<Button>($"{over}/ButtonRow/SaveScoreButton").EmitSignal(BaseButton.SignalName.Pressed);
-        Check(_save.DailyScores(today).Count == 1 && _save.HighScores.Count == 0, "A Daily score belongs on the Daily board only.");
-        Check(_save.Runs >= 2, "Runs must be counted at Game Over.");
+        Check(_save.HighScores.Count == 1 && _save.HighScores[0].Score == run.Score, "The saved score must reach the top 10.");
+        Check(_save.Runs == 1, "The run must be counted at Game Over.");
         GetTree().Paused = false;
         game.QueueFree();
         await Frame();

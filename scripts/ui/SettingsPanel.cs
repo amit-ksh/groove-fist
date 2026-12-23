@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Core;
+using GrooveFist.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 /// <summary>Audio, accessibility (GDD 14) and a Controls sub-panel. Every exit goes through <see cref="Close"/>, which saves.</summary>
 public partial class SettingsPanel : Control

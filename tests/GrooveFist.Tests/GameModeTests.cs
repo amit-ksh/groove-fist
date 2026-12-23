@@ -1,58 +1,34 @@
 using System;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public class GameModeTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 22);
-
-    [Fact]
-    public void DailySeedIsStablePerDayAndDiffersAcrossDays()
-    {
-        Assert.Equal(DailySeed.For(Today), DailySeed.For(new DateOnly(2026, 12, 22)));
-        Assert.NotEqual(DailySeed.For(Today), DailySeed.For(Today.AddDays(1)));
-        Assert.NotEqual(0, DailySeed.For(Today));
-        Assert.Equal("2026-12-22", DailySeed.Key(Today));
-    }
-
     [Fact]
     public void SetupsMatchTheModes()
     {
-        var daily = RunSetup.Daily(Today, firstAttemptToday: true);
-        Assert.Equal(DailySeed.For(Today), daily.Seed);
-        Assert.True(daily.Ranked && daily.Countdown);
-        Assert.False(RunSetup.Daily(Today, false).Ranked);
-        Assert.True(RunSetup.Endless().Ranked);
-        Assert.False(RunSetup.Practice(4).Ranked);
-        Assert.Equal(240, RunSetup.Practice(4).StartSeconds);
-        Assert.Equal(RunSetup.MaxPracticeMinute * 60, RunSetup.Practice(99).StartSeconds);
-        Assert.Equal(0, RunSetup.Practice(-3).StartSeconds);
-        Assert.Equal(0, RunSetup.Endless().StartSeconds);
-        Assert.True(RunSetup.Practice(2).HoldsClock && RunSetup.Tutorial().HoldsClock && !RunSetup.Endless().HoldsClock);
+        Assert.True(RunSetup.Endless().Ranked && RunSetup.Endless().Countdown);
+        Assert.False(RunSetup.Tutorial().Ranked);
+        Assert.True(RunSetup.Tutorial().HoldsClock && !RunSetup.Endless().HoldsClock);
     }
 
     [Fact]
-    public void RetrySkipsTheCountdownAndNeverRanksASecondDailyAttempt()
+    public void RetrySkipsTheCountdownAndStaysRanked()
     {
-        var retry = RunSetup.Daily(Today, true).ForRetry();
+        var retry = RunSetup.Endless().ForRetry();
         Assert.False(retry.Countdown);
-        Assert.False(retry.Ranked);
-        Assert.Equal(DailySeed.For(Today), retry.Seed);
-        Assert.True(RunSetup.Endless().ForRetry().Ranked);
+        Assert.True(retry.Ranked);
     }
 
     [Fact]
-    public void AssistAppliesToEndlessAndPracticeButNeverRanks()
+    public void AssistAppliesToEndlessButNeverRanks()
     {
         var endless = RunSetup.Endless().WithAssist(true);
         Assert.True(endless.Assisted);
         Assert.False(endless.Ranked);
         Assert.False(endless.ForRetry().Ranked);
-        Assert.True(RunSetup.Practice(3).WithAssist(true).Assisted);
-        Assert.False(RunSetup.Daily(Today, true).WithAssist(true).Assisted);
-        Assert.True(RunSetup.Daily(Today, true).WithAssist(true).Ranked);
         Assert.False(RunSetup.Tutorial().WithAssist(true).Assisted);
         var plain = RunSetup.Endless();
         Assert.Same(plain, plain.WithAssist(false));
@@ -73,30 +49,14 @@ public class GameModeTests
     {
         var data = new SaveData { TutorialDone = true, TargetHintShown = true };
         Assert.True(data.HighScores.TryAdd(Entry("AMIT", 500)));
-        data.MarkDailyAttempt(Today);
-        Assert.True(data.TrySubmitDaily(Entry("DAY", 300), Today));
         data.RecordRun(12);
 
         var loaded = SaveData.FromJson(data.ToJson());
 
         Assert.True(loaded.TutorialDone && loaded.TargetHintShown);
         Assert.Equal(500, loaded.HighScores.Entries[0].Score);
-        Assert.Equal(300, loaded.DailyScoresFor(Today)[0].Score);
-        Assert.Empty(loaded.DailyScoresFor(Today.AddDays(1)));
-        Assert.True(loaded.AttemptedDaily(Today));
-        Assert.False(loaded.AttemptedDaily(Today.AddDays(1)));
         Assert.Equal(1, loaded.Runs);
         Assert.Equal(12, loaded.TotalKills);
-    }
-
-    [Fact]
-    public void ANewDayStartsAFreshDailyBoard()
-    {
-        var data = new SaveData();
-        data.TrySubmitDaily(Entry("OLD", 900), Today);
-        data.TrySubmitDaily(Entry("NEW", 100), Today.AddDays(1));
-        Assert.Single(data.DailyScoresFor(Today.AddDays(1)));
-        Assert.Empty(data.DailyScoresFor(Today));
     }
 
     [Fact]
@@ -131,17 +91,18 @@ public class GameModeTests
     }
 
     [Fact]
-    public void ADamagedDailyBlockKeepsTheTopTen()
+    public void SavesFromBeforeDailyRemovalKeepTheTopTenAndDropTheDailyBlock()
     {
-        var data = new SaveData();
-        data.HighScores.TryAdd(Entry("KEEP", 700));
-        var json = data.ToJson().Replace("\"scores\": []", "\"scores\": [ { \"name\": \"X\" } ]", StringComparison.Ordinal);
+        const string old = """
+            { "version": 1, "highScores": [ { "name": "KEEP", "score": 700, "survived": 3, "bestStreak": 4,
+              "achievedAt": "2026-12-20T10:00:00+00:00", "seed": 7, "assisted": false } ],
+              "daily": { "date": "2026-12-20", "scores": [] }, "lastDailyAttempt": "2026-12-20" }
+            """;
 
-        Assert.NotEqual(data.ToJson(), json);
-
-        var loaded = SaveData.FromJson(json);
+        var loaded = SaveData.FromJson(old);
 
         Assert.Equal(700, loaded.HighScores.Entries[0].Score);
+        Assert.DoesNotContain("daily", loaded.ToJson(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static LeaderboardEntry Entry(string name, long score) =>

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 /// <summary>
 /// On the Arena root: paints the disco club's models with <see cref="ClubMaterials"/> and runs its light show. Coloured

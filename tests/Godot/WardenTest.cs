@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Audio;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Inputs;
+using GrooveFist.Audio;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public partial class WardenTest : Node
 {

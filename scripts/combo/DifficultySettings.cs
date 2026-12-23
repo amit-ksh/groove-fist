@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 /// <summary>
 /// How hard the run is at one moment (GDD 7): combo budget, how many enemies stay on the street, how soon a fallen

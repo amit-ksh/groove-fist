@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public static class KeyBindingRules
 {

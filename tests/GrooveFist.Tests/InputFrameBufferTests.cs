@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using RoninRumble.Combos;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Inputs;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class InputFrameBufferTests
 {

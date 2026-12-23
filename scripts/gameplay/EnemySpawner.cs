@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Combos;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 public partial class EnemySpawner : Node
 {
@@ -53,7 +53,7 @@ public partial class EnemySpawner : Node
     private bool _spawningEnabled = true;
     private bool _wardenQueued;
     private readonly AssistTracker _assist = new();
-    private RoninRumble.Core.Events _events = null!;
+    private GrooveFist.Core.Events _events = null!;
     private bool _assisted;
     private int _lives = RunState.StartingLives;
 
@@ -84,16 +84,10 @@ public partial class EnemySpawner : Node
         _overdrive = GetNode<OverdriveController>("%Overdrive");
         _enemyContainer = GetNode<Node3D>("%Enemies");
         _player = GetNode<Node3D>("%Player");
-        // An explicit seed (tests, tools) wins, then the run setup (Daily Seed), then a random one.
-        var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
-        _assisted = setup.Assisted;
-        _events = GetNode<RoninRumble.Core.Events>("/root/Events");
+        // An explicit seed (tests, tools) wins, otherwise a random one.
+        _assisted = GetNode<GrooveFist.Core.GameState>("/root/GameState").Setup.Assisted;
+        _events = GetNode<GrooveFist.Core.Events>("/root/Events");
         _events.RunStateChanged += OnRunStateChanged;
-        if (Seed == 0)
-        {
-            Seed = setup.Seed;
-        }
-
         if (Seed == 0)
         {
             var randomSeed = new RandomNumberGenerator();

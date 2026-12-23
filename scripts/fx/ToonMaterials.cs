@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 /// <summary>
 /// Replaces the imported materials of a character model with toon materials chosen by material name.

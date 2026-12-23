@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 /// <summary>One stage of the difficulty curve (see DifficultyCurve), as edited in data/difficulty_config.tres.</summary>
 [GlobalClass]

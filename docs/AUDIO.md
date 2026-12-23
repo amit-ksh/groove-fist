@@ -1,4 +1,4 @@
-# Audio Design — Ronin Rumble
+# Audio Design — Groove Fist
 
 The game uses its **own fixed soundtrack**, like a normal game. Gameplay is **not** synced to or generated from music. The music only reacts to game state through intensity layers.
 

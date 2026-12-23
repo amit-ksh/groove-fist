@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 [GlobalClass]
 public partial class EnemyDefinition : Resource

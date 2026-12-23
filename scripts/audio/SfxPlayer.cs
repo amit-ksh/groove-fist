@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Audio.Core;
+using GrooveFist.Audio.Core;
 
-namespace RoninRumble.Audio;
+namespace GrooveFist.Audio;
 
 /// <summary>Autoload that plays one-shot effects from a fixed voice pool on the SFX and UI buses.</summary>
 public partial class SfxPlayer : Node

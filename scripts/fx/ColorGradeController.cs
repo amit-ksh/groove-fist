@@ -1,9 +1,9 @@
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 /// <summary>
 /// ART_STYLE "Night" and "Crimson" grades, cross-faded over 0.4 s. Crimson shows during Overdrive and at

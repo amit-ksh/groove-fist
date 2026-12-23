@@ -1,3 +1,3 @@
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public abstract record ComboElement(int Cost);

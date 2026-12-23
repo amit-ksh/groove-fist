@@ -1,15 +1,15 @@
-# Technical Design - Ronin Rumble
+# Technical Design - Groove Fist
 
 ## 1. Stack
 - **Godot 4.3+ .NET** (C# 12, .NET 8). The project lives at the repo root (`project.godot`).
 - **IDE:** JetBrains Rider with Godot support (bundled in recent versions; otherwise install the "Godot Support" plugin).
-- **Tests:** a separate **xUnit** project (`tests/RoninRumble.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
+- **Tests:** a separate **xUnit** project (`tests/GrooveFist.Tests`) for pure C# logic (combo matching, generation, scoring). It doesn't depend on Godot types, so the tests run fast in Rider's test runner.
 - **VCS:** git with Git LFS (already set up). `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`. PNG/JPG textures stay in normal git because they're small.
 
 ## 2. Folder structure
 ```
 project.godot
-RoninRumble.csproj / RoninRumble.sln
+GrooveFist.csproj / GrooveFist.sln
 .junie/guidelines.md
 docs/
 assets/
@@ -32,7 +32,7 @@ scripts/
   fx/        HitStop.cs, CameraShake.cs, ColorGradeController.cs
   audio/     MusicDirector.cs, SfxPlayer.cs
   ui/        HudController.cs, ComboTagView.cs, GameOverController.cs, MenuController.cs
-tests/RoninRumble.Tests/
+tests/GrooveFist.Tests/
 ```
 
 ## 3. Autoloads (singletons)
@@ -102,7 +102,7 @@ public sealed class ComboGenerator {
 }
 ```
 - `DifficultyCurve` (pure C#) samples the stages at a run time: budgets, respawn delay, approach time and modifier chance are interpolated; population, unlocks and enemy types step at each stage; the last stage is the ceiling.
-- The **DifficultyDirector** runs the curve on game time (held in Practice, the tutorial and the countdown), raises `StageReached` and `WardenDue`, and drives the HUD clock and speed bar. There are no waves.
+- The **DifficultyDirector** runs the curve on game time (held in the tutorial and the countdown), raises `StageReached` and `WardenDue`, and drives the HUD clock and speed bar. There are no waves.
 - The **EnemySpawner** is kill-driven: whenever the floor holds fewer enemies than the population, it queues a replacement `RespawnDelay` later (staggered 0.3 s), with a 0.5 s edge warning.
 - Input is never batched: `InputFrameBuffer` emits each press and release the instant it happens; `ComboMatcher` times chords across frames. Kills apply no hit-stop.
 ## 8. Enemies

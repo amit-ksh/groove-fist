@@ -1,4 +1,4 @@
-namespace RoninRumble.Audio.Core;
+namespace GrooveFist.Audio.Core;
 
 /// <summary>
 /// AUDIO.md section 3: Base always; Drive, Peak and the faster track come in as the run speeds up (intensity 0 at the

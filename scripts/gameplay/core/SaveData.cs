@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>
 /// Everything in user://save.json (TECH_DESIGN section 10). Sections are read independently, so a damaged
-/// Daily or stats block never costs the player their top 10. Version stays 1: every new field is optional.
+/// stats block never costs the player their top 10. Version stays 1: every new field is optional.
 /// </summary>
 public sealed class SaveData
 {
@@ -18,9 +18,6 @@ public sealed class SaveData
     };
 
     public Leaderboard HighScores { get; private set; } = new();
-    public Leaderboard DailyScores { get; private set; } = new();
-    public string? DailyDate { get; private set; }
-    public string? LastDailyAttempt { get; private set; }
     public bool TutorialDone { get; set; }
 
     /// <summary>GDD 13.2: the lock-on hint shows once, the first time enemies crowd together.</summary>
@@ -31,35 +28,11 @@ public sealed class SaveData
     public SaveData Copy() => new()
     {
         HighScores = new Leaderboard(HighScores.Entries),
-        DailyScores = new Leaderboard(DailyScores.Entries),
-        DailyDate = DailyDate,
-        LastDailyAttempt = LastDailyAttempt,
         TutorialDone = TutorialDone,
         TargetHintShown = TargetHintShown,
         Runs = Runs,
         TotalKills = TotalKills
     };
-
-    /// <summary>Only today's Daily board is shown; older days drop off.</summary>
-    public IReadOnlyList<LeaderboardEntry> DailyScoresFor(DateOnly utcDay) =>
-        DailyDate == DailySeed.Key(utcDay) ? DailyScores.Entries : Array.Empty<LeaderboardEntry>();
-
-    public bool AttemptedDaily(DateOnly utcDay) => LastDailyAttempt == DailySeed.Key(utcDay);
-
-    /// <summary>Recorded when the run starts, so quitting the first attempt still uses it up.</summary>
-    public void MarkDailyAttempt(DateOnly utcDay) => LastDailyAttempt = DailySeed.Key(utcDay);
-
-    public bool TrySubmitDaily(LeaderboardEntry entry, DateOnly utcDay)
-    {
-        var key = DailySeed.Key(utcDay);
-        if (DailyDate != key)
-        {
-            DailyDate = key;
-            DailyScores = new Leaderboard();
-        }
-
-        return DailyScores.TryAdd(entry);
-    }
 
     public void RecordRun(int kills)
     {
@@ -73,12 +46,6 @@ public sealed class SaveData
         {
             ["version"] = 1,
             ["highScores"] = JsonSerializer.SerializeToNode(HighScores.Entries, JsonOptions),
-            ["daily"] = new JsonObject
-            {
-                ["date"] = DailyDate,
-                ["scores"] = JsonSerializer.SerializeToNode(DailyScores.Entries, JsonOptions)
-            },
-            ["lastDailyAttempt"] = LastDailyAttempt,
             ["tutorialDone"] = TutorialDone,
             ["targetHintShown"] = TargetHintShown,
             ["stats"] = new JsonObject { ["runs"] = Runs, ["totalKills"] = TotalKills }
@@ -115,13 +82,6 @@ public sealed class SaveData
             }
 
             data.HighScores = ReadBoard(root, "highScores");
-            if (root.TryGetProperty("daily", out var daily) && daily.ValueKind == JsonValueKind.Object)
-            {
-                data.DailyDate = ReadString(daily, "date");
-                data.DailyScores = data.DailyDate is null ? new Leaderboard() : ReadBoard(daily, "scores");
-            }
-
-            data.LastDailyAttempt = ReadString(root, "lastDailyAttempt");
             data.TutorialDone = root.TryGetProperty("tutorialDone", out var done) && done.ValueKind == JsonValueKind.True;
             data.TargetHintShown = root.TryGetProperty("targetHintShown", out var hint) && hint.ValueKind == JsonValueKind.True;
             if (root.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object)
@@ -150,7 +110,4 @@ public sealed class SaveData
             return new Leaderboard();
         }
     }
-
-    private static string? ReadString(JsonElement parent, string name) =>
-        parent.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

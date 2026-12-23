@@ -1,10 +1,10 @@
 using System;
-using RoninRumble.Combos;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Inputs;
 using Xunit;
-using ComboType = RoninRumble.Combos.Combo;
+using ComboType = GrooveFist.Combos.Combo;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class ComboMatcherTests
 {

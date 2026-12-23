@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Ronin Rumble"
-config/version="1.1.0"
+config/name="Groove Fist"
+config/version="1.2.0"
 config/features=PackedStringArray("4.3", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 run/main_scene="res://scenes/main/Main.tscn"
@@ -33,7 +33,7 @@ default_bus_layout="res://default_bus_layout.tres"
 
 [gui]
 
-theme/custom_font="res://assets/fonts/RoninSans.ttf"
+theme/custom_font="res://assets/fonts/GrooveSans.ttf"
 
 [input]
 
@@ -119,7 +119,7 @@ window/stretch/aspect="expand"
 
 [dotnet]
 
-project/assembly_name="RoninRumble"
+project/assembly_name="GrooveFist"
 
 [rendering]
 

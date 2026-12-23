@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public class AccessibilityTests
 {

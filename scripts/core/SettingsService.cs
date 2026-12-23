@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Godot;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public partial class SettingsService : Node
 {

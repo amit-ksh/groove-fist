@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Core;
+using GrooveFist.Core;
 
-namespace RoninRumble.Inputs;
+namespace GrooveFist.Inputs;
 
 /// <summary>
 /// Autoload that follows the device the player last used and names each action's control on it, so the legend

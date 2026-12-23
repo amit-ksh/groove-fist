@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 using Xunit;
-using ComboType = RoninRumble.Combos.Combo;
+using ComboType = GrooveFist.Combos.Combo;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class ComboGeneratorTests
 {

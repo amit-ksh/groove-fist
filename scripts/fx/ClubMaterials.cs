@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 /// <summary>
 /// Paints the disco club set (tools/models/build_club.py) by material name: dark lacquered walls, chrome, vinyl,

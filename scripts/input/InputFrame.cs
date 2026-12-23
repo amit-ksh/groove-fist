@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Inputs;
+namespace GrooveFist.Inputs;
 
 public readonly struct InputFrame
 {

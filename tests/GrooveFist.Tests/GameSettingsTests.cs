@@ -1,8 +1,8 @@
 using System;
-using RoninRumble.Core;
+using GrooveFist.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class GameSettingsTests
 {

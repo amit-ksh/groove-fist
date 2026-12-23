@@ -1,10 +1,10 @@
 using Godot;
-using RoninRumble.Audio;
-using RoninRumble.Audio.Core;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
+using GrooveFist.Audio;
+using GrooveFist.Audio.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 /// <summary>
 /// GDD 12: runs started from the menu open with 3-2-1-GO. Spawning and the difficulty clock wait for it;
@@ -52,7 +52,7 @@ public partial class CountdownOverlay : Control
         for (var step = 0; step < Steps.Length; step++)
         {
             _label.Text = Steps[step];
-            _label.AddThemeColorOverride("font_color", step == Steps.Length - 1 ? UiStyle.Accent : UiStyle.Text);
+            _label.AddThemeColorOverride("font_color", step == Steps.Length - 1 ? UiStyle.Accent : UiStyle.Cyan);
             await ToSignal(GetTree().CreateTimer(step == Steps.Length - 1 ? GoSeconds : StepSeconds), SceneTreeTimer.SignalName.Timeout);
             if (step == Steps.Length - 2)
             {

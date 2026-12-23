@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Godot;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public partial class SaveSystem : Node
 {
@@ -17,9 +17,6 @@ public partial class SaveSystem : Node
     public bool TutorialDone => _data.TutorialDone;
     public bool TargetHintShown => _data.TargetHintShown;
     public int Runs => _data.Runs;
-
-    /// <summary>The Daily Seed day is the UTC date, so everyone shares it.</summary>
-    public static DateOnly UtcToday => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>"save=user://other.json" after "--" redirects saves, so scene tests never touch the player's file.</summary>
     public override void _Ready()
@@ -35,10 +32,6 @@ public partial class SaveSystem : Node
         Load();
     }
 
-    public IReadOnlyList<LeaderboardEntry> DailyScores(DateOnly utcDay) => _data.DailyScoresFor(utcDay);
-
-    public bool AttemptedDaily(DateOnly utcDay) => _data.AttemptedDaily(utcDay);
-
     public bool TrySubmitScore(
         string name,
         long score,
@@ -52,14 +45,6 @@ public partial class SaveSystem : Node
     }
 
     public bool TrySubmitScore(LeaderboardEntry entry) => Update(data => data.HighScores.TryAdd(entry));
-
-    public bool TrySubmitDaily(LeaderboardEntry entry, DateOnly utcDay) => Update(data => data.TrySubmitDaily(entry, utcDay));
-
-    public void MarkDailyAttempt(DateOnly utcDay) => Update(data =>
-    {
-        data.MarkDailyAttempt(utcDay);
-        return true;
-    });
 
     public void MarkTutorialDone() => Update(data => data.TutorialDone = true);
 

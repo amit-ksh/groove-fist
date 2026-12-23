@@ -1,8 +1,9 @@
 using System;
+using System.Linq;
 using Godot;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public partial class GameState : Node
 {
@@ -34,20 +35,27 @@ public partial class GameState : Node
     }
 
     /// <summary>
-    /// The game was called PulseRonin until v1.1, and config/name names the user:// folder. Copies the old folder's
-    /// save and settings once, before SaveSystem and Settings (later autoloads) read them. Never overwrites.
+    /// config/name names the user:// folder, and the game was called PulseRonin until v1.1 and Ronin Rumble until
+    /// v1.2. Copies the newest old folder's save and settings once, before SaveSystem and Settings (later autoloads)
+    /// read them. Never overwrites.
     /// </summary>
     private static void CopyLegacyUserFiles()
     {
         var current = OS.GetUserDataDir();
-        var legacy = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(current) ?? current, "PulseRonin");
+        var parent = System.IO.Path.GetDirectoryName(current) ?? current;
         foreach (var file in new[] { "save.json", "settings.json" })
         {
-            var from = System.IO.Path.Combine(legacy, file);
+            var from = new[] { "Ronin Rumble", "PulseRonin" }.Select(name => System.IO.Path.Combine(parent, name, file))
+                .FirstOrDefault(System.IO.File.Exists);
+            if (from is null)
+            {
+                continue;
+            }
+
             var to = System.IO.Path.Combine(current, file);
             try
             {
-                if (System.IO.File.Exists(from) && !System.IO.File.Exists(to))
+                if (!System.IO.File.Exists(to))
                 {
                     System.IO.Directory.CreateDirectory(current);
                     System.IO.File.Copy(from, to);

@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Audio.Core;
+using GrooveFist.Audio.Core;
 
-namespace RoninRumble.Audio;
+namespace GrooveFist.Audio;
 
 /// <summary>Autoload for music: menu and game-over loops, layered run stems, stingers and the low-life heartbeat.</summary>
 public partial class MusicDirector : Node
@@ -96,7 +96,7 @@ public partial class MusicDirector : Node
         _menu.Stop();
         _gameOver.Stop();
         StopRunVoices();
-        _layers = MusicMix.For(0d, RoninRumble.Gameplay.Core.RunState.StartingLives, false);
+        _layers = MusicMix.For(0d, GrooveFist.Gameplay.Core.RunState.StartingLives, false);
         for (var layer = 0; layer < 3; layer++)
         {
             SetLayer(false, layer, layer == BaseLayer ? 0f : SilentDb, 0f);

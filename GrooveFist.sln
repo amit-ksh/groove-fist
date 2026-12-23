@@ -1,8 +1,8 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoninRumble", "RoninRumble.csproj", "{E2649655-A28E-4F4D-8630-45790850EF81}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrooveFist", "GrooveFist.csproj", "{E2649655-A28E-4F4D-8630-45790850EF81}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoninRumble.Tests", "tests\RoninRumble.Tests\RoninRumble.Tests.csproj", "{2E8E9812-4214-4C77-9450-A390C3233A52}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrooveFist.Tests", "tests\GrooveFist.Tests\GrooveFist.Tests.csproj", "{2E8E9812-4214-4C77-9450-A390C3233A52}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

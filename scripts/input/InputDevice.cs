@@ -1,4 +1,4 @@
-namespace RoninRumble.Inputs;
+namespace GrooveFist.Inputs;
 
 public enum InputDevice
 {

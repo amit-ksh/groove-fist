@@ -1,7 +1,7 @@
-using RoninRumble.Audio.Core;
+using GrooveFist.Audio.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public class AudioRulesTests
 {

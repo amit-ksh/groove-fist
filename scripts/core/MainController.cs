@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public partial class MainController : Node3D
 {

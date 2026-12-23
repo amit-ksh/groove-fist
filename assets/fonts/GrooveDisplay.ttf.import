@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dj6kcb6udv1rr"
-path="res://.godot/imported/RoninDisplay.ttf-ad075370fa6961d29cdeca78aa3ef5f7.fontdata"
+uid="uid://cat7vtbxt0ydc"
+path="res://.godot/imported/GrooveDisplay.ttf-4d7917b9358c3576703d86828964e769.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RoninDisplay.ttf"
-dest_files=["res://.godot/imported/RoninDisplay.ttf-ad075370fa6961d29cdeca78aa3ef5f7.fontdata"]
+source_file="res://assets/fonts/GrooveDisplay.ttf"
+dest_files=["res://.godot/imported/GrooveDisplay.ttf-4d7917b9358c3576703d86828964e769.fontdata"]
 
 [params]
 

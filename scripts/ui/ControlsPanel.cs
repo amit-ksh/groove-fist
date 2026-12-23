@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Core;
+using GrooveFist.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 /// <summary>
 /// GDD 4.1: rebind the keyboard. Choose an action, then press the new key. A key already in use swaps with it;
@@ -60,6 +60,9 @@ public partial class ControlsPanel : Control
             var button = UiStyle.CreateButton(string.Empty);
             button.Name = $"Bind_{action}";
             button.CustomMinimumSize = new Vector2(170, 40);
+            // Key names (ESCAPE, ;) read best upright in the body face, like the legend and the tags.
+            button.RemoveThemeFontOverride("font");
+            button.AddThemeFontSizeOverride("font_size", 18);
             button.Pressed += () => BeginCapture(action);
             grid.AddChild(button);
             _buttons[action] = button;
@@ -72,7 +75,8 @@ public partial class ControlsPanel : Control
         row.AddThemeConstantOverride("separation", 16);
         content.AddChild(row);
         var reset = UiStyle.CreateButton("RESET DEFAULTS");
-        reset.CustomMinimumSize = new Vector2(240, 48);
+        reset.CustomMinimumSize = new Vector2(280, 52);
+        reset.AddThemeFontSizeOverride("font_size", 22);
         reset.Pressed += () =>
         {
             _settings.ResetBindings();
@@ -80,7 +84,8 @@ public partial class ControlsPanel : Control
         };
         row.AddChild(reset);
         var back = UiStyle.CreateButton("BACK");
-        back.CustomMinimumSize = new Vector2(240, 48);
+        back.CustomMinimumSize = new Vector2(280, 52);
+        back.AddThemeFontSizeOverride("font_size", 22);
         back.Pressed += () => Closed?.Invoke();
         row.AddChild(back);
         Refresh();
@@ -139,5 +144,5 @@ public partial class ControlsPanel : Control
 
     private static string Label(string action) => Array.Find(Rows, row => row.Action == action).Label;
 
-    private string KeyName(Key physical) => GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").KeyName(physical);
+    private string KeyName(Key physical) => GetNode<GrooveFist.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").KeyName(physical);
 }

@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 [Flags]
 public enum ComboUnlocks

@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 public static class TargetSelector
 {

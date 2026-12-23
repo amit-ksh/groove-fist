@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Core;
+using GrooveFist.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class PauseMenuController : Control
 {
@@ -19,7 +19,7 @@ public partial class PauseMenuController : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
-        var panel = UiStyle.CreatePanel(new Vector2(560, 480));
+        var panel = UiStyle.CreatePanel(new Vector2(560, 0));
         center.AddChild(panel);
 
         var margin = new MarginContainer();

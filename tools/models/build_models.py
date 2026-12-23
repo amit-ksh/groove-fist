@@ -1,4 +1,4 @@
-"""Builds every Ronin Rumble character as a rigged, animated .glb: low-poly people in a PS1-era style.
+"""Builds every Groove Fist character as a rigged, animated .glb: low-poly people in a PS1-era style.
 
 Run headless from the repo root:
 

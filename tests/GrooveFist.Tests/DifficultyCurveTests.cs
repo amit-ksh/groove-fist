@@ -1,9 +1,9 @@
 using System;
-using RoninRumble.Combos;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Combos;
+using GrooveFist.Gameplay.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class DifficultyCurveTests
 {

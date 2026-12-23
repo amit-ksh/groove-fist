@@ -1,4 +1,4 @@
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public static class MasteredUnlocks
 {

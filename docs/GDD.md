@@ -1,4 +1,4 @@
-# Game Design Document - Ronin Rumble
+# Game Design Document - Groove Fist
 
 ## 1. Overview
 - **Genre:** endless arena action / combo-typing / high-score chaser
@@ -125,10 +125,10 @@ Each type has a **cost** used by the ComboGenerator (see section 8).
 2. While budget > 0, pick an **unlocked** element weighted toward the newest unlocked type (40%) and the others (60%), and subtract its cost.
 3. Apply a modifier (reverse/mirror) with probability `modifierChance` (15% from 3:40, rising to 30% at the ceiling).
 4. Validate: max 6 glyphs per phase, no keyboard chord > 2 keys, no impossible holds right after a mash on the same key.
-5. Use a **seeded RNG** (`RandomNumberGenerator.Seed`) so runs can be replayed and the daily challenge works.
+5. Use a **seeded RNG** (`RandomNumberGenerator.Seed`) so runs can be replayed.
 
 ### 8.3 Dynamic assist (optional, off by default)
-If the player loses 2 lives within 20 s, the next 3 enemies get budget −1. It is a Settings toggle ("Assist mode", default **off**). When it is on, the run is tagged "Assisted" on the Game Over screen and is **not** saved to the top-10 leaderboard. It is never available in Daily Seed.
+If the player loses 2 lives within 20 s, the next 3 enemies get budget −1. It is a Settings toggle ("Assist mode", default **off**). When it is on, the run is tagged "Assisted" on the Game Over screen and is **not** saved to the top-10 leaderboard.
 
 ## 9. Scoring
 
@@ -157,10 +157,9 @@ overdriveMultiplier = 2.0 during Overdrive, else 1.0
 
 ## 10. Game modes
 - **Endless (MVP):** the main mode described above. Local top-10 leaderboard.
-- **Daily Seed (stretch):** everyone gets the same seed for the day. The first attempt of the day is the one that counts and is saved to the Daily leaderboard. Later attempts are allowed, but they are not saved.
+- **Tutorial:** the first Play of a fresh install teaches three lessons, then hands over to Endless.
 
-> There is no separate "Ranked" mode. A run counts for the leaderboard when it is Endless or the first Daily Seed attempt, with Assist mode off.
-- **Practice:** pick how far into a run to drill (0–10 minutes); the difficulty holds there, no score saved. Good for onboarding.
+> There is no separate "Ranked" mode. A run counts for the leaderboard when it is Endless with Assist mode off. Daily Seed and Practice were removed in Step 33 at the user's request: the menu offers only Play, Settings, Leaderboard and Quit.
 - **Zen (stretch):** no lives, the timer ends at 3 minutes, pure score attack.
 
 ## 11. Player progression (meta, light)
@@ -171,12 +170,10 @@ High score is the main goal, and meta progression is cosmetic only so leaderboar
 
 ## 12. Screen flow
 ```
-Boot splash → Main Menu ─┬─ Play (Endless) → Countdown 3-2-1 → Run → Game Over → Retry / Menu
-                         ├─ Daily Seed
-                         ├─ Practice
-                         ├─ Leaderboard
-                         ├─ Settings (controls, audio, video, accessibility)
-                         └─ Quit
+Title → Main Menu ─┬─ Play (Endless; the tutorial on first launch) → Countdown 3-2-1 → Run → Game Over → Retry / Menu
+                   ├─ Settings (controls, audio, video, accessibility)
+                   ├─ Leaderboard
+                   └─ Quit
 Pause (Esc) → Resume / Restart / Settings / Quit to menu
 ```
 

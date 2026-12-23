@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Godot;
-using RoninRumble.Audio;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Audio;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class GameOverController : Control
 {
@@ -24,7 +24,6 @@ public partial class GameOverController : Control
     private bool _scoreSaved;
     private bool _restarting;
     private RunSetup _setup = RunSetup.Default;
-    private DateOnly _today;
     private Control _nameRow = null!;
 
     public override void _Ready()
@@ -39,11 +38,27 @@ public partial class GameOverController : Control
         _leaderboardLabel = GetNode<Label>("%LeaderboardLabel");
         _nameRow = GetNode<Control>("%NameRow");
         _saveSystem = GetNode<SaveSystem>("/root/SaveSystem");
+        GetNode<PanelContainer>("CenterContainer/Panel").AddThemeStyleboxOverride("panel", WithMargins(UiStyle.PanelStyle()));
+        foreach (var button in new[] { _saveScoreButton, _retryButton, _menuButton })
+        {
+            UiStyle.StyleButton(button, 22);
+        }
+
+        UiStyle.AddGlow(GetNode<Label>("%Title"), UiStyle.Accent, 12);
+        UiStyle.StyleLineEdit(_nameInput);
         _saveScoreButton.Pressed += SaveScore;
         _retryButton.Pressed += Retry;
         _menuButton.Pressed += ReturnToMenu;
         _nameInput.TextSubmitted += OnNameSubmitted;
         Hide();
+    }
+
+    private static StyleBoxFlat WithMargins(StyleBoxFlat style)
+    {
+        style.ContentMarginLeft = style.ContentMarginRight = 32;
+        style.ContentMarginTop = 20;
+        style.ContentMarginBottom = 24;
+        return style;
     }
 
     public override void _ExitTree()
@@ -88,10 +103,9 @@ public partial class GameOverController : Control
     public void Present(RunState runState, long seed, double elapsedSeconds)
     {
         _setup = GetNode<GameState>("/root/GameState").Setup;
-        _today = SaveSystem.UtcToday;
-        var board = Board();
+        var board = _saveSystem.HighScores;
         var isNewHighScore = _setup.Ranked && runState.Score > 0 && (board.Count == 0 || runState.Score > board[0].Score);
-        GetNode<Label>("%Title").Text = isNewHighScore ? "NEW HIGH SCORE!" : _setup.Mode == GameMode.Daily ? "DAILY SEED OVER" : "GAME OVER";
+        GetNode<Label>("%Title").Text = isNewHighScore ? "NEW HIGH SCORE!" : "GAME OVER";
         var music = GetNode<MusicDirector>("/root/MusicDirector");
         music.PlayGameOver();
         if (isNewHighScore)
@@ -106,7 +120,7 @@ public partial class GameOverController : Control
         _scoreSaved = false;
         _restarting = false;
         _nameInput.Editable = _setup.Ranked;
-        _nameInput.Text = "RONIN";
+        _nameInput.Text = "PLAYER";
         _saveScoreButton.Disabled = !_setup.Ranked;
         _nameRow.Visible = _setup.Ranked;
         _statsLabel.Text =
@@ -115,22 +129,14 @@ public partial class GameOverController : Control
             $"ACCURACY  {runState.AccuracyPercent:0.0}%\n" +
             $"KILLS  {runState.Kills}\n" +
             $"TIME SURVIVED  {RunClock.Format(elapsedSeconds)}";
-        _statusLabel.Text = _setup.Assisted ? "ASSISTED run: marked Assisted and not saved to a leaderboard." : _setup.Mode switch
-        {
-            GameMode.Practice => "Practice run: scores are not saved.",
-            GameMode.Daily when !_setup.Ranked => "Daily retry: only the first attempt of the day is saved.",
-            GameMode.Daily => "First Daily attempt today: save it to the Daily board.",
-            _ => "Save this score to the local top 10."
-        };
-        _retryButton.Text = $"RETRY  ({GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("retry")})";
+        _statusLabel.Text = _setup.Assisted
+            ? "ASSISTED run: marked Assisted and not saved to the leaderboard."
+            : "Save this score to the local top 10.";
+        _retryButton.Text = $"RETRY  ({GetNode<GrooveFist.Inputs.DeviceGlyphService>("/root/DeviceGlyphs").LabelFor("retry")})";
         UpdateLeaderboard();
         Show();
         (_setup.Ranked ? _saveScoreButton : _retryButton).GrabFocus();
     }
-
-    /// <summary>Daily runs rank on today's Daily board; everything else on the Endless top 10.</summary>
-    private IReadOnlyList<LeaderboardEntry> Board() =>
-        _setup.Mode == GameMode.Daily ? _saveSystem.DailyScores(_today) : _saveSystem.HighScores;
 
     private void SaveScore()
     {
@@ -143,8 +149,7 @@ public partial class GameOverController : Control
         {
             var entry = new LeaderboardEntry(_nameInput.Text, _runState.Score, _survivedSeconds, _runState.BestStreak,
                 DateTimeOffset.UtcNow, _seed, false);
-            var saved = _setup.Mode == GameMode.Daily ? _saveSystem.TrySubmitDaily(entry, _today) : _saveSystem.TrySubmitScore(entry);
-            if (!saved)
+            if (!_saveSystem.TrySubmitScore(entry))
             {
                 _statusLabel.Text = "This score did not make the top 10.";
                 return;
@@ -168,8 +173,8 @@ public partial class GameOverController : Control
 
     private void UpdateLeaderboard()
     {
-        var entries = Board();
-        var title = _setup.Mode == GameMode.Daily ? $"DAILY SEED {DailySeed.Key(_today)}" : "LOCAL TOP 10";
+        var entries = _saveSystem.HighScores;
+        const string title = "LOCAL TOP 10";
         if (entries.Count == 0)
         {
             _leaderboardLabel.Text = $"{title}\nNo saved scores yet.";

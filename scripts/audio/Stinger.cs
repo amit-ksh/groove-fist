@@ -1,4 +1,4 @@
-namespace RoninRumble.Audio;
+namespace GrooveFist.Audio;
 
 public enum Stinger
 {

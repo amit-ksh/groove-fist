@@ -1,11 +1,11 @@
-"""Builds assets/fonts/RoninSans.ttf: Alegreya Sans Bold plus bold pad glyphs for the combo tags and legend.
+"""Builds assets/fonts/GrooveSans.ttf and GrooveDisplay.ttf. GrooveSans is Alegreya Sans Bold plus bold pad glyphs for the combo tags and legend.
 
 Run from the repo root:  python tools/fonts/build_font.py
 
 Alegreya Sans (SIL OFL 1.1, tools/fonts/OFL-AlegreyaSans.txt) is the UI's body face. The combo symbols must read
 as one family at a glance, at the same weight and size, so every pad glyph (arrows, the four action shapes, and
 the modifier and UI marks) is drawn here as a bold vector shape and replaces whatever the source font had. The
-modified font is renamed Ronin Sans so it is never confused with the original.
+modified font is renamed Groove Sans so it is never confused with the original.
 """
 
 import math
@@ -17,8 +17,8 @@ from fontTools.ttLib import TTFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SOURCE = os.path.join(HERE, "AlegreyaSans-Bold.ttf")
-OUT = os.path.join(ROOT, "assets", "fonts", "RoninSans.ttf")
-FAMILY = "Ronin Sans"
+OUT = os.path.join(ROOT, "assets", "fonts", "GrooveSans.ttf")
+FAMILY = "Groove Sans"
 
 # Glyph box in font units (1000 per em; capitals are 644 tall): a 700-unit square centred a little above the
 # middle of the capitals, with 70 units of side bearing.
@@ -125,23 +125,23 @@ def draw_shapes():
 
 
 def build_display():
-    """Ronin Display: a static Bold (700) instance of Cinzel (SIL OFL 1.1, tools/fonts/OFL-Cinzel.txt), the
-    engraved-capitals face for titles. Cinzel's default instance is Regular, too thin over painted scenes."""
-    from fontTools.varLib import instancer
-
-    font = instancer.instantiateVariableFont(TTFont(os.path.join(HERE, "Cinzel.ttf")), {"wght": 700})
+    """Groove Display: Shrikhand (SIL OFL 1.1, tools/fonts/OFL-Shrikhand.txt), a fat 70s italic for the logo,
+    titles and big numbers, renamed so it is never confused with the original."""
+    font = TTFont(os.path.join(HERE, "Shrikhand-Regular.ttf"))
+    if "DSIG" in font:
+        del font["DSIG"]  # The signature no longer matches once the names change.
     for record in font["name"].names:
         if record.nameID in (1, 4, 16):
-            record.string = "Ronin Display"
+            record.string = "Groove Display"
         elif record.nameID in (2, 17):
-            record.string = "Bold"
+            record.string = "Regular"
         elif record.nameID == 3:
-            record.string = "Ronin Display Bold"
+            record.string = "Groove Display Regular"
         elif record.nameID == 6:
-            record.string = "RoninDisplay-Bold"
-    path = os.path.join(ROOT, "assets", "fonts", "RoninDisplay.ttf")
+            record.string = "GrooveDisplay-Regular"
+    path = os.path.join(ROOT, "assets", "fonts", "GrooveDisplay.ttf")
     font.save(path)
-    print(f"{os.path.relpath(path, ROOT)}: Cinzel at weight 700")
+    print(f"{os.path.relpath(path, ROOT)}: Shrikhand renamed")
 
 
 def main():
@@ -173,9 +173,9 @@ def main():
         elif record.nameID == 3:
             record.string = f"{FAMILY} Bold"
         elif record.nameID == 6:
-            record.string = "RoninSans-Bold"
+            record.string = "GrooveSans-Bold"
         elif record.nameID == 5:
-            record.string = f"{record.toUnicode()}; Ronin Rumble pad glyphs"
+            record.string = f"{record.toUnicode()}; Groove Fist pad glyphs"
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     font.save(OUT)
     check = TTFont(OUT).getBestCmap()

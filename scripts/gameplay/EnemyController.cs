@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Fx;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Fx;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 public partial class EnemyController : CharacterBody3D
 {

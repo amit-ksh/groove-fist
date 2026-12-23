@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c737i8q8od7jq"
-path="res://.godot/imported/RoninSans.ttf-597b07d20b8908509a3113366fb6c2e2.fontdata"
+uid="uid://bn268vqq0ohnr"
+path="res://.godot/imported/GrooveSans.ttf-9416a97bb3ddb7051a6e5c8c81bfb390.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RoninSans.ttf"
-dest_files=["res://.godot/imported/RoninSans.ttf-597b07d20b8908509a3113366fb6c2e2.fontdata"]
+source_file="res://assets/fonts/GrooveSans.ttf"
+dest_files=["res://.godot/imported/GrooveSans.ttf-9416a97bb3ddb7051a6e5c8c81bfb390.fontdata"]
 
 [params]
 

@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public partial class AdvancedCombosTest : Node
 {

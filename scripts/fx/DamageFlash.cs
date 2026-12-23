@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 public partial class DamageFlash : ColorRect
 {
@@ -31,7 +31,7 @@ public partial class DamageFlash : ColorRect
         GetParent<CanvasLayer>().Layer = terminal ? 2 : 0;
         ProcessMode = terminal ? ProcessModeEnum.Always : ProcessModeEnum.Pausable;
         _remaining = DurationSeconds;
-        _peak = GetNode<RoninRumble.Core.SettingsService>("/root/Settings").CurrentSettings.ReduceFlashes ? ReducedStrength : 1f;
+        _peak = GetNode<GrooveFist.Core.SettingsService>("/root/Settings").CurrentSettings.ReduceFlashes ? ReducedStrength : 1f;
         _origin = heartCenter;
         Animate(0);
         Show();

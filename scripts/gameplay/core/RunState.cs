@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 public sealed class RunState
 {

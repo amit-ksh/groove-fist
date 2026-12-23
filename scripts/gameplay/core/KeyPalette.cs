@@ -1,7 +1,7 @@
 using System;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 public readonly record struct KeyAppearance(float Red, float Green, float Blue, int ShapeId, string Symbol);
 

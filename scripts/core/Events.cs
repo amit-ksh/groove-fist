@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Core;
+namespace GrooveFist.Core;
 
 public partial class Events : Node
 {

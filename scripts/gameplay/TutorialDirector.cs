@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Ui;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Ui;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 /// <summary>
 /// GDD 13.1 first-run tutorial: one slow Gremlin per lesson (J, then ← J, then [J+K]) with an explanation.
@@ -42,7 +42,7 @@ public partial class TutorialDirector : Node
         _spawner.SetSpawningEnabled(false);
         _spawner.EnemyDefeated += OnDefeated;
         _spawner.EnemyContacted += OnContacted;
-        var glyphs = GetNode<RoninRumble.Inputs.DeviceGlyphService>("/root/DeviceGlyphs");
+        var glyphs = GetNode<GrooveFist.Inputs.DeviceGlyphService>("/root/DeviceGlyphs");
         var a = glyphs.LabelFor("act_a");
         var b = glyphs.LabelFor("act_b");
         var left = glyphs.LabelFor("dir_left");

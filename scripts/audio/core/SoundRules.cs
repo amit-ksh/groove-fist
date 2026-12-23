@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Audio.Core;
+namespace GrooveFist.Audio.Core;
 
 public static class SoundRules
 {

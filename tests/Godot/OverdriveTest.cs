@@ -2,15 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Audio;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Fx;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
+using GrooveFist.Audio;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Fx;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public partial class OverdriveTest : Node
 {
@@ -157,7 +157,7 @@ public partial class OverdriveTest : Node
             _overdrive.Meter.RecordKill(OverdriveMeter.BigComboGlyphs);
         }
 
-        _game.GetNode<RoninRumble.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1d, true, false);
+        _game.GetNode<GrooveFist.Ui.HudController>("DebugOverlay/Hud").SetOverdrive(1d, true, false);
     }
 
     private async Task Kill()

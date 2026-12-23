@@ -1,11 +1,11 @@
 using System;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Inputs;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Inputs;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class KeyLegend : RichTextLabel
 {

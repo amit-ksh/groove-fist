@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>
 /// Screen-space tag layout. Only the targeted enemy shows its tag (BUILD_PLAN Step 21), so tags never overlap and

@@ -2,14 +2,14 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Fx;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
-using RoninRumble.Ui;
+using GrooveFist.Core;
+using GrooveFist.Fx;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
+using GrooveFist.Ui;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public partial class SettingsTest : Node
 {

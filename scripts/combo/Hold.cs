@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public sealed record Hold : ComboElement
 {

@@ -1,7 +1,7 @@
-using RoninRumble.Fx.Core;
+using GrooveFist.Fx.Core;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public class RenderScaleTests
 {

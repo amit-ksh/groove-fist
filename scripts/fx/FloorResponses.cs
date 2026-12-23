@@ -1,8 +1,8 @@
 using Godot;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 public partial class FloorResponses : Node
 {

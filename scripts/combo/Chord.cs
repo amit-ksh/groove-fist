@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public sealed record Chord : ComboElement
 {

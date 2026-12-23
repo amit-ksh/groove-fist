@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Inputs;
+namespace GrooveFist.Inputs;
 
 /// <summary>
 /// Turns key changes into input frames, one per press or release, emitted the instant they happen. Nothing waits to

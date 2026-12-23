@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
+using GrooveFist.Combos;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 /// <summary>
 /// TECH_DESIGN 12 debug overlay, debug builds only and hidden until F1: FPS, run time, seed, render scale, held keys and
@@ -68,7 +68,7 @@ public partial class InputDebugLabel : Label
         }
         else if (key.Keycode == Key.F3)
         {
-            var lives = GetNode<RoninRumble.Gameplay.LivesManager>("%LivesManager");
+            var lives = GetNode<GrooveFist.Gameplay.LivesManager>("%LivesManager");
             lives.Enabled = !lives.Enabled;
             GetNode<HudController>("%Hud").ShowHint(lives.Enabled ? "GOD MODE OFF" : "GOD MODE ON (debug)");
             GetViewport().SetInputAsHandled();
@@ -80,8 +80,8 @@ public partial class InputDebugLabel : Label
         if ((_untilHeader -= delta) <= 0d)
         {
             _untilHeader = HeaderSeconds;
-            var director = GetNode<RoninRumble.Gameplay.DifficultyDirector>("%DifficultyDirector");
-            var state = GetNode<RoninRumble.Core.GameState>("/root/GameState");
+            var director = GetNode<GrooveFist.Gameplay.DifficultyDirector>("%DifficultyDirector");
+            var state = GetNode<GrooveFist.Core.GameState>("/root/GameState");
             _header = $"FPS {Engine.GetFramesPerSecond():0}  T {RunClock.Format(director.Elapsed)}  SEED {state.Seed}  " +
                       $"3D {GetViewport().Scaling3DScale:0.0}  {state.Setup.Mode}";
             UpdateText();

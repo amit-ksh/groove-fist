@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Fx.Core;
+namespace GrooveFist.Fx.Core;
 
 /// <summary>
 /// The 3D render scale for a window height. Up to <see cref="NativeLines"/> the world renders at native

@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Inputs;
+namespace GrooveFist.Inputs;
 
 public partial class InputBuffer : Node
 {

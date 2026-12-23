@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>GDD 8.3 dynamic assist: two lives lost within 20 s make the next three enemies one budget cheaper.</summary>
 public sealed class AssistTracker

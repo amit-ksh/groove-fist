@@ -2,14 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 /// <summary>
 /// Windowed screenshots of the menus and run openings for visual review:
 /// Godot --path . tests/Godot/benchmark/MenuCapture.tscn -- out=C:/path/prefix size=1920x1080 save=user://capture-save.json
+///     settings=user://capture-settings.json (keeps the player's own settings file untouched)
 /// </summary>
 public partial class MenuCapture : Node
 {
@@ -37,10 +38,9 @@ public partial class MenuCapture : Node
             AddChild(main);
             await Wait(0.8);
             await Save("title");
-            main.GetNode<RoninRumble.Ui.MainMenuController>("MenuLayer/MainMenu").ShowMenu();
+            main.GetNode<GrooveFist.Ui.MainMenuController>("MenuLayer/MainMenu").ShowMenu();
             await Wait(0.5);
             await Save("menu");
-            await Open(main, "PRACTICE", "practice");
             await Open(main, "LEADERBOARD", "leaderboard");
             Press(main, "SETTINGS");
             await Wait(0.3);
@@ -68,6 +68,20 @@ public partial class MenuCapture : Node
             AddChild(run);
             await Wait(0.4);
             await Save("countdown");
+            await Wait(3.2);
+            Input.ParseInputEvent(new InputEventAction { Action = "pause", Pressed = true });
+            await Wait(0.3);
+            await Save("pause");
+            Input.ParseInputEvent(new InputEventAction { Action = "pause", Pressed = true });
+            await Wait(0.3);
+            while (!state.CurrentRun.IsGameOver)
+            {
+                state.CurrentRun.LoseLife();
+            }
+
+            await Wait(0.6);
+            await Save("gameover");
+            GetTree().Paused = false;
             run.QueueFree();
             state.Setup = RunSetup.Default;
             state.Quit();

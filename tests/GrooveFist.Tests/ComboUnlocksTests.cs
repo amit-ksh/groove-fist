@@ -1,7 +1,7 @@
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 using Xunit;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 public sealed class ComboUnlocksTests
 {

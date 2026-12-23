@@ -1,6 +1,6 @@
 using System;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>
 /// How an enemy covers the distance to the hero: cruise, an optional pause at a fraction of the way

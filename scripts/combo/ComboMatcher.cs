@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Inputs;
+using GrooveFist.Inputs;
 
-namespace RoninRumble.Combos;
+namespace GrooveFist.Combos;
 
 public sealed class ComboMatcher
 {

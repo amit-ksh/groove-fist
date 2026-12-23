@@ -1,8 +1,8 @@
 using Godot;
-using RoninRumble.Inputs;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Inputs;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class HudController : Control
 {
@@ -21,10 +21,10 @@ public partial class HudController : Control
     private bool _overdriveFull;
     private int _displayedLives;
 
-    private static readonly Color OverdriveCharging = new("1fd1b2");
-    private static readonly Color OverdriveReady = new("ffd6ef");
-    private static readonly Color OverdriveActive = new("ff2a4d");
-    private static readonly Color OverdriveLabel = new(0.85f, 0.95f, 0.93f);
+    private static readonly Color OverdriveCharging = UiStyle.Cyan;
+    private static readonly Color OverdriveReady = UiStyle.Accent;
+    private static readonly Color OverdriveActive = UiStyle.Pink;
+    private static readonly Color OverdriveLabel = new(0.85f, 0.97f, 1f);
     private static readonly Color PulseDim = new(1f, 1f, 1f, 0.65f);
 
     public event System.Action<Vector2, bool>? HeartLost;
@@ -59,7 +59,7 @@ public partial class HudController : Control
         _speedBar.Value = intensity * 100d;
     }
 
-    /// <summary>Charging fills teal; full pulses with the key prompt; while active the bar drains in crimson.</summary>
+    /// <summary>Charging fills cyan; full pulses gold with the key prompt; while active the bar drains in hot pink.</summary>
     public void SetOverdrive(double fraction, bool full, bool active)
     {
         EnsureControls();

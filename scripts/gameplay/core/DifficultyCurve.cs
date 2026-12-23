@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RoninRumble.Combos;
+using GrooveFist.Combos;
 
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>One point on the difficulty curve: the settings from <see cref="AtSeconds"/> into the run.</summary>
 public sealed record DifficultyStage(double AtSeconds, DifficultySettings Settings, IReadOnlyList<string> EnemyTypes);

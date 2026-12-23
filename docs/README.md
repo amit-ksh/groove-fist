@@ -1,4 +1,4 @@
-# Ronin Rumble — Design Docs
+# Groove Fist — Design Docs
 
 > Working title. An endless, high-score, combo-typing arena brawler made in **Godot 4 (.NET / C#)** with **JetBrains Rider, Air and Junie**.
 
@@ -23,4 +23,4 @@ Read in this order:
 
 ## Hackathon scope at a glance
 - **MVP (must ship):** one arena, one hero, 3 enemy types, tap/sequence/chord/hold combos, an endless run that speeds up to a human-limit ceiling, scoring with streak, 3 lives, game over with local top-10, 1 music track with 2 intensity layers, core SFX, toon shading.
-- **Stretch:** reverse/mirror/decoy combos, Overdrive, lock-on, second arena, daily seed, online leaderboard, gamepad glyphs.
+- **Stretch:** reverse/mirror/decoy combos, Overdrive, lock-on, second arena, online leaderboard, gamepad glyphs.

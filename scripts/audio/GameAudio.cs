@@ -1,11 +1,11 @@
 using Godot;
-using RoninRumble.Audio.Core;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Audio.Core;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Audio;
+namespace GrooveFist.Audio;
 
 /// <summary>Turns gameplay events into sound effects and music state for one run.</summary>
 public partial class GameAudio : Node

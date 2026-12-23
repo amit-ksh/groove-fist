@@ -1,7 +1,7 @@
 using Godot;
-using RoninRumble.Gameplay;
+using GrooveFist.Gameplay;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 public partial class SpawnWarning : Node3D
 {

@@ -1,10 +1,10 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Gameplay;
+using GrooveFist.Core;
+using GrooveFist.Gameplay;
 
-namespace RoninRumble.Tests;
+namespace GrooveFist.Tests;
 
 /// <summary>
 /// Windowed benchmark for BUILD_PLAN Step 11 ("stays at 60 FPS with 8 enemies"). Not part of the headless suite:

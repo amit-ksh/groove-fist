@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Combos;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 public partial class ComboTagView : Node3D
 {
@@ -45,7 +45,7 @@ public partial class ComboTagView : Node3D
     private bool _isDecoy;
     private float _glyphScale = 1f;
     private bool _highContrast;
-    private RoninRumble.Core.SettingsService _settings = null!;
+    private GrooveFist.Core.SettingsService _settings = null!;
     private int _currentPhaseIndex;
     private int _currentElementIndex;
     private int _mashCount;
@@ -60,7 +60,7 @@ public partial class ComboTagView : Node3D
         AddChild(_pipRoot);
         // Only the targeted enemy shows its tag (BUILD_PLAN Step 21); attire colour names everyone else's first key.
         Visible = false;
-        _settings = GetNode<RoninRumble.Core.SettingsService>("/root/Settings");
+        _settings = GetNode<GrooveFist.Core.SettingsService>("/root/Settings");
         _settings.Changed += ApplySettings;
         ApplySettings(_settings.CurrentSettings);
     }
@@ -68,7 +68,7 @@ public partial class ComboTagView : Node3D
     public override void _ExitTree() => _settings.Changed -= ApplySettings;
 
     /// <summary>GDD 14: glyph size applies at once; high contrast applies from the next combo bound.</summary>
-    private void ApplySettings(RoninRumble.Core.GameSettings settings)
+    private void ApplySettings(GrooveFist.Core.GameSettings settings)
     {
         _glyphScale = (float)settings.GlyphScale;
         _highContrast = settings.HighContrast;

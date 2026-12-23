@@ -1,7 +1,7 @@
 using Godot;
-using RoninRumble.Fx.Core;
+using GrooveFist.Fx.Core;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 /// <summary>Autoload: applies <see cref="RenderScale"/> to the main viewport whenever the window resizes.</summary>
 public partial class RenderScaler : Node

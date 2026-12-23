@@ -1,4 +1,4 @@
-namespace RoninRumble.Gameplay.Core;
+namespace GrooveFist.Gameplay.Core;
 
 /// <summary>Formats run time for the HUD, Game Over and the leaderboards.</summary>
 public static class RunClock

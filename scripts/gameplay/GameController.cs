@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Combos;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Inputs;
-using RoninRumble.Ui;
+using GrooveFist.Combos;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Inputs;
+using GrooveFist.Ui;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 public partial class GameController : Node
 {

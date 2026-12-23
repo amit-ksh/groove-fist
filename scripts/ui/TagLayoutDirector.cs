@@ -1,8 +1,8 @@
 using Godot;
-using RoninRumble.Gameplay;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Gameplay;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 /// <summary>
 /// Keeps the one visible combo tag, the targeted enemy's, inside the screen margin (<see cref="TagLayout"/>).

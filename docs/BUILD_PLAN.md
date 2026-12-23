@@ -1,4 +1,4 @@
-# Build Plan — Ronin Rumble
+# Build Plan — Groove Fist
 
 Each step is sized as **one Junie task** (paste the "Junie prompt" line). After every step: run the game in Rider, check the acceptance criteria, run the tests, and **commit**.
 
@@ -7,7 +7,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 ---
 
 ## Phase 0 — Setup (you, about 30 min)
-- Create the Godot 4.3+ .NET project at the repo root, named `RoninRumble`, and open it once in Godot so it generates the `.csproj`/`.sln`.
+- Create the Godot 4.3+ .NET project at the repo root, named `GrooveFist`, and open it once in Godot so it generates the `.csproj`/`.sln`.
 - `git init`, add a Godot `.gitignore` (`.godot/`, `*.import` is kept, `/android/`, `.mono/`), and set up Git LFS. ✅ Done: `git lfs install --local`, and `.gitattributes` tracks `*.glb *.fbx *.blend *.ogg *.wav *.mp3 *.mp4 *.psd *.ttf *.otf`.
 - Open the `.sln` in Rider and confirm that "Play" launches the game.
 
@@ -92,7 +92,7 @@ Legend: 🟢 MVP · 🟡 Stretch
 
 ## Phase 5 — Redesign 🟢
 
-The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of the Arcane animated series with original designs only, and target-only combo tags. ART_STYLE §11 is the target from Step 22 on; §10 records the retro pass it replaces.
+The game becomes **Ronin Rumble** (renamed Groove Fist in Step 33), with human characters. Steps 17–20 started from a 16-bit arcade direction. After review the user chose a **painterly steampunk** look instead, in the spirit of the Arcane animated series with original designs only, and target-only combo tags. ART_STYLE §11 is the target from Step 22 on; §10 records the retro pass it replaces.
 
 ### Step 17. Rename and waves ✅
 - The game is called Ronin Rumble everywhere (window, menu, export, code namespace, docs). Difficulty levels are called **waves** in the UI, the code, the data and the docs.
@@ -157,6 +157,21 @@ The game becomes **Ronin Rumble**, with human characters. Steps 17–20 started 
 - **User decision:** the arena becomes a disco club fight scene; asked which look, the user chose a retro arcade disco (a disco floor mixed with arcade cabinets and neon).
 - Light-up dance floor, blacklight carpet, club walls with neon, DJ stage and speakers, arcade row with animated screens, bar with bottles and stools, lounge booths, mirror ball and flecks, sweeping coloured spots, neon floor signs. The street set and its textures are retired.
 - **Accept:** a top-down screenshot reads as a disco club at 720p and 1080p with the fighters readable over the floor; 60 FPS with 8 enemies at 1080p; all tests pass.
+
+### Step 33. Groove Fist: name, logo, title and club UI
+- **User decision:** rename the game (the user chose **Groove Fist**), new logo, and a first screen, menus and HUD designed for the disco club instead of a generic look; the menu shows only Play, Settings, Leaderboard and Quit, so Daily Seed and Practice are deleted (user choice: delete, not hide).
+- Rename everywhere (window, export, assembly, namespace, fonts, docs); copy saves from the Ronin Rumble folder once. New logo and icon; Groove Display font; neon panels, buttons, switches, fields and HUD (ART_STYLE section 13).
+- **Accept:** captures of the title, menu, settings, controls, leaderboard, HUD, pause and Game Over at 720p and 1080p read as one club style with nothing clipped; all tests pass.
+
+### Step 34. Arcade player login and leaderboard
+- **User decision:** record players like an arcade cabinet: enter a name; if it is taken, enter its password, otherwise create one. Saved on this PC only (the user chose local over online).
+- Passwords stored as salted hashes, never in plain text. Scores belong to the signed-in player.
+
+### Step 35. Crowd around the dance floor
+- **User decision:** people around the disco floor to make the club feel alive. Original low-poly dancers that never block the fight or the tags.
+
+### Step 36. Disco soundtrack pass
+- **User decision:** "music can be improved, give some disco vibes". Rework the tracks toward a real disco groove (four-on-the-floor with open hats, octave bass, strings and brass stabs) while keeping the layers and loudness rules.
 ---
 
 ## Hackathon timeline (example 48 h)

@@ -1,8 +1,8 @@
 using Godot;
-using RoninRumble.Gameplay;
-using RoninRumble.Ui;
+using GrooveFist.Gameplay;
+using GrooveFist.Ui;
 
-namespace RoninRumble.Fx;
+namespace GrooveFist.Fx;
 
 public partial class CombatFeedback : Node3D
 {
@@ -41,7 +41,7 @@ public partial class CombatFeedback : Node3D
     private GameController _game = null!;
     private HudController _hud = null!;
     private OverdriveController _overdrive = null!;
-    private RoninRumble.Core.SettingsService _settings = null!;
+    private GrooveFist.Core.SettingsService _settings = null!;
     private float _shakeRemaining;
     private float _shakeDuration;
     private float _shakeStrength;
@@ -76,7 +76,7 @@ public partial class CombatFeedback : Node3D
         _game = GetNode<GameController>("%GameController");
         _hud = GetNode<HudController>("%Hud");
         _overdrive = GetNode<OverdriveController>("%Overdrive");
-        _settings = GetNode<RoninRumble.Core.SettingsService>("/root/Settings");
+        _settings = GetNode<GrooveFist.Core.SettingsService>("/root/Settings");
         _settings.Changed += ApplySettings;
         CreateEffects();
         ApplySettings(_settings.CurrentSettings);
@@ -104,7 +104,7 @@ public partial class CombatFeedback : Node3D
     }
 
     /// <summary>GDD 14: shake slider 0-100% and the flash-reduction toggle.</summary>
-    private void ApplySettings(RoninRumble.Core.GameSettings settings)
+    private void ApplySettings(GrooveFist.Core.GameSettings settings)
     {
         _reduceFlashes = settings.ReduceFlashes;
         ShakeScale = (float)settings.ShakeScale;

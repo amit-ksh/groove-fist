@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RoninRumble.Core;
-using RoninRumble.Gameplay.Core;
+using GrooveFist.Core;
+using GrooveFist.Gameplay.Core;
 
-namespace RoninRumble.Ui;
+namespace GrooveFist.Ui;
 
 public partial class LeaderboardPanel : Control
 {
@@ -19,7 +19,7 @@ public partial class LeaderboardPanel : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
-        var panel = UiStyle.CreatePanel(new Vector2(760, 0));
+        var panel = UiStyle.CreatePanel(new Vector2(480, 0));
         center.AddChild(panel);
 
         var margin = new MarginContainer();
@@ -33,11 +33,7 @@ public partial class LeaderboardPanel : Control
         content.AddThemeConstantOverride("separation", 12);
         margin.AddChild(content);
         var save = GetNode<SaveSystem>("/root/SaveSystem");
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 36);
-        content.AddChild(columns);
-        AddBoard(columns, "LOCAL TOP 10", save.HighScores);
-        AddBoard(columns, $"DAILY {DailySeed.Key(SaveSystem.UtcToday)}", save.DailyScores(SaveSystem.UtcToday));
+        AddBoard(content, "LOCAL TOP 10", save.HighScores);
 
         var backButton = UiStyle.CreateButton("BACK");
         backButton.Pressed += () => Closed?.Invoke();
@@ -45,12 +41,12 @@ public partial class LeaderboardPanel : Control
         backButton.GrabFocus();
     }
 
-    private static void AddBoard(HBoxContainer columns, string title, IReadOnlyList<LeaderboardEntry> scores)
+    private static void AddBoard(VBoxContainer content, string title, IReadOnlyList<LeaderboardEntry> scores)
     {
-        var board = new VBoxContainer { CustomMinimumSize = new Vector2(330, 0) };
+        var board = new VBoxContainer();
         board.AddThemeConstantOverride("separation", 10);
-        columns.AddChild(board);
-        board.AddChild(UiStyle.CreateLabel(title, 26, UiStyle.Accent, HorizontalAlignment.Center));
+        content.AddChild(board);
+        board.AddChild(UiStyle.CreateLabel(title, 32, UiStyle.Accent, HorizontalAlignment.Center));
         if (scores.Count == 0)
         {
             board.AddChild(UiStyle.CreateLabel("No saved scores yet.", 17, UiStyle.MutedText, HorizontalAlignment.Center));

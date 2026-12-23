@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RoninRumble.Combos;
-using RoninRumble.Gameplay.Core;
-using RoninRumble.Ui;
+using GrooveFist.Combos;
+using GrooveFist.Gameplay.Core;
+using GrooveFist.Ui;
 using Godot;
 
-namespace RoninRumble.Gameplay;
+namespace GrooveFist.Gameplay;
 
 /// <summary>
 /// GDD 7: runs the difficulty curve on game time. There are no waves: settings rise smoothly with the run clock up to
@@ -30,7 +30,7 @@ public partial class DifficultyDirector : Node
     /// <summary>Time for the Warden to walk in.</summary>
     public event Action? WardenDue;
 
-    /// <summary>While held the clock stops (Practice, the tutorial, the start countdown). F2 still skips.</summary>
+    /// <summary>While held the clock stops (the tutorial, the start countdown). F2 still skips.</summary>
     public bool Held { get; set; }
 
     /// <summary>Run time on the difficulty clock, in seconds.</summary>
@@ -53,18 +53,16 @@ public partial class DifficultyDirector : Node
         ArgumentNullException.ThrowIfNull(Config);
         _curve = BuildCurve(Config);
         _wardenEverySeconds = Config.WardenEverySeconds;
-        var setup = GetNode<RoninRumble.Core.GameState>("/root/GameState").Setup;
-        Elapsed = setup.StartSeconds;
+        var setup = GetNode<GrooveFist.Core.GameState>("/root/GameState").Setup;
         Held = setup.HoldsClock;
-        // Practice that starts on a Warden time meets the Warden at once.
-        _nextWardenAt = Elapsed <= 0d ? _wardenEverySeconds : Math.Ceiling(Elapsed / _wardenEverySeconds) * _wardenEverySeconds;
+        _nextWardenAt = _wardenEverySeconds;
         CurrentStage = _curve.StageAt(Elapsed);
         CurrentSettings = _curve.Sample(Elapsed);
         _hud = GetNode<HudController>("%Hud");
         UpdateHud();
     }
 
-    /// <summary>The curve a config describes; also used by the Practice panel to describe a start time.</summary>
+    /// <summary>The curve a config describes.</summary>
     public static DifficultyCurve BuildCurve(DifficultyConfig config)
     {
         var stages = new List<DifficultyStage>();
@@ -82,7 +80,6 @@ public partial class DifficultyDirector : Node
 
     public override void _Process(double delta)
     {
-        // Held, the clock stays put, but a Warden due at the start time (Practice) still arrives.
         Advance(Held ? Elapsed : Elapsed + delta);
         UpdateHud();
         if (_bannerSecondsRemaining > 0d && (_bannerSecondsRemaining -= delta) <= 0d)
