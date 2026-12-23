@@ -171,3 +171,4 @@ Until the models are ready, use capsules and spheres with the toon shader and th
 - **Switches and fields:** drawn pill switches (pink with the knob right when on, violet when off); text boxes are dark wells with a violet tube that lights pink while typing.
 - **Title screen:** the logo over the live club, PRESS ANY KEY in cyan pulsing below; the menu offers only PLAY, SETTINGS, LEADERBOARD and QUIT.
 - **HUD:** a soft dark fade behind the top edge; lives as pink hearts top left; the score large in gold Groove Display top right with the streak in cyan under it; the clock in cyan over a pink speed bar; Overdrive charges cyan, pulses gold when full and drains pink while active.
+- **Chords on tags:** the keys of one chord are joined by a full-size white "+" and spaced wider than separate presses, so "press together" reads at a glance.

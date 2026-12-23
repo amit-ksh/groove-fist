@@ -245,6 +245,8 @@
 - Button focus uses the same lit stylebox as hover, drawn under the text, so keyboard and mouse selection look identical. Settings switches are drawn in code, replacing Godot's default icons (a known limit since Step 26).
 - `MenuCapture` now also captures the pause menu and Game Over.
 - The Game Over name box is restyled but still the old free-text entry; Step 34 replaces it with the login.
+- **Review fixes (user playtest):** chord keys on a tag had no visible "+" (a 24 px connector under 72 px symbols only 0.9 m apart, drawn below the targeted layer), so a chord read as separate presses. Chord keys now sit 1.45 m apart with a full-size "+" on the symbols' layer that dims and blinks red with them, and separate elements are 0.55 m apart. The leaderboard's score label wrapped one character per line (a wrapping label in a row can shrink to nothing); rows are now fixed, non-wrapping columns: rank, name, score, time. Reproduced and checked with the new `TagCapture.tscn` and a seeded capture save.
+- `Capture.tscn` no longer hangs waiting for six enemies at once (kills pace the spawns since Step 29); it takes what is on screen after 8 s.
 ## Verification of the finished build
 
 - `dotnet build`: 0 warnings. `dotnet test tests/RoninRumble.Tests`: 134/134 unit tests pass.

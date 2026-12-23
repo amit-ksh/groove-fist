@@ -8,9 +8,11 @@ namespace GrooveFist.Gameplay;
 
 public partial class ComboTagView : Node3D
 {
-    private const float ElementGap = 0.28f;
+    // Wider than the "+" spacing inside a chord, so separate presses never read as one chord.
+    private const float ElementGap = 0.55f;
     private const float PhaseGap = 0.9f;
-    private const float KeyGap = 0.9f;
+    // Keys of one chord sit far enough apart for a full-size "+" between them, so "press together" reads at a glance.
+    private const float KeyGap = 1.45f;
     private const double ShakeDurationSeconds = 0.3;
     private const double BlinkSeconds = 0.15;
     private const float ShakeAmplitude = 0.24f;
@@ -326,15 +328,13 @@ public partial class ComboTagView : Node3D
             symbols[keyIndex] = symbol;
         }
 
-        if (element is Chord)
+        var connectors = new Label3D[element is Chord ? keys.Length - 1 : 0];
+        for (var keyIndex = 0; keyIndex < connectors.Length; keyIndex++)
         {
-            for (var keyIndex = 0; keyIndex < keys.Length - 1; keyIndex++)
-            {
-                var connector = CreateLabel("+", 24);
-                connector.Modulate = new Color(1f, 0.89f, 0.91f);
-                connector.Position = new Vector3(start + keyIndex * KeyGap + KeyGap * 0.5f, 0f, 0f);
-                group.AddChild(connector);
-            }
+            var connector = CreateLabel("+", 104);
+            connector.Position = new Vector3(start + keyIndex * KeyGap + KeyGap * 0.5f, 0f, 0f);
+            group.AddChild(connector);
+            connectors[keyIndex] = connector;
         }
 
         Label3D? badge = null;
@@ -346,7 +346,7 @@ public partial class ComboTagView : Node3D
             group.AddChild(badge);
         }
 
-        return new PipView(element, phaseIndex, elementIndex, keys, symbols, badge, group);
+        return new PipView(element, phaseIndex, elementIndex, keys, symbols, connectors, badge, group);
     }
 
     private static Label3D CreateLabel(string text, int fontSize) => new()
@@ -393,6 +393,15 @@ public partial class ComboTagView : Node3D
                 }
 
                 pip.Symbols[keyIndex].Scale = new Vector3(size, completed ? 0.68f : 1f, 1f);
+            }
+
+            foreach (var connector in pip.Connectors)
+            {
+                connector.Modulate = _isWrong ? new Color(1f, 0.17f, 0.28f, alpha) : new Color(1f, 0.95f, 0.98f, alpha);
+                connector.OutlineSize = pip.Symbols[0].OutlineSize;
+                connector.OutlineModulate = pip.Symbols[0].OutlineModulate;
+                connector.RenderPriority = pip.Symbols[0].RenderPriority;
+                connector.Scale = Vector3.One * (completed ? 0.68f : 1f);
             }
 
             if (pip.Badge is not null)
@@ -452,6 +461,7 @@ public partial class ComboTagView : Node3D
         int elementIndex,
         GameKey[] keys,
         Label3D[] symbols,
+        Label3D[] connectors,
         Label3D? badge,
         Node3D group)
     {
@@ -461,6 +471,7 @@ public partial class ComboTagView : Node3D
         public int ElementIndex { get; } = elementIndex;
         public GameKey[] Keys { get; } = keys;
         public Label3D[] Symbols { get; } = symbols;
+        public Label3D[] Connectors { get; } = connectors;
         public Label3D? Badge { get; } = badge;
     }
 }

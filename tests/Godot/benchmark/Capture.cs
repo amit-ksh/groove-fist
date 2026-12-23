@@ -103,7 +103,9 @@ public partial class Capture : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
-        while (spawner.ActiveEnemies.Count < 6)
+        // Kills now pace the spawns (Step 29), so a crowd of 6 may never form; take what is there after 8 s.
+        var deadline = Time.GetTicksMsec() + 8000;
+        while (spawner.ActiveEnemies.Count < 6 && Time.GetTicksMsec() < deadline)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }

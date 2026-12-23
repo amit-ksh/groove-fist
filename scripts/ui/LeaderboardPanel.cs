@@ -57,15 +57,24 @@ public partial class LeaderboardPanel : Control
         {
             var entry = scores[index];
             var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 12);
-            var rank = UiStyle.CreateLabel($"{index + 1,2}.", 17, UiStyle.MutedText);
-            rank.CustomMinimumSize = new Vector2(42, 0);
-            row.AddChild(rank);
-            var name = UiStyle.CreateLabel(entry.Name, 17, UiStyle.Text);
+            row.AddThemeConstantOverride("separation", 16);
+            row.AddChild(Cell($"{index + 1}.", 36, UiStyle.MutedText, HorizontalAlignment.Right));
+            var name = Cell(entry.Name, 0, index == 0 ? UiStyle.Accent : UiStyle.Text, HorizontalAlignment.Left);
             name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(name);
-            row.AddChild(UiStyle.CreateLabel($"{entry.Score:N0}  {RunClock.Format(entry.SurvivedSeconds, true)}", 17, UiStyle.Text, HorizontalAlignment.Right));
+            row.AddChild(Cell(entry.Score.ToString("N0"), 110, index == 0 ? UiStyle.Accent : UiStyle.Text, HorizontalAlignment.Right));
+            row.AddChild(Cell(RunClock.Format(entry.SurvivedSeconds, true), 56, UiStyle.Cyan, HorizontalAlignment.Right));
             board.AddChild(row);
         }
+    }
+
+    /// <summary>One table cell: never wraps (a wrapping label in a row can be squeezed to one character wide).</summary>
+    private static Label Cell(string text, float width, Color color, HorizontalAlignment alignment)
+    {
+        var label = UiStyle.CreateLabel(text, 18, color, alignment);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.CustomMinimumSize = new Vector2(width, 0);
+        return label;
     }
 }
