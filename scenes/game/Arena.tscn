@@ -294,7 +294,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.12, 0, 6)
 [node name="W5" parent="Club/FloorEdge" instance=ExtResource("flooredge")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.12, 0, 10)
 
-[node name="Crowd" type="Node3D" parent="Club"]
+[node name="Crowd" type="Node3D" parent="."]
 script = ExtResource("crowd")
 
 [node name="MirrorBall" parent="Club" instance=ExtResource("mirrorball")]

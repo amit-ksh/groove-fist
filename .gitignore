@@ -11,3 +11,9 @@ obj/
 
 # Export output
 /build/
+
+# Hackathon submission (videos, build zip); kept out of git
+/submission/
+
+# Third-party reference videos: local only, never committed
+/inspirtaions-references/
