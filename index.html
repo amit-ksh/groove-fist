@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groove Fist: type the combo, clear the floor</title>
+<meta name="description" content="A combo-typing arena brawler for Windows. Type each enemy's key combo before it reaches you. Free download.">
+<meta property="og:title" content="Groove Fist">
+<meta property="og:description" content="Type each enemy's key combo before it reaches you. Free Windows download.">
+<meta property="og:image" content="https://amit-ksh.github.io/groove-fist/img/poster.jpg">
+<meta property="og:url" content="https://amit-ksh.github.io/groove-fist/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Groove Display"; src: url("fonts/GrooveDisplay.ttf"); font-display: swap; }
+  @font-face { font-family: "Groove Sans"; src: url("fonts/GrooveSans.ttf"); font-display: swap; }
+  :root { color-scheme: dark; --ink: #0B0418; --panel: #1A0B30; --line: #3A2160; --text: #EDE7F7; --dim: #B4A8CC;
+          --gold: #FFD152; --cyan: #3DF0FF; --pink: #FF3FA4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 18px/1.6 "Groove Sans", system-ui, sans-serif; }
+  main, header, footer { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+  header { text-align: center; padding-top: 40px; }
+  header img { width: min(620px, 100%); height: auto; }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  h2 { font-family: "Groove Display", serif; font-weight: 400; color: var(--gold); font-size: 2rem; margin: 64px 0 16px; }
+  .pitch { font-size: 1.3rem; max-width: 34em; margin: 16px auto 24px; }
+  .button { display: inline-block; padding: 14px 34px; border-radius: 999px; background: var(--pink); color: #fff;
+            font-family: "Groove Display", serif; font-size: 1.35rem; text-decoration: none;
+            box-shadow: 0 0 28px rgba(255, 63, 164, .55); }
+  .button:hover { filter: brightness(1.12); }
+  .button:focus-visible, a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .note { color: var(--dim); font-size: .95rem; margin: 12px 0 0; }
+  a { color: var(--cyan); }
+  video, .gallery img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+  th { color: var(--cyan); font-weight: 400; }
+  tr:last-child td { border-bottom: 0; }
+  li { margin-bottom: 6px; }
+  code { background: var(--panel); padding: 1px 6px; border-radius: 4px; }
+  .center { text-align: center; }
+  footer { color: var(--dim); font-size: .95rem; padding-top: 48px; padding-bottom: 48px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Groove Fist</h1>
+  <img src="img/logo.png" alt="Groove Fist logo: a mirror ball and a boxing glove">
+  <p class="pitch">Enemies swarm the dance floor, each carrying a key combo. Type it before it reaches you.
+    The club keeps speeding up. How long can you groove?</p>
+  <a class="button" href="https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Windows.zip">Download for Windows</a>
+  <p class="note">Free · version 1.2.0 · 69 MB zip · 64-bit Windows · keyboard or gamepad</p>
+</header>
+
+<main>
+  <h2>Watch</h2>
+  <video controls preload="metadata" poster="img/poster.jpg" playsinline>
+    <source src="video/trailer.mp4" type="video/mp4">
+    <a href="video/trailer.mp4">Download the trailer</a>
+  </video>
+
+  <h2>How to play</h2>
+  <ul>
+    <li>The target enemy shows its whole combo. The others show their first key by jacket colour.</li>
+    <li>Combos start as taps and sequences, then add chords, holds, mashes, reversals and mirrors.</li>
+    <li>Clean kills build your score multiplier. A wrong key restarts the combo and resets it.</li>
+    <li>Fill the meter, then trigger Overdrive for double points. You have three lives.</li>
+  </ul>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th></tr></thead>
+      <tbody>
+        <tr><td>Directions</td><td>W A S D or arrows</td><td>D-pad or left stick</td></tr>
+        <tr><td>Actions ○ △ □ ◇</td><td>J K L ;</td><td>Face buttons</td></tr>
+        <tr><td>Next target</td><td>Tab</td><td>RB</td></tr>
+        <tr><td>Overdrive</td><td>Space</td><td>LB</td></tr>
+        <tr><td>Pause</td><td>Esc</td><td>Start</td></tr>
+        <tr><td>Retry on Game Over</td><td>R</td><td>A</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Screenshots</h2>
+  <div class="gallery">
+    <img src="img/01-title.jpg" loading="lazy" alt="Title screen over the disco floor">
+    <img src="img/02-combos.jpg" loading="lazy" alt="An enemy showing its key combo above its head">
+    <img src="img/03-mashes.jpg" loading="lazy" alt="The floor turning red as the game speeds up">
+    <img src="img/04-warden.jpg" loading="lazy" alt="The Warden boss arriving with a stacked combo">
+    <img src="img/05-swarm.jpg" loading="lazy" alt="Enemies in coloured jackets around the hero">
+    <img src="img/06-game-over.jpg" loading="lazy" alt="Game Over screen with name entry and a local top 10">
+  </div>
+
+  <h2>Run it</h2>
+  <ol>
+    <li>Download the zip and <strong>extract all of it</strong>.</li>
+    <li>Run <code>GrooveFist.exe</code>. Keep the <code>data_GrooveFist_windows_x86_64</code> folder next to it.</li>
+    <li>The game is not code-signed, so Windows SmartScreen may warn you. Choose <em>More info</em>, then
+      <em>Run anyway</em>.</li>
+  </ol>
+  <p>Needs graphics with Vulkan support. Nothing else to install, and it plays offline.</p>
+  <p class="center">
+    <a class="button" href="https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Windows.zip">Download for Windows</a>
+  </p>
+</main>
+
+<footer>
+  <p><a href="https://github.com/amit-ksh/groove-fist">Source code on GitHub</a> ·
+    <a href="https://github.com/amit-ksh/groove-fist/releases">All releases</a> · MIT licence</p>
+  <p>Made for the Cloud9 x JetBrains Hackathon 2026 with Godot, C#, JetBrains Rider and Junie.<br>
+    Fonts under the SIL Open Font License:
+    <a href="fonts/OFL-Shrikhand.txt">Shrikhand</a>, <a href="fonts/OFL-AlegreyaSans.txt">Alegreya Sans</a>.</p>
+</footer>
+</body>
+</html>
