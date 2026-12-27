@@ -36,9 +36,14 @@ OutputBaseFilename=GrooveFist-Setup
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; Upgrading: clear the old runtime so files a newer build no longer ships do not linger.
+Type: filesandordirs; Name: "{app}\{#Data}"
+
 [Files]
 Source: "{#Root}\build\windows\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#Root}\build\windows\{#Data}\*"; DestDir: "{app}\{#Data}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The .NET debugger and crash-dump files are left out: players never use them.
+Source: "{#Root}\build\windows\{#Data}\*"; DestDir: "{app}\{#Data}"; Excludes: "mscordaccore*.dll,mscordbi.dll,Microsoft.DiaSymReader.Native.*.dll,createdump.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "groove-fist.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Root}\CREDITS.md"; DestDir: "{app}"; Flags: ignoreversion

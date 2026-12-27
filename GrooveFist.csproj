@@ -11,4 +11,19 @@
     <Compile Remove="tests\**\*.cs" />
     <Compile Include="tests\Godot\**\*.cs" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
+
+  <!-- Release exports only: strip the unused parts of the bundled .NET runtime so the installer stays
+       under 35 MB. The game and GodotSharp are kept whole, and saves rely on reflection-based JSON. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Godot starts the C# code from native hosting, which trimming otherwise switches off. -->
+    <_EnableConsumingManagedCodeFromNativeHosting>true</_EnableConsumingManagedCodeFromNativeHosting>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="$(AssemblyName)" />
+  </ItemGroup>
 </Project>
