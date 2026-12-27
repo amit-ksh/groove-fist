@@ -25,7 +25,7 @@ You need Git LFS, the .NET 8 SDK and Godot 4.3 (.NET build).
 
 ```powershell
 git lfs install
-git clone <repository-url>
+git clone https://github.com/amit-ksh/groove-fist.git
 ```
 
 Open `project.godot` in Godot (or `GrooveFist.sln` in JetBrains Rider) and run.
