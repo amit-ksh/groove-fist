@@ -3,12 +3,13 @@
 An arcade booth brawler where your fingers do the fighting. Enemies swarm a neon disco floor, each carrying a key
 combo: type it before it reaches you. The club keeps speeding up. Chase the high score.
 
-**[Game page](https://amit-ksh.github.io/groove-fist/)** · **[Download for Windows](https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Windows.zip)**
+**[Game page](https://amit-ksh.github.io/groove-fist/)** · **[Download for Windows](https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Setup.exe)** · [portable zip](https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Windows.zip)
 
 Made for the Cloud9 x JetBrains Hackathon 2026 with Godot 4.3 .NET, C#, JetBrains Rider and Junie.
 
 ## Play (Windows)
-Unzip the release build and run `GrooveFist.exe`. Keep the `data_GrooveFist_windows_x86_64` folder next to it.
+Run `GrooveFist-Setup.exe` from the release: it installs for your user only, with a Start menu shortcut.
+Or unzip `GrooveFist-Windows.zip` and run `GrooveFist.exe`, keeping the `data_GrooveFist_windows_x86_64` folder next to it.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -31,6 +32,13 @@ git clone https://github.com/amit-ksh/groove-fist.git
 ```
 
 Open `project.godot` in Godot (or `GrooveFist.sln` in JetBrains Rider) and run.
+
+## Build the installer
+Export the `Windows Desktop` preset, then compile with [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later:
+
+```powershell
+ISCC.exe tools\installer\GrooveFist.iss
+```
 
 ## Test
 ```powershell
