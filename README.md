@@ -3,6 +3,8 @@
 An arcade booth brawler where your fingers do the fighting. Enemies swarm a neon disco floor, each carrying a key
 combo: type it before it reaches you. The club keeps speeding up. Chase the high score.
 
+**[Game page](https://amit-ksh.github.io/groove-fist/)** · **[Download for Windows](https://github.com/amit-ksh/groove-fist/releases/latest/download/GrooveFist-Windows.zip)**
+
 Made for the Cloud9 x JetBrains Hackathon 2026 with Godot 4.3 .NET, C#, JetBrains Rider and Junie.
 
 ## Play (Windows)
